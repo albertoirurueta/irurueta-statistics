@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!--
+    Randomizer intentionally shares the java.util.Random instance with callers
+    (getter and constructor), so exposing the internal representation is part of
+    the API and not a defect.
+    -->
+    <Match>
+        <Class name="com.irurueta.statistics.Randomizer"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+</FindBugsFilter>

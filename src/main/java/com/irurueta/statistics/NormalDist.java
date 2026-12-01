@@ -37,6 +37,11 @@ public class NormalDist {
     private static final double GAUSSIAN_NORM = 1.0 / Math.sqrt(2.0 * Math.PI);
 
     /**
+     * Error message used when standard deviation is not greater than zero.
+     */
+    private static final String STD_MUST_BE_POSITIVE = "standard deviation must be greater than zero";
+
+    /**
      * Mean value of Gaussian distribution.
      */
     private double mu;
@@ -64,8 +69,19 @@ public class NormalDist {
      *                                  or negative.
      */
     public NormalDist(final double mu, final double sig) {
-        setStandardDeviation(sig);
-        setMean(mu);
+        this(mu, requirePositiveStandardDeviation(sig), null);
+    }
+
+    /**
+     * Internal constructor that only assigns fields.
+     *
+     * @param mu     mean value of Gaussian distribution.
+     * @param sig    standard deviation of Gaussian distribution. Must be already validated.
+     * @param unused unused parameter, only used to differentiate this constructor from the public one.
+     */
+    private NormalDist(final double mu, final double sig, final Void unused) {
+        this.mu = mu;
+        this.sig = sig;
     }
 
     /**
@@ -80,10 +96,10 @@ public class NormalDist {
     /**
      * Sets mean value of Gaussian distribution.
      *
-     * @param mu mean value of Gaussian distribution.
+     * @param mean mean value of Gaussian distribution.
      */
-    public final void setMean(final double mu) {
-        this.mu = mu;
+    public final void setMean(final double mean) {
+        this.mu = mean;
     }
 
     /**
@@ -98,15 +114,12 @@ public class NormalDist {
     /**
      * Sets standard deviation of Gaussian distribution.
      *
-     * @param sig standard deviation to be set.
+     * @param standardDeviation standard deviation to be set.
      * @throws IllegalArgumentException if provided standard deviation is zero
      *                                  or negative.
      */
-    public final void setStandardDeviation(final double sig) {
-        if (sig <= 0.0) {
-            throw new IllegalArgumentException();
-        }
-        this.sig = sig;
+    public final void setStandardDeviation(final double standardDeviation) {
+        this.sig = requirePositiveStandardDeviation(standardDeviation);
     }
 
     /**
@@ -223,7 +236,7 @@ public class NormalDist {
      */
     public static double invcdf(final double p, final double mu, final double sig) {
         if (sig <= 0.0) {
-            throw new IllegalArgumentException("standard deviation must be greater than zero");
+            throw new IllegalArgumentException(STD_MUST_BE_POSITIVE);
         }
 
         return internalInvcdf(p, mu, sig);
@@ -260,7 +273,7 @@ public class NormalDist {
      */
     public static double mahalanobisDistance(final double x, final double mu, final double sig) {
         if (sig <= 0.0) {
-            throw new IllegalArgumentException("standard deviation must be greater than zero");
+            throw new IllegalArgumentException(STD_MUST_BE_POSITIVE);
         }
 
         return internalMahalanobisDistance(x, mu, sig);
@@ -291,7 +304,7 @@ public class NormalDist {
      *                                  or negative.
      */
     private static double internalP(final double x, final double mu, final double sig) {
-        return (GAUSSIAN_NORM / sig) * Math.exp(-0.5 * Math.pow((x - mu) / sig, 2.0));
+        return GAUSSIAN_NORM / sig * Math.exp(-0.5 * Math.pow((x - mu) / sig, 2.0));
     }
 
     /**
@@ -337,6 +350,20 @@ public class NormalDist {
             throw new IllegalArgumentException("probability value must be between 0.0 and 1.0");
         }
         return -SQRT2 * sig * Erf.inverfc(2.0 * p) + mu;
+    }
+
+    /**
+     * Validates that provided standard deviation is greater than zero.
+     *
+     * @param sig standard deviation to be checked.
+     * @return provided standard deviation.
+     * @throws IllegalArgumentException if provided standard deviation is zero or negative.
+     */
+    private static double requirePositiveStandardDeviation(final double sig) {
+        if (sig <= 0.0) {
+            throw new IllegalArgumentException();
+        }
+        return sig;
     }
 
     /**
@@ -471,7 +498,7 @@ public class NormalDist {
          * @param x point x where derivative is evaluated.
          * @return evaluation of function at point x.
          */
-        double evaluate(final double x);
+        double evaluate(double x);
 
         /**
          * Evaluates derivative of a function at point x.
@@ -479,6 +506,6 @@ public class NormalDist {
          * @param x point x where derivative is evaluated.
          * @return derivative of one dimensional function at point x.
          */
-        double evaluateDerivative(final double x);
+        double evaluateDerivative(double x);
     }
 }

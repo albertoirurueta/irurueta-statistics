@@ -50,16 +50,63 @@ public class Erf {
     private static final int N_COF = 28;
 
     /**
+     * Value returned by the inverse complementary error function for p greater or equal than 2.
+     */
+    private static final double INVERFC_MIN = -100.0;
+
+    /**
+     * Value returned by the inverse complementary error function for p lower or equal than 0.
+     */
+    private static final double INVERFC_MAX = 100.0;
+
+    /**
+     * Factor of the initial guess of the inverse complementary error function.
+     */
+    private static final double INITIAL_GUESS_FACTOR = -0.70711;
+
+    /**
+     * Constant numerator term of the initial guess rational approximation.
+     */
+    private static final double INITIAL_GUESS_A0 = 2.30753;
+
+    /**
+     * Linear numerator coefficient of the initial guess rational approximation.
+     */
+    private static final double INITIAL_GUESS_A1 = 0.27061;
+
+    /**
+     * Linear denominator coefficient of the initial guess rational approximation.
+     */
+    private static final double INITIAL_GUESS_B1 = 0.99229;
+
+    /**
+     * Quadratic denominator coefficient of the initial guess rational approximation.
+     */
+    private static final double INITIAL_GUESS_B2 = 0.04481;
+
+    /**
+     * Value of 2 / sqrt(pi), used in the Halley refinement of the inverse complementary error function.
+     */
+    private static final double TWO_OVER_SQRT_PI = 1.12837916709551257;
+
+    /**
+     * Scale factor of the Chebychev variable.
+     */
+    private static final double CHEBYCHEV_SCALE = 4.0;
+
+    /**
      * Coefficients of Chebychev polynomial to approximate the error function.
      */
-    private static final double[] COF = {-1.3026537197817094,
-            6.4196979235649026e-1, 1.9476473204185836e-2, -9.561514786808631e-3,
-            -9.46595344482036e-4, 3.66839497852761e-4, 4.2523324806907e-5,
-            -2.0278578112534e-5, -1.624290004647e-6, 1.303655835580e-6,
-            1.5626441722e-8, -8.5238095915e-8, 6.529054439e-9, 5.059343495e-9,
-            -9.91364156e-10, -2.27365122e-10, 9.6467911e-11, 2.394038e-12,
-            -6.886027e-12, 8.94487e-13, 3.13092e-13, -1.12708e-13, 3.81e-16,
-            7.106e-15, -1.523e-15, -9.4e-17, 1.21e-16, -2.8e-17};
+    private static final double[] COF = {
+        -1.3026537197817094,
+        6.4196979235649026e-1, 1.9476473204185836e-2, -9.561514786808631e-3,
+        -9.46595344482036e-4, 3.66839497852761e-4, 4.2523324806907e-5,
+        -2.0278578112534e-5, -1.624290004647e-6, 1.303655835580e-6,
+        1.5626441722e-8, -8.5238095915e-8, 6.529054439e-9, 5.059343495e-9,
+        -9.91364156e-10, -2.27365122e-10, 9.6467911e-11, 2.394038e-12,
+        -6.886027e-12, 8.94487e-13, 3.13092e-13, -1.12708e-13, 3.81e-16,
+        7.106e-15, -1.523e-15, -9.4e-17, 1.21e-16, -2.8e-17
+    };
 
     /**
      * Empty constructor.
@@ -109,19 +156,20 @@ public class Erf {
         final double t;
         final double pp;
         if (p >= 2.0) {
-            return -100.0;
+            return INVERFC_MIN;
         }
         if (p <= 0.0) {
-            return 100.0;
+            return INVERFC_MAX;
         }
         pp = p < 1.0 ? p : 2.0 - p;
         t = Math.sqrt(-2.0 * Math.log(pp / 2.0));
-        x = -0.70711 * ((2.30753 + t * 0.27061) / (1.0 + t * (0.99229 + t * 0.04481)) - t);
+        x = INITIAL_GUESS_FACTOR * ((INITIAL_GUESS_A0 + t * INITIAL_GUESS_A1)
+                / (1.0 + t * (INITIAL_GUESS_B1 + t * INITIAL_GUESS_B2)) - t);
         for (int j = 0; j < 2; j++) {
             err = erfc(x) - pp;
-            x += err / (1.12837916709551257 * Math.exp(-x * x) - x * err);
+            x += err / (TWO_OVER_SQRT_PI * Math.exp(-x * x) - x * err);
         }
-        return (p < 1.0 ? x : -x);
+        return p < 1.0 ? x : -x;
     }
 
     /**
@@ -156,7 +204,7 @@ public class Erf {
         }
 
         t = 2.0 / (2.0 + z);
-        ty = 4.0 * t - 2.;
+        ty = CHEBYCHEV_SCALE * t - 2.;
         for (j = N_COF - 1; j > 0; j--) {
             tmp = d;
             d = ty * d - dd + COF[j];

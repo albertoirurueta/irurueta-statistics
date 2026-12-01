@@ -16,6 +16,7 @@
 package com.irurueta.statistics;
 
 import java.security.SecureRandom;
+import java.util.Objects;
 import java.util.Random;
 
 /**
@@ -73,10 +74,17 @@ public abstract class Randomizer {
      * @throws NullPointerException if provided value is null.
      */
     protected Randomizer(final Random internalRandom) {
+        this(Objects.requireNonNull(internalRandom), null);
+    }
 
-        if (internalRandom == null) {
-            throw new NullPointerException();
-        }
+    /**
+     * Internal constructor that only assigns the internal random instance.
+     *
+     * @param internalRandom Instance in charge of generating pseudo-random
+     *                       values. Must be already validated.
+     * @param unused         unused parameter, only used to differentiate this constructor from the protected one.
+     */
+    private Randomizer(final Random internalRandom, final Void unused) {
         this.internalRandom = internalRandom;
     }
 

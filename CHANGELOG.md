@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Fixed all Checkstyle, PMD and SpotBugs findings in `src/main/java` (magic numbers extracted into named constants,
+  indentation, redundant modifiers, constructors no longer throw after partially initializing, no change in numeric
+  results).
+- Wired `maven-checkstyle-plugin` and `maven-pmd-plugin` into `<build>` in `pom.xml` and added
+  `spotbugs-exclude.xml`, so the analysis tools use the project ruleset from the command line.
+- Renamed the parameters of `NormalDist.setMean` and `NormalDist.setStandardDeviation` to `mean` and
+  `standardDeviation`.
+
 ## [1.4.1] - 2026-11-12
 
 ### Changed
