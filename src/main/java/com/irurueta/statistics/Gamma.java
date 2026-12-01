@@ -81,16 +81,6 @@ public class Gamma extends GaussLegendreQuadrature {
     private static final int FACTORIALS_TABLE_SIZE = MAX_FACTORIALS + 1;
 
     /**
-     * One half.
-     */
-    private static final double HALF = 0.5;
-
-    /**
-     * Minus two, used to compute the initial guess of the inverse function.
-     */
-    private static final double MINUS_TWO = -2.0;
-
-    /**
      * Multiplier of the square root of a - 1 to obtain the upper integration limit when x &gt; a - 1.
      */
     private static final double UPPER_LIMIT_A_FACTOR = 11.5;
@@ -145,6 +135,12 @@ public class Gamma extends GaussLegendreQuadrature {
      * Constant 3 of the Wilson-Hilferty approximation used for the initial guess when a &gt; 1.
      */
     private static final double WILSON_HILFERTY_THREE = 3.0;
+
+    /**
+     * Exponent of the cube in the Wilson-Hilferty initial guess of the inverse
+     * incomplete gamma function.
+     */
+    private static final double CUBE_EXPONENT = 3.0;
 
     /**
      * Minimum initial guess value for the inverse incomplete gamma function.
@@ -233,7 +229,7 @@ public class Gamma extends GaussLegendreQuadrature {
 
         y = x = xx;
         tmp = x + LANCZOS_SHIFT;
-        tmp = (x + HALF) * Math.log(tmp) - tmp;
+        tmp = (x + 0.5) * Math.log(tmp) - tmp;
         ser = LANCZOS_SERIES_START;
         for (j = 0; j < N_COF; j++) {
             ser += COF[j] / ++y;
@@ -311,12 +307,12 @@ public class Gamma extends GaussLegendreQuadrature {
         }
 
         if (n < MAX_FACTORIALS + 1) {
-            return Math.floor(HALF + factrl(n) / (factrl(k) * factrl(n - k)));
+            return Math.floor(0.5 + factrl(n) / (factrl(k) * factrl(n - k)));
         }
 
         // The floor function cleans up round-off error for smaller values of n
         // and k.
-        return Math.floor(HALF + Math.exp(factln(n) - factln(k) - factln(n - k)));
+        return Math.floor(0.5 + Math.exp(factln(n) - factln(k) - factln(n - k)));
     }
 
     /**
@@ -564,15 +560,15 @@ public class Gamma extends GaussLegendreQuadrature {
         if (a > 1.) {
             lna1 = Math.log(a1);
             afac = Math.exp(a1 * (lna1 - 1.) - gln);
-            pp = p < HALF ? p : 1. - p;
-            t = Math.sqrt(MINUS_TWO * Math.log(pp));
+            pp = p < 0.5 ? p : 1. - p;
+            t = Math.sqrt(-2.0 * Math.log(pp));
             x = (INITIAL_GUESS_A0 + t * INITIAL_GUESS_A1)
                     / (1. + t * (INITIAL_GUESS_B1 + t * INITIAL_GUESS_B2)) - t;
-            if (p < HALF) {
+            if (p < 0.5) {
                 x = -x;
             }
             x = Math.max(MIN_INITIAL_GUESS, a * Math.pow(1. - 1. / (WILSON_HILFERTY_NINE * a)
-                    - x / (WILSON_HILFERTY_THREE * Math.sqrt(a)), WILSON_HILFERTY_THREE));
+                    - x / (WILSON_HILFERTY_THREE * Math.sqrt(a)), CUBE_EXPONENT));
         } else {
             t = 1.0 - a * (SMALL_A_COEFFICIENT_1 + a * SMALL_A_COEFFICIENT_2);
             if (p < t) {
@@ -592,10 +588,10 @@ public class Gamma extends GaussLegendreQuadrature {
                 t = Math.exp(-x + a1 * Math.log(x) - gln);
             }
             u = err / t;
-            t = u / (1. - HALF * Math.min(1., u * ((a - 1.) / x - 1)));
+            t = u / (1. - 0.5 * Math.min(1., u * ((a - 1.) / x - 1)));
             x -= t;
             if (x <= 0.) {
-                x = HALF * (x + t);
+                x = 0.5 * (x + t);
             }
             if (Math.abs(t) < EPS * x) {
                 break;

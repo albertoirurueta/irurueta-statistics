@@ -95,16 +95,6 @@ public class Erf {
     private static final double CHEBYCHEV_SCALE = 4.0;
 
     /**
-     * One half.
-     */
-    private static final double HALF = 0.5;
-
-    /**
-     * Minus two, used to compute the initial guess of the inverse function.
-     */
-    private static final double MINUS_TWO = -2.0;
-
-    /**
      * Coefficients of Chebychev polynomial to approximate the error function.
      */
     private static final double[] COF = {
@@ -172,7 +162,7 @@ public class Erf {
             return INVERFC_MAX;
         }
         pp = p < 1.0 ? p : 2.0 - p;
-        t = Math.sqrt(MINUS_TWO * Math.log(pp / 2.0));
+        t = Math.sqrt(-2.0 * Math.log(pp / 2.0));
         x = INITIAL_GUESS_FACTOR * ((INITIAL_GUESS_A0 + t * INITIAL_GUESS_A1)
                 / (1.0 + t * (INITIAL_GUESS_B1 + t * INITIAL_GUESS_B2)) - t);
         for (int j = 0; j < 2; j++) {
@@ -220,6 +210,6 @@ public class Erf {
             d = ty * d - dd + COF[j];
             dd = tmp;
         }
-        return t * Math.exp(-z * z + HALF * (COF[0] + ty * d) - dd);
+        return t * Math.exp(-z * z + 0.5 * (COF[0] + ty * d) - dd);
     }
 }

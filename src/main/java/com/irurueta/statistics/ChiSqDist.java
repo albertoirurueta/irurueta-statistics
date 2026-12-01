@@ -28,16 +28,6 @@ public class ChiSqDist {
     private static final double LN_2 = 0.693147180559945309;
 
     /**
-     * One half.
-     */
-    private static final double HALF = 0.5;
-
-    /**
-     * Minus one half.
-     */
-    private static final double MINUS_HALF = -0.5;
-
-    /**
      * Error message used when nu parameter is not greater than zero.
      */
     private static final String NU_MUST_BE_POSITIVE = "nu must be greater than 0.0";
@@ -250,7 +240,7 @@ public class ChiSqDist {
                     "chi square must be greater than zero");
         }
 
-        return Math.exp(MINUS_HALF * (x2 - (nu - 2.0) * Math.log(x2)) - fac);
+        return Math.exp(-0.5 * (x2 - (nu - 2.0) * Math.log(x2)) - fac);
     }
 
     /**
@@ -277,7 +267,7 @@ public class ChiSqDist {
             throw new IllegalArgumentException("chi square must be positive or zero");
         }
 
-        return gamma.gammp(HALF * nu, HALF * x2);
+        return gamma.gammp(0.5 * nu, 0.5 * x2);
     }
 
     /**
@@ -309,7 +299,7 @@ public class ChiSqDist {
             throw new IllegalArgumentException("probability value must be between 0.0 and 1.0");
         }
 
-        return 2.0 * gamma.invgammp(p, HALF * nu);
+        return 2.0 * gamma.invgammp(p, 0.5 * nu);
     }
 
     /**
@@ -321,7 +311,7 @@ public class ChiSqDist {
      * @return constant factor to multiply p.d.f. of chi squared.
      */
     private static double fac(final double nu) {
-        final var halfNu = HALF * nu;
+        final var halfNu = 0.5 * nu;
         return LN_2 * halfNu + Gamma.gammln(halfNu);
     }
 

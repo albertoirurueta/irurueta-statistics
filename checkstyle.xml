@@ -52,7 +52,9 @@
 			<property name="ignoreConstructorParameter" value="true"/>
 			<property name="ignoreSetter" value="true"/>
 		</module>
-		<module name="MagicNumber"/>
+		<module name="MagicNumber">
+			<property name="ignoreNumbers" value="-2, -1, -0.5, 0, 0.5, 1, 2"/>
+		</module>
 		<module name="MissingSwitchDefault"/>
 		<module name="ModifiedControlVariable"/>
 		<module name="SimplifyBooleanExpression"/>

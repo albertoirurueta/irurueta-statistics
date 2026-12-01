@@ -37,16 +37,6 @@ public class NormalDist {
     private static final double GAUSSIAN_NORM = 1.0 / Math.sqrt(2.0 * Math.PI);
 
     /**
-     * One half.
-     */
-    private static final double HALF = 0.5;
-
-    /**
-     * Minus one half.
-     */
-    private static final double MINUS_HALF = -0.5;
-
-    /**
      * Error message used when standard deviation is not greater than zero.
      */
     private static final String STD_MUST_BE_POSITIVE = "standard deviation must be greater than zero";
@@ -314,7 +304,7 @@ public class NormalDist {
      *                                  or negative.
      */
     private static double internalP(final double x, final double mu, final double sig) {
-        return GAUSSIAN_NORM / sig * Math.exp(MINUS_HALF * Math.pow((x - mu) / sig, 2.0));
+        return GAUSSIAN_NORM / sig * Math.exp(-0.5 * Math.pow((x - mu) / sig, 2.0));
     }
 
     /**
@@ -334,7 +324,7 @@ public class NormalDist {
      *                                  or negative.
      */
     private static double internalCdf(final double x, final double mu, final double sig) {
-        return HALF * Erf.erfc(-HALF_SQRT2 * (x - mu) / sig);
+        return 0.5 * Erf.erfc(-HALF_SQRT2 * (x - mu) / sig);
     }
 
     /**
