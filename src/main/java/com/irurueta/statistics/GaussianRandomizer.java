@@ -66,7 +66,7 @@ public class GaussianRandomizer extends Randomizer {
      * @throws NullPointerException     if provided internal Random instance is null.
      */
     public GaussianRandomizer(final double mean, final double standardDeviation) {
-        this(new Random(), mean, standardDeviation);
+        this(requirePositive(standardDeviation), mean, new Random());
     }
 
     /**
@@ -85,6 +85,20 @@ public class GaussianRandomizer extends Randomizer {
     }
 
     /**
+     * Internal constructor that only assigns fields.
+     *
+     * @param standardDeviation Standard deviation of generated Gaussian values. Must be already validated.
+     * @param mean              Mean value of generated Gaussian values.
+     * @param internalRandom    Internal Random instance in charge of generating pseudo-random values.
+     * @throws NullPointerException if provided internal Random instance is null.
+     */
+    private GaussianRandomizer(final double standardDeviation, final double mean, final Random internalRandom) {
+        super(internalRandom);
+        this.mean = mean;
+        this.standardDeviation = standardDeviation;
+    }
+
+    /**
      * Constructor.
      *
      * @param internalRandom    Internal Random instance if charge of generating
@@ -96,13 +110,7 @@ public class GaussianRandomizer extends Randomizer {
      * @throws NullPointerException     if provided internal Random instance is null.
      */
     public GaussianRandomizer(final Random internalRandom, final double mean, final double standardDeviation) {
-        super(internalRandom);
-
-        if (standardDeviation <= 0.0) {
-            throw new IllegalArgumentException();
-        }
-        this.mean = mean;
-        this.standardDeviation = standardDeviation;
+        this(requirePositive(standardDeviation), mean, internalRandom);
     }
 
     /**
@@ -141,10 +149,21 @@ public class GaussianRandomizer extends Randomizer {
      *                                  deviation is negative or zero.
      */
     public void setStandardDeviation(final double standardDeviation) {
+        this.standardDeviation = requirePositive(standardDeviation);
+    }
+
+    /**
+     * Validates that provided standard deviation is greater than zero.
+     *
+     * @param standardDeviation Standard deviation to be checked.
+     * @return provided standard deviation.
+     * @throws IllegalArgumentException if standard deviation is negative or zero.
+     */
+    private static double requirePositive(final double standardDeviation) {
         if (standardDeviation <= 0.0) {
             throw new IllegalArgumentException();
         }
-        this.standardDeviation = standardDeviation;
+        return standardDeviation;
     }
 
     /**

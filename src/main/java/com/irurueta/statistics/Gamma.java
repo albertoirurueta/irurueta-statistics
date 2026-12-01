@@ -56,13 +56,126 @@ public class Gamma extends GaussLegendreQuadrature {
     private static final int DEFAULT_MAX_ITERATIONS = 100;
 
     /**
+     * Number of Lanczos coefficients used to compute the logarithm of the gamma function.
+     */
+    private static final int N_COF = 14;
+
+    /**
+     * Lanczos shift constant (g + 0.5) used to compute the logarithm of the gamma function.
+     */
+    private static final double LANCZOS_SHIFT = 5.24218750000000000;
+
+    /**
+     * Lanczos constant term added to the series sum.
+     */
+    private static final double LANCZOS_SERIES_START = 0.999999999999997092;
+
+    /**
+     * Square root of 2 * pi, used by the Lanczos approximation.
+     */
+    private static final double SQRT_TWO_PI = 2.5066282746310005;
+
+    /**
+     * Number of entries of the factorials table (factorials from 0! to 170!).
+     */
+    private static final int FACTORIALS_TABLE_SIZE = MAX_FACTORIALS + 1;
+
+    /**
+     * One half.
+     */
+    private static final double HALF = 0.5;
+
+    /**
+     * Minus two, used to compute the initial guess of the inverse function.
+     */
+    private static final double MINUS_TWO = -2.0;
+
+    /**
+     * Multiplier of the square root of a - 1 to obtain the upper integration limit when x &gt; a - 1.
+     */
+    private static final double UPPER_LIMIT_A_FACTOR = 11.5;
+
+    /**
+     * Multiplier of the square root of a - 1 applied to x to obtain the upper integration limit when x &gt; a - 1.
+     */
+    private static final double UPPER_LIMIT_X_FACTOR = 6.0;
+
+    /**
+     * Multiplier of the square root of a - 1 to obtain the lower integration limit when x &lt;= a - 1.
+     */
+    private static final double LOWER_LIMIT_A_FACTOR = 7.5;
+
+    /**
+     * Multiplier of the square root of a - 1 applied to x to obtain the lower integration limit when x &lt;= a - 1.
+     */
+    private static final double LOWER_LIMIT_X_FACTOR = 5.0;
+
+    /**
+     * Minimum value returned by the inverse incomplete gamma function when p is 1 or greater, and
+     * multiplier of the square root of a added to it.
+     */
+    private static final double INVERSE_LARGE_VALUE = 100.0;
+
+    /**
+     * First numerator coefficient of the initial guess approximation of the inverse incomplete gamma function.
+     */
+    private static final double INITIAL_GUESS_A0 = 2.30753;
+
+    /**
+     * Second numerator coefficient of the initial guess approximation of the inverse incomplete gamma function.
+     */
+    private static final double INITIAL_GUESS_A1 = 0.27061;
+
+    /**
+     * First denominator coefficient of the initial guess approximation of the inverse incomplete gamma function.
+     */
+    private static final double INITIAL_GUESS_B1 = 0.99229;
+
+    /**
+     * Second denominator coefficient of the initial guess approximation of the inverse incomplete gamma function.
+     */
+    private static final double INITIAL_GUESS_B2 = 0.04481;
+
+    /**
+     * Constant 9 of the Wilson-Hilferty approximation used for the initial guess when a &gt; 1.
+     */
+    private static final double WILSON_HILFERTY_NINE = 9.0;
+
+    /**
+     * Constant 3 of the Wilson-Hilferty approximation used for the initial guess when a &gt; 1.
+     */
+    private static final double WILSON_HILFERTY_THREE = 3.0;
+
+    /**
+     * Minimum initial guess value for the inverse incomplete gamma function.
+     */
+    private static final double MIN_INITIAL_GUESS = 1.0e-3;
+
+    /**
+     * First coefficient of the initial guess approximation of the inverse incomplete gamma function when a &lt;= 1.
+     */
+    private static final double SMALL_A_COEFFICIENT_1 = 0.253;
+
+    /**
+     * Second coefficient of the initial guess approximation of the inverse incomplete gamma function when a &lt;= 1.
+     */
+    private static final double SMALL_A_COEFFICIENT_2 = 0.12;
+
+    /**
+     * Maximum number of Halley iterations to refine the inverse incomplete gamma function.
+     */
+    private static final int INVERSE_MAX_ITERATIONS = 12;
+
+    /**
      * Coefficients for computation of logarithm of gamma function.
      */
-    private static final double[] COF = {57.1562356658629235, -59.5979603554754912,
-            14.1360979747417471, -0.491913816097620199, .339946499848118887e-4,
-            .465236289270485756e-4, -.983744753048795646e-4, .158088703224912494e-3,
-            -.210264441724104883e-3, .217439618115212643e-3, -.164318106536763890e-3,
-            .844182239838527433e-4, -.261908384015814087e-4, .368991826595316234e-5};
+    private static final double[] COF = {
+        57.1562356658629235, -59.5979603554754912,
+        14.1360979747417471, -0.491913816097620199, .339946499848118887e-4,
+        .465236289270485756e-4, -.983744753048795646e-4, .158088703224912494e-3,
+        -.210264441724104883e-3, .217439618115212643e-3, -.164318106536763890e-3,
+        .844182239838527433e-4, -.261908384015814087e-4, .368991826595316234e-5
+    };
 
     /**
      * Indicates whether factorials have been initialized and stored in a table
@@ -119,13 +232,13 @@ public class Gamma extends GaussLegendreQuadrature {
         double ser;
 
         y = x = xx;
-        tmp = x + 5.24218750000000000;
-        tmp = (x + 0.5) * Math.log(tmp) - tmp;
-        ser = 0.999999999999997092;
-        for (j = 0; j < 14; j++) {
+        tmp = x + LANCZOS_SHIFT;
+        tmp = (x + HALF) * Math.log(tmp) - tmp;
+        ser = LANCZOS_SERIES_START;
+        for (j = 0; j < N_COF; j++) {
             ser += COF[j] / ++y;
         }
-        return tmp + Math.log(2.5066282746310005 * ser / x);
+        return tmp + Math.log(SQRT_TWO_PI * ser / x);
     }
 
     /**
@@ -147,9 +260,9 @@ public class Gamma extends GaussLegendreQuadrature {
 
         if (!factorialsInitialized) {
             factorialsInitialized = true;
-            factorialsTable = new double[171];
+            factorialsTable = new double[FACTORIALS_TABLE_SIZE];
             factorialsTable[0] = 1.;
-            for (int i = 1; i < (MAX_FACTORIALS + 1); i++) {
+            for (int i = 1; i < FACTORIALS_TABLE_SIZE; i++) {
                 factorialsTable[i] = i * factorialsTable[i - 1];
             }
         }
@@ -198,12 +311,12 @@ public class Gamma extends GaussLegendreQuadrature {
         }
 
         if (n < MAX_FACTORIALS + 1) {
-            return Math.floor(0.5 + factrl(n) / (factrl(k) * factrl(n - k)));
+            return Math.floor(HALF + factrl(n) / (factrl(k) * factrl(n - k)));
         }
 
         // The floor function cleans up round-off error for smaller values of n
         // and k.
-        return Math.floor(0.5 + Math.exp(factln(n) - factln(k) - factln(n - k)));
+        return Math.floor(HALF + Math.exp(factln(n) - factln(k) - factln(n - k)));
     }
 
     /**
@@ -399,9 +512,9 @@ public class Gamma extends GaussLegendreQuadrature {
         final double sqrta1 = Math.sqrt(a1);
         gln = gammln(a);
         if (x > a1) {
-            xu = Math.max(a1 + 11.5 * sqrta1, x + 6.0 * sqrta1);
+            xu = Math.max(a1 + UPPER_LIMIT_A_FACTOR * sqrta1, x + UPPER_LIMIT_X_FACTOR * sqrta1);
         } else {
-            xu = Math.max(0., Math.min(a1 - 7.5 * sqrta1, x - 5.0 * sqrta1));
+            xu = Math.max(0., Math.min(a1 - LOWER_LIMIT_A_FACTOR * sqrta1, x - LOWER_LIMIT_X_FACTOR * sqrta1));
         }
         sum = 0;
         for (j = 0; j < N_GAU; j++) {
@@ -443,7 +556,7 @@ public class Gamma extends GaussLegendreQuadrature {
             throw new IllegalArgumentException("a must be pos in invgammap");
         }
         if (p >= 1.) {
-            return Math.max(100., a + 100. * Math.sqrt(a));
+            return Math.max(INVERSE_LARGE_VALUE, a + INVERSE_LARGE_VALUE * Math.sqrt(a));
         }
         if (p <= 0.) {
             return 0.0;
@@ -451,22 +564,24 @@ public class Gamma extends GaussLegendreQuadrature {
         if (a > 1.) {
             lna1 = Math.log(a1);
             afac = Math.exp(a1 * (lna1 - 1.) - gln);
-            pp = p < 0.5 ? p : 1. - p;
-            t = Math.sqrt(-2. * Math.log(pp));
-            x = (2.30753 + t * 0.27061) / (1. + t * (0.99229 + t * 0.04481)) - t;
-            if (p < 0.5) {
+            pp = p < HALF ? p : 1. - p;
+            t = Math.sqrt(MINUS_TWO * Math.log(pp));
+            x = (INITIAL_GUESS_A0 + t * INITIAL_GUESS_A1)
+                    / (1. + t * (INITIAL_GUESS_B1 + t * INITIAL_GUESS_B2)) - t;
+            if (p < HALF) {
                 x = -x;
             }
-            x = Math.max(1.e-3, a * Math.pow(1. - 1. / (9. * a) - x / (3. * Math.sqrt(a)), 3));
+            x = Math.max(MIN_INITIAL_GUESS, a * Math.pow(1. - 1. / (WILSON_HILFERTY_NINE * a)
+                    - x / (WILSON_HILFERTY_THREE * Math.sqrt(a)), WILSON_HILFERTY_THREE));
         } else {
-            t = 1.0 - a * (0.253 + a * 0.12);
+            t = 1.0 - a * (SMALL_A_COEFFICIENT_1 + a * SMALL_A_COEFFICIENT_2);
             if (p < t) {
                 x = Math.pow(p / t, 1. / a);
             } else {
                 x = 1. - Math.log(1. - (p - t) / (1. - t));
             }
         }
-        for (j = 0; j < 12; j++) {
+        for (j = 0; j < INVERSE_MAX_ITERATIONS; j++) {
             if (x <= 0.0) {
                 return 0.0;
             }
@@ -477,9 +592,10 @@ public class Gamma extends GaussLegendreQuadrature {
                 t = Math.exp(-x + a1 * Math.log(x) - gln);
             }
             u = err / t;
-            x -= (t = u / (1. - 0.5 * Math.min(1., u * ((a - 1.) / x - 1))));
+            t = u / (1. - HALF * Math.min(1., u * ((a - 1.) / x - 1)));
+            x -= t;
             if (x <= 0.) {
-                x = 0.5 * (x + t);
+                x = HALF * (x + t);
             }
             if (Math.abs(t) < EPS * x) {
                 break;

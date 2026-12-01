@@ -23,6 +23,26 @@ package com.irurueta.statistics;
 public class ChiSqDist {
 
     /**
+     * Natural logarithm of 2.
+     */
+    private static final double LN_2 = 0.693147180559945309;
+
+    /**
+     * One half.
+     */
+    private static final double HALF = 0.5;
+
+    /**
+     * Minus one half.
+     */
+    private static final double MINUS_HALF = -0.5;
+
+    /**
+     * Error message used when nu parameter is not greater than zero.
+     */
+    private static final String NU_MUST_BE_POSITIVE = "nu must be greater than 0.0";
+
+    /**
      * Nu parameter of chi square distribution.
      * Typically, this parameter is provided as an integer value indicating the
      * number of degrees of freedom.
@@ -48,8 +68,19 @@ public class ChiSqDist {
      *                                  zero.
      */
     public ChiSqDist(final double nu) {
-        gamma = new Gamma();
-        setNu(nu);
+        this(requirePositive(nu), new Gamma());
+    }
+
+    /**
+     * Internal constructor that only assigns fields.
+     *
+     * @param nu    parameter of chi square distribution. Must be already validated.
+     * @param gamma gamma function instance to be reused.
+     */
+    private ChiSqDist(final double nu, final Gamma gamma) {
+        this.gamma = gamma;
+        this.nu = nu;
+        this.fac = fac(nu);
     }
 
     /**
@@ -73,9 +104,7 @@ public class ChiSqDist {
      *                                  zero.
      */
     public final void setNu(final double nu) {
-        if (nu <= 0.0) {
-            throw new IllegalArgumentException();
-        }
+        requirePositive(nu);
 
         this.nu = nu;
         fac = fac(nu);
@@ -94,9 +123,7 @@ public class ChiSqDist {
      * @throws IllegalArgumentException if either x2 or nu are negative or zero.
      */
     public static double p(final double x2, final double nu) {
-        if (nu <= 0.0) {
-            throw new IllegalArgumentException();
-        }
+        requirePositive(nu);
 
         return internalP(x2, nu, fac(nu));
     }
@@ -133,7 +160,7 @@ public class ChiSqDist {
     public static double cdf(final double x2, final double nu)
             throws MaxIterationsExceededException {
         if (nu <= 0.0) {
-            throw new IllegalArgumentException("nu must be greater than 0.0");
+            throw new IllegalArgumentException(NU_MUST_BE_POSITIVE);
         }
 
         return internalCdf(x2, nu, new Gamma());
@@ -177,7 +204,7 @@ public class ChiSqDist {
      */
     public static double invcdf(final double p, final double nu) throws MaxIterationsExceededException {
         if (nu <= 0.0) {
-            throw new IllegalArgumentException("nu must be greater than 0.0");
+            throw new IllegalArgumentException(NU_MUST_BE_POSITIVE);
         }
 
         return internalInvcdf(p, nu, new Gamma());
@@ -223,7 +250,7 @@ public class ChiSqDist {
                     "chi square must be greater than zero");
         }
 
-        return Math.exp(-0.5 * (x2 - (nu - 2.0) * Math.log(x2)) - fac);
+        return Math.exp(MINUS_HALF * (x2 - (nu - 2.0) * Math.log(x2)) - fac);
     }
 
     /**
@@ -250,7 +277,7 @@ public class ChiSqDist {
             throw new IllegalArgumentException("chi square must be positive or zero");
         }
 
-        return gamma.gammp(0.5 * nu, 0.5 * x2);
+        return gamma.gammp(HALF * nu, HALF * x2);
     }
 
     /**
@@ -282,7 +309,7 @@ public class ChiSqDist {
             throw new IllegalArgumentException("probability value must be between 0.0 and 1.0");
         }
 
-        return 2.0 * gamma.invgammp(p, 0.5 * nu);
+        return 2.0 * gamma.invgammp(p, HALF * nu);
     }
 
     /**
@@ -294,6 +321,21 @@ public class ChiSqDist {
      * @return constant factor to multiply p.d.f. of chi squared.
      */
     private static double fac(final double nu) {
-        return 0.693147180559945309 * (0.5 * nu) + Gamma.gammln(0.5 * nu);
+        final var halfNu = HALF * nu;
+        return LN_2 * halfNu + Gamma.gammln(halfNu);
+    }
+
+    /**
+     * Validates that provided nu parameter is greater than zero.
+     *
+     * @param nu nu parameter to be checked.
+     * @return provided nu parameter.
+     * @throws IllegalArgumentException if provided nu parameter is negative or zero.
+     */
+    private static double requirePositive(final double nu) {
+        if (nu <= 0.0) {
+            throw new IllegalArgumentException();
+        }
+        return nu;
     }
 }
