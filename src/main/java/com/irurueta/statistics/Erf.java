@@ -165,7 +165,7 @@ public class Erf {
         t = Math.sqrt(-2.0 * Math.log(pp / 2.0));
         x = INITIAL_GUESS_FACTOR * ((INITIAL_GUESS_A0 + t * INITIAL_GUESS_A1)
                 / (1.0 + t * (INITIAL_GUESS_B1 + t * INITIAL_GUESS_B2)) - t);
-        for (int j = 0; j < 2; j++) {
+        for (var j = 0; j < 2; j++) {
             err = erfc(x) - pp;
             x += err / (TWO_OVER_SQRT_PI * Math.exp(-x * x) - x * err);
         }
@@ -197,8 +197,8 @@ public class Erf {
         final double t;
         final double ty;
         double tmp;
-        double d = 0.0;
-        double dd = 0.0;
+        var d = 0.0;
+        var dd = 0.0;
         if (z < 0.0) {
             throw new IllegalArgumentException("erfccheb requires non-negative argument");
         }

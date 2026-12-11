@@ -78,38 +78,6 @@ public class UniformRandomizer extends Randomizer {
     }
 
     /**
-     * Fills provided array with uniform integer values within 0 and provided
-     * maxValue following a uniform distribution.
-     *
-     * @param array    Array to be filled.
-     * @param maxValue Maximum value to be returned (exclusive).
-     * @throws IllegalArgumentException if provided value is negative.
-     */
-    public void fill(final int[] array, final int maxValue) {
-        for (int i = 0; i < array.length; i++) {
-            array[i] = nextInt(maxValue);
-        }
-    }
-
-    /**
-     * Returns array of random uniform integer values within 0 and provided
-     * maxValue.
-     *
-     * @param length   Length of array to be returned.
-     * @param maxValue Maximum value to be returned (exclusive).
-     * @return Array of random uniform integers.
-     * @throws IllegalArgumentException if provided values are zero or negative.
-     */
-    public int[] nextInts(final int length, final int maxValue) {
-        if (length <= 0) {
-            throw new IllegalArgumentException();
-        }
-        final var array = new int[length];
-        fill(array, maxValue);
-        return array;
-    }
-
-    /**
      * Returns next random integer value between the range of provided values
      * following a uniform distribution (e.g. each possible value has
      * approximately the same probability to be picked).
@@ -130,25 +98,21 @@ public class UniformRandomizer extends Randomizer {
     }
 
     /**
-     * Fills provided array with uniform integer values within provided
-     * minValue (inclusive) and maxValue (exclusive) following a uniform
-     * distribution.
+     * Returns array of random uniform integer values within 0 and provided
+     * maxValue.
      *
-     * @param array    Array to be filled.
-     * @param minValue Minimum value to be returned (inclusive).
+     * @param length   Length of array to be returned.
      * @param maxValue Maximum value to be returned (exclusive).
-     * @throws IllegalArgumentException if maxValue is smaller or equal than
-     *                                  minValue.
+     * @return Array of random uniform integers.
+     * @throws IllegalArgumentException if provided values are zero or negative.
      */
-    public void fill(final int[] array, final int minValue, final int maxValue) {
-        if (maxValue <= minValue) {
+    public int[] nextInts(final int length, final int maxValue) {
+        if (length <= 0) {
             throw new IllegalArgumentException();
         }
-        final var diff = maxValue - minValue;
-
-        for (int i = 0; i < array.length; i++) {
-            array[i] = getInternalRandom().nextInt(diff) + minValue;
-        }
+        final var array = new int[length];
+        fill(array, maxValue);
+        return array;
     }
 
     /**
@@ -193,35 +157,6 @@ public class UniformRandomizer extends Randomizer {
     }
 
     /**
-     * Fills provided array with uniform long values within 0 and provided
-     * maxValue following a uniform distribution.
-     *
-     * @param array    Array to be filled.
-     * @param maxValue Maximum value to be returned (exclusive).
-     * @throws IllegalArgumentException if provided value is negative.
-     */
-    public void fill(final long[] array, final long maxValue) {
-        for (int i = 0; i < array.length; i++) {
-            array[i] = nextLong(maxValue);
-        }
-    }
-
-    /**
-     * Returns array of random uniform long values within 0 and provided
-     * maxValue.
-     *
-     * @param length   Length of array to be returned.
-     * @param maxValue Maximum value to be returned (exclusive).
-     * @return Array of random uniform long integers.
-     * @throws IllegalArgumentException if provided values are zero or negative.
-     */
-    public long[] nextLongs(final int length, final long maxValue) {
-        final var array = new long[length];
-        fill(array, maxValue);
-        return array;
-    }
-
-    /**
      * Returns next random long value between the range of provided values
      * following a uniform distribution (e.g. each possible value has
      * approximately the same probability to be picked).
@@ -243,20 +178,18 @@ public class UniformRandomizer extends Randomizer {
     }
 
     /**
-     * Fills provided array with uniform long values within provided
-     * minValue (inclusive) and maxValue (exclusive) following a uniform
-     * distribution.
+     * Returns array of random uniform long values within 0 and provided
+     * maxValue.
      *
-     * @param array    Array to be filled.
-     * @param minValue Minimum value to be returned (inclusive).
+     * @param length   Length of array to be returned.
      * @param maxValue Maximum value to be returned (exclusive).
-     * @throws IllegalArgumentException if maxValue is smaller or equal than
-     *                                  minValue.
+     * @return Array of random uniform long integers.
+     * @throws IllegalArgumentException if provided values are zero or negative.
      */
-    public void fill(final long[] array, final long minValue, final long maxValue) {
-        for (int i = 0; i < array.length; i++) {
-            array[i] = nextLong(minValue, maxValue);
-        }
+    public long[] nextLongs(final int length, final long maxValue) {
+        final var array = new long[length];
+        fill(array, maxValue);
+        return array;
     }
 
     /**
@@ -302,35 +235,6 @@ public class UniformRandomizer extends Randomizer {
     }
 
     /**
-     * Fills provided array with floating point values within 0.0 and provided
-     * maxValue following a uniform distribution.
-     *
-     * @param array    Array to be filled.
-     * @param maxValue Maximum value to be returned (exclusive).
-     * @throws IllegalArgumentException if provided value is negative.
-     */
-    public void fill(final float[] array, final float maxValue) {
-        for (int i = 0; i < array.length; i++) {
-            array[i] = nextFloat(maxValue);
-        }
-    }
-
-    /**
-     * Returns array of random uniform floating point values within 0.0 and
-     * provided maxValue.
-     *
-     * @param length   Length of array to be returned.
-     * @param maxValue Maximum value to be returned (exclusive).
-     * @return Array of random uniform floating point.
-     * @throws IllegalArgumentException if provided values are zero or negative.
-     */
-    public float[] nextFloats(final int length, final float maxValue) {
-        final var array = new float[length];
-        fill(array, maxValue);
-        return array;
-    }
-
-    /**
      * Returns next random floating-point value between the range of provided
      * values following a uniform distribution (e.g. each possible value has
      * approximately the same probability to be picked).
@@ -351,20 +255,18 @@ public class UniformRandomizer extends Randomizer {
     }
 
     /**
-     * Fills provided array with uniform floating point values within provided
-     * minValue (inclusive) and maxValue (exclusive) following a uniform
-     * distribution.
+     * Returns array of random uniform floating point values within 0.0 and
+     * provided maxValue.
      *
-     * @param array    Array to be filled.
-     * @param minValue Minimum value to be returned (inclusive).
+     * @param length   Length of array to be returned.
      * @param maxValue Maximum value to be returned (exclusive).
-     * @throws IllegalArgumentException if maxValue is smaller or equal than
-     *                                  minValue.
+     * @return Array of random uniform floating point.
+     * @throws IllegalArgumentException if provided values are zero or negative.
      */
-    public void fill(final float[] array, final float minValue, final float maxValue) {
-        for (int i = 0; i < array.length; i++) {
-            array[i] = nextFloat(minValue, maxValue);
-        }
+    public float[] nextFloats(final int length, final float maxValue) {
+        final var array = new float[length];
+        fill(array, maxValue);
+        return array;
     }
 
     /**
@@ -410,35 +312,6 @@ public class UniformRandomizer extends Randomizer {
     }
 
     /**
-     * Fills provided array with double precision floating point values within
-     * 0.0 and provided maxValue following a uniform distribution.
-     *
-     * @param array    Array to be filled.
-     * @param maxValue Maximum value to be returned (exclusive).
-     * @throws IllegalArgumentException if provided value is negative.
-     */
-    public void fill(final double[] array, final double maxValue) {
-        for (int i = 0; i < array.length; i++) {
-            array[i] = nextDouble(maxValue);
-        }
-    }
-
-    /**
-     * Returns array of random uniform double precision floating point values
-     * within 0.0 and provided maxValue.
-     *
-     * @param length   Length of array to be returned.
-     * @param maxValue Maximum value to be returned (exclusive).
-     * @return Array of random uniform double precision floating point values.
-     * @throws IllegalArgumentException if provided values are zero or negative.
-     */
-    public double[] nextDoubles(final int length, final double maxValue) {
-        final var array = new double[length];
-        fill(array, maxValue);
-        return array;
-    }
-
-    /**
      * Returns next random double precision floating-point value between the
      * range of provided values following a uniform distribution (e.g. each
      * possible value has approximately the same probability to be picked).
@@ -459,20 +332,18 @@ public class UniformRandomizer extends Randomizer {
     }
 
     /**
-     * Fills provided array with uniform double precision floating point values
-     * within provided minValue (inclusive) and maxValue (exclusive) following
-     * a uniform distribution.
+     * Returns array of random uniform double precision floating point values
+     * within 0.0 and provided maxValue.
      *
-     * @param array    Array to be filled.
-     * @param minValue Minimum value to be returned (inclusive).
+     * @param length   Length of array to be returned.
      * @param maxValue Maximum value to be returned (exclusive).
-     * @throws IllegalArgumentException if maxValue is smaller or equal than
-     *                                  minValue.
+     * @return Array of random uniform double precision floating point values.
+     * @throws IllegalArgumentException if provided values are zero or negative.
      */
-    public void fill(final double[] array, final double minValue, final double maxValue) {
-        for (int i = 0; i < array.length; i++) {
-            array[i] = nextDouble(minValue, maxValue);
-        }
+    public double[] nextDoubles(final int length, final double maxValue) {
+        final var array = new double[length];
+        fill(array, maxValue);
+        return array;
     }
 
     /**
@@ -492,6 +363,135 @@ public class UniformRandomizer extends Randomizer {
     }
 
     /**
+     * Fills provided array with uniform integer values within 0 and provided
+     * maxValue following a uniform distribution.
+     *
+     * @param array    Array to be filled.
+     * @param maxValue Maximum value to be returned (exclusive).
+     * @throws IllegalArgumentException if provided value is negative.
+     */
+    public void fill(final int[] array, final int maxValue) {
+        for (var i = 0; i < array.length; i++) {
+            array[i] = nextInt(maxValue);
+        }
+    }
+
+    /**
+     * Fills provided array with uniform integer values within provided
+     * minValue (inclusive) and maxValue (exclusive) following a uniform
+     * distribution.
+     *
+     * @param array    Array to be filled.
+     * @param minValue Minimum value to be returned (inclusive).
+     * @param maxValue Maximum value to be returned (exclusive).
+     * @throws IllegalArgumentException if maxValue is smaller or equal than
+     *                                  minValue.
+     */
+    public void fill(final int[] array, final int minValue, final int maxValue) {
+        if (maxValue <= minValue) {
+            throw new IllegalArgumentException();
+        }
+        final var diff = maxValue - minValue;
+
+        for (var i = 0; i < array.length; i++) {
+            array[i] = getInternalRandom().nextInt(diff) + minValue;
+        }
+    }
+
+    /**
+     * Fills provided array with uniform long values within 0 and provided
+     * maxValue following a uniform distribution.
+     *
+     * @param array    Array to be filled.
+     * @param maxValue Maximum value to be returned (exclusive).
+     * @throws IllegalArgumentException if provided value is negative.
+     */
+    public void fill(final long[] array, final long maxValue) {
+        for (var i = 0; i < array.length; i++) {
+            array[i] = nextLong(maxValue);
+        }
+    }
+
+    /**
+     * Fills provided array with uniform long values within provided
+     * minValue (inclusive) and maxValue (exclusive) following a uniform
+     * distribution.
+     *
+     * @param array    Array to be filled.
+     * @param minValue Minimum value to be returned (inclusive).
+     * @param maxValue Maximum value to be returned (exclusive).
+     * @throws IllegalArgumentException if maxValue is smaller or equal than
+     *                                  minValue.
+     */
+    public void fill(final long[] array, final long minValue, final long maxValue) {
+        for (var i = 0; i < array.length; i++) {
+            array[i] = nextLong(minValue, maxValue);
+        }
+    }
+
+    /**
+     * Fills provided array with floating point values within 0.0 and provided
+     * maxValue following a uniform distribution.
+     *
+     * @param array    Array to be filled.
+     * @param maxValue Maximum value to be returned (exclusive).
+     * @throws IllegalArgumentException if provided value is negative.
+     */
+    public void fill(final float[] array, final float maxValue) {
+        for (var i = 0; i < array.length; i++) {
+            array[i] = nextFloat(maxValue);
+        }
+    }
+
+    /**
+     * Fills provided array with uniform floating point values within provided
+     * minValue (inclusive) and maxValue (exclusive) following a uniform
+     * distribution.
+     *
+     * @param array    Array to be filled.
+     * @param minValue Minimum value to be returned (inclusive).
+     * @param maxValue Maximum value to be returned (exclusive).
+     * @throws IllegalArgumentException if maxValue is smaller or equal than
+     *                                  minValue.
+     */
+    public void fill(final float[] array, final float minValue, final float maxValue) {
+        for (var i = 0; i < array.length; i++) {
+            array[i] = nextFloat(minValue, maxValue);
+        }
+    }
+
+    /**
+     * Fills provided array with double precision floating point values within
+     * 0.0 and provided maxValue following a uniform distribution.
+     *
+     * @param array    Array to be filled.
+     * @param maxValue Maximum value to be returned (exclusive).
+     * @throws IllegalArgumentException if provided value is negative.
+     */
+    public void fill(final double[] array, final double maxValue) {
+        for (var i = 0; i < array.length; i++) {
+            array[i] = nextDouble(maxValue);
+        }
+    }
+
+    /**
+     * Fills provided array with uniform double precision floating point values
+     * within provided minValue (inclusive) and maxValue (exclusive) following
+     * a uniform distribution.
+     *
+     * @param array    Array to be filled.
+     * @param minValue Minimum value to be returned (inclusive).
+     * @param maxValue Maximum value to be returned (exclusive).
+     * @throws IllegalArgumentException if maxValue is smaller or equal than
+     *                                  minValue.
+     */
+    public void fill(final double[] array, final double minValue, final double maxValue) {
+        for (var i = 0; i < array.length; i++) {
+            array[i] = nextDouble(minValue, maxValue);
+        }
+    }
+
+    /**
      * Returns the randomizer type of this instance.
      *
      * @return Randomizer type.
@@ -500,4 +500,5 @@ public class UniformRandomizer extends Randomizer {
     public RandomizerType getType() {
         return RandomizerType.UNIFORM_RANDOMIZER;
     }
+
 }

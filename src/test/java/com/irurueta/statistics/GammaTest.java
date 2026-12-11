@@ -19,20 +19,29 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link Gamma}.
+ */
 class GammaTest {
 
     private static final double ABSOLUTE_ERROR = 1e-8;
     private static final int NUMBER_OF_TRIALS = 10;
 
+    /**
+     * Checks that a new instance has a zero cached logarithm of the gamma function.
+     */
     @Test
-    void testConstructorAndGetGln() {
+    void constructor_whenCreated_glnIsZero() {
         final var g = new Gamma();
 
         assertEquals(0.0, g.getGln(), 0.0);
     }
 
+    /**
+     * Checks that the logarithm of the gamma function matches the logarithm of factorials for natural numbers.
+     */
     @Test
-    void testGammln() {
+    void gammln_whenNaturalNumbers_returnsLogOfFactorial() {
         // gamma function is related to factorial for positive natural
         // numbers so that gamma(x) = (x-1)!. Gammln returns its logarithm
 
@@ -41,13 +50,21 @@ class GammaTest {
         assertEquals(Math.log(2.0), Gamma.gammln(3.0), ABSOLUTE_ERROR);
         assertEquals(Math.log(3.0 * 2.0 * 1.0), Gamma.gammln(4.0), ABSOLUTE_ERROR);
         assertEquals(Math.log(4.0 * 3.0 * 2.0 * 1.0), Gamma.gammln(5.0), ABSOLUTE_ERROR);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that the logarithm of the gamma function rejects a zero argument.
+     */
+    @Test
+    void gammln_whenZero_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> Gamma.gammln(0.0));
     }
 
+    /**
+     * Checks that factorials are computed correctly for valid values.
+     */
     @Test
-    void testFactrl() {
+    void factrl_whenValidValues_returnsFactorial() {
         assertEquals(1.0, Gamma.factrl(0), 0.0);
         assertEquals(1.0, Gamma.factrl(1), 0.0);
         assertEquals(2.0, Gamma.factrl(2), 0.0);
@@ -56,70 +73,125 @@ class GammaTest {
         assertEquals(5.0 * 4.0 * 3.0 * 2.0, Gamma.factrl(5), 0.0);
         assertEquals(6.0 * 5.0 * 4.0 * 3.0 * 2.0, Gamma.factrl(6), 0.0);
         assertEquals(7.0 * 6.0 * 5.0 * 4.0 * 3.0 * 2.0, Gamma.factrl(7), 0.0);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that factorials reject negative values and values that are too large.
+     */
+    @Test
+    void factrl_whenOutOfRange_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> Gamma.factrl(-1));
         assertThrows(IllegalArgumentException.class, () -> Gamma.factrl(171));
     }
 
+    /**
+     * Checks that the logarithm of factorials matches the logarithm of the gamma function.
+     */
     @Test
-    void testFactln() {
+    void factln_whenValidValues_matchesGammln() {
         // gamma function is related to factorial by gamma(x) = (x - 1)!
 
-        for (int i = 1; i < Gamma.MAX_CACHED_LOG_FACTORIALS + 1; i++) {
+        for (var i = 1; i < Gamma.MAX_CACHED_LOG_FACTORIALS + 1; i++) {
             assertEquals(Gamma.gammln(i), Gamma.factln(i - 1), 0.0);
         }
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that the logarithm of factorials rejects negative values.
+     */
+    @Test
+    void factln_whenNegative_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> Gamma.factln(-1));
     }
 
+    /**
+     * Checks that binomial coefficients match their factorial definition.
+     */
     @Test
-    void testBico() {
-
-        for (int n = 0; n < NUMBER_OF_TRIALS; n++) {
-            for (int k = 0; k < n; k++) {
+    void bico_whenValidValues_matchesFactorialDefinition() {
+        for (var n = 0; n < NUMBER_OF_TRIALS; n++) {
+            for (var k = 0; k < n; k++) {
                 assertEquals(Gamma.bico(n, k), Gamma.factrl(n) / (Gamma.factrl(k) * Gamma.factrl(n - k)),
                         ABSOLUTE_ERROR);
             }
         }
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that binomial coefficients reject invalid arguments.
+     */
+    @Test
+    void bico_whenInvalidArguments_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> Gamma.bico(-1, NUMBER_OF_TRIALS));
         assertThrows(IllegalArgumentException.class, () -> Gamma.bico(NUMBER_OF_TRIALS, -1));
         assertThrows(IllegalArgumentException.class, () -> Gamma.bico(NUMBER_OF_TRIALS, NUMBER_OF_TRIALS + 1));
     }
 
+    /**
+     * Checks that the beta function matches its factorial definition for natural numbers.
+     */
     @Test
-    void testBeta() {
+    void beta_whenNaturalNumbers_matchesFactorialDefinition() {
         assertEquals(Gamma.factrl(0) * Gamma.factrl(1) / Gamma.factrl(1 + 2 - 1),
                 Gamma.beta(1.0, 2.0), ABSOLUTE_ERROR);
         assertEquals(Gamma.factrl(1) * Gamma.factrl(2) / Gamma.factrl(2 + 3 - 1),
                 Gamma.beta(2.0, 3.0), ABSOLUTE_ERROR);
         assertEquals(Gamma.factrl(2) * Gamma.factrl(3) / Gamma.factrl(3 + 4 - 1),
                 Gamma.beta(3.0, 4.0), ABSOLUTE_ERROR);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that the beta function rejects zero arguments.
+     */
+    @Test
+    void beta_whenZeroArgument_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> Gamma.beta(0.0, 1.0));
         assertThrows(IllegalArgumentException.class, () -> Gamma.beta(1.0, 0.0));
     }
 
+    /**
+     * Checks that the incomplete gamma functions P and Q are complementary.
+     *
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
     @Test
-    void testGammpAndGammq() throws MaxIterationsExceededException {
+    void gammp_whenComparedWithGammq_areComplementary() throws MaxIterationsExceededException {
         final var g = new Gamma();
 
         assertEquals(1.0 - g.gammq(1.0, 2.0), g.gammp(1.0, 2.0), ABSOLUTE_ERROR);
         assertEquals(1.0 - g.gammq(2.0, 3.0), g.gammp(2.0, 3.0), ABSOLUTE_ERROR);
         assertEquals(g.gammp(3.0, 4.0), 1.0 - g.gammq(3.0, 4.0), ABSOLUTE_ERROR);
+    }
+
+    /**
+     * Checks that the incomplete gamma function is zero when x is zero.
+     *
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
+    @Test
+    void gammp_whenZeroX_returnsZero() throws MaxIterationsExceededException {
+        final var g = new Gamma();
 
         assertEquals(0.0, g.gammp(1.0, 0.0), 0.0);
+    }
 
-        // Force MaxIterationsExceededException
+    /**
+     * Checks that the incomplete gamma function fails to converge for an infinite x.
+     */
+    @Test
+    void gammp_whenInfiniteX_throwsMaxIterationsExceededException() {
+        final var g = new Gamma();
+
         assertThrows(MaxIterationsExceededException.class, () -> g.gammp(1.0, Double.POSITIVE_INFINITY));
     }
 
+    /**
+     * Checks that the inverse incomplete gamma function inverts gammp.
+     *
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
     @Test
-    void testInvgammp() throws MaxIterationsExceededException {
+    void invgammp_whenGammpValues_returnsOriginalX() throws MaxIterationsExceededException {
         final var g = new Gamma();
 
         assertEquals(2.0, g.invgammp(g.gammp(1.0, 2.0), 1.0), ABSOLUTE_ERROR);

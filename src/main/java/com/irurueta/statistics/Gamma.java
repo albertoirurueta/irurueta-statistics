@@ -258,7 +258,7 @@ public class Gamma extends GaussLegendreQuadrature {
             factorialsInitialized = true;
             factorialsTable = new double[FACTORIALS_TABLE_SIZE];
             factorialsTable[0] = 1.;
-            for (int i = 1; i < FACTORIALS_TABLE_SIZE; i++) {
+            for (var i = 1; i < FACTORIALS_TABLE_SIZE; i++) {
                 factorialsTable[i] = i * factorialsTable[i - 1];
             }
         }
@@ -281,7 +281,7 @@ public class Gamma extends GaussLegendreQuadrature {
         if (!logarithmOfFactorialsInitialized) {
             logarithmOfFactorialsInitialized = true;
             logarithmOfFactorialsTable = new double[MAX_CACHED_LOG_FACTORIALS];
-            for (int i = 0; i < MAX_CACHED_LOG_FACTORIALS; i++) {
+            for (var i = 0; i < MAX_CACHED_LOG_FACTORIALS; i++) {
                 logarithmOfFactorialsTable[i] = gammln(i + 1.);
             }
         }
@@ -375,6 +375,80 @@ public class Gamma extends GaussLegendreQuadrature {
         } else {
             return gcf(a, x);
         }
+    }
+
+    /**
+     * Inverse function on x of P(a, x).
+     * Returns x such that P(a,x) = p for an argument p between 0 and 1.
+     *
+     * @param p argument p.
+     * @param a a parameter.
+     * @return inverse value.
+     * @throws IllegalArgumentException       if arguments are invalid.
+     * @throws MaxIterationsExceededException if maximum number of iterations is
+     *                                        exceeded.
+     */
+    public double invgammp(final double p, final double a) throws MaxIterationsExceededException {
+        int j;
+        double x;
+        double err;
+        double t;
+        double u;
+        final double pp;
+        var lna1 = 0.0;
+        var afac = 0.0;
+        final var a1 = a - 1.0;
+        gln = gammln(a);
+        if (a <= 0.) {
+            throw new IllegalArgumentException("a must be pos in invgammap");
+        }
+        if (p >= 1.) {
+            return Math.max(INVERSE_LARGE_VALUE, a + INVERSE_LARGE_VALUE * Math.sqrt(a));
+        }
+        if (p <= 0.) {
+            return 0.0;
+        }
+        if (a > 1.) {
+            lna1 = Math.log(a1);
+            afac = Math.exp(a1 * (lna1 - 1.) - gln);
+            pp = p < 0.5 ? p : 1. - p;
+            t = Math.sqrt(-2.0 * Math.log(pp));
+            x = (INITIAL_GUESS_A0 + t * INITIAL_GUESS_A1)
+                    / (1. + t * (INITIAL_GUESS_B1 + t * INITIAL_GUESS_B2)) - t;
+            if (p < 0.5) {
+                x = -x;
+            }
+            x = Math.max(MIN_INITIAL_GUESS, a * Math.pow(1. - 1. / (WILSON_HILFERTY_NINE * a)
+                    - x / (WILSON_HILFERTY_THREE * Math.sqrt(a)), CUBE_EXPONENT));
+        } else {
+            t = 1.0 - a * (SMALL_A_COEFFICIENT_1 + a * SMALL_A_COEFFICIENT_2);
+            if (p < t) {
+                x = Math.pow(p / t, 1. / a);
+            } else {
+                x = 1. - Math.log(1. - (p - t) / (1. - t));
+            }
+        }
+        for (j = 0; j < INVERSE_MAX_ITERATIONS; j++) {
+            if (x <= 0.0) {
+                return 0.0;
+            }
+            err = gammp(a, x) - p;
+            if (a > 1.) {
+                t = afac * Math.exp(-(x - a1) + a1 * (Math.log(x) - lna1));
+            } else {
+                t = Math.exp(-x + a1 * Math.log(x) - gln);
+            }
+            u = err / t;
+            t = u / (1. - 0.5 * Math.min(1., u * ((a - 1.) / x - 1)));
+            x -= t;
+            if (x <= 0.) {
+                x = 0.5 * (x + t);
+            }
+            if (Math.abs(t) < EPS * x) {
+                break;
+            }
+        }
+        return x;
     }
 
     /**
@@ -503,9 +577,9 @@ public class Gamma extends GaussLegendreQuadrature {
         double t;
         double sum;
         final double ans;
-        final double a1 = a - 1.0;
-        final double lna1 = Math.log(a1);
-        final double sqrta1 = Math.sqrt(a1);
+        final var a1 = a - 1.0;
+        final var lna1 = Math.log(a1);
+        final var sqrta1 = Math.sqrt(a1);
         gln = gammln(a);
         if (x > a1) {
             xu = Math.max(a1 + UPPER_LIMIT_A_FACTOR * sqrta1, x + UPPER_LIMIT_X_FACTOR * sqrta1);
@@ -526,77 +600,4 @@ public class Gamma extends GaussLegendreQuadrature {
         }
     }
 
-    /**
-     * Inverse function on x of P(a, x).
-     * Returns x such that P(a,x) = p for an argument p between 0 and 1.
-     *
-     * @param p argument p.
-     * @param a a parameter.
-     * @return inverse value.
-     * @throws IllegalArgumentException       if arguments are invalid.
-     * @throws MaxIterationsExceededException if maximum number of iterations is
-     *                                        exceeded.
-     */
-    public double invgammp(final double p, final double a) throws MaxIterationsExceededException {
-        int j;
-        double x;
-        double err;
-        double t;
-        double u;
-        final double pp;
-        double lna1 = 0.0;
-        double afac = 0.0;
-        final double a1 = a - 1.0;
-        gln = gammln(a);
-        if (a <= 0.) {
-            throw new IllegalArgumentException("a must be pos in invgammap");
-        }
-        if (p >= 1.) {
-            return Math.max(INVERSE_LARGE_VALUE, a + INVERSE_LARGE_VALUE * Math.sqrt(a));
-        }
-        if (p <= 0.) {
-            return 0.0;
-        }
-        if (a > 1.) {
-            lna1 = Math.log(a1);
-            afac = Math.exp(a1 * (lna1 - 1.) - gln);
-            pp = p < 0.5 ? p : 1. - p;
-            t = Math.sqrt(-2.0 * Math.log(pp));
-            x = (INITIAL_GUESS_A0 + t * INITIAL_GUESS_A1)
-                    / (1. + t * (INITIAL_GUESS_B1 + t * INITIAL_GUESS_B2)) - t;
-            if (p < 0.5) {
-                x = -x;
-            }
-            x = Math.max(MIN_INITIAL_GUESS, a * Math.pow(1. - 1. / (WILSON_HILFERTY_NINE * a)
-                    - x / (WILSON_HILFERTY_THREE * Math.sqrt(a)), CUBE_EXPONENT));
-        } else {
-            t = 1.0 - a * (SMALL_A_COEFFICIENT_1 + a * SMALL_A_COEFFICIENT_2);
-            if (p < t) {
-                x = Math.pow(p / t, 1. / a);
-            } else {
-                x = 1. - Math.log(1. - (p - t) / (1. - t));
-            }
-        }
-        for (j = 0; j < INVERSE_MAX_ITERATIONS; j++) {
-            if (x <= 0.0) {
-                return 0.0;
-            }
-            err = gammp(a, x) - p;
-            if (a > 1.) {
-                t = afac * Math.exp(-(x - a1) + a1 * (Math.log(x) - lna1));
-            } else {
-                t = Math.exp(-x + a1 * Math.log(x) - gln);
-            }
-            u = err / t;
-            t = u / (1. - 0.5 * Math.min(1., u * ((a - 1.) / x - 1)));
-            x -= t;
-            if (x <= 0.) {
-                x = 0.5 * (x + t);
-            }
-            if (Math.abs(t) < EPS * x) {
-                break;
-            }
-        }
-        return x;
-    }
 }
