@@ -66,7 +66,7 @@ public class GaussianRandomizer extends Randomizer {
      * @throws NullPointerException     if provided internal Random instance is null.
      */
     public GaussianRandomizer(final double mean, final double standardDeviation) {
-        this(new Random(), mean, standardDeviation);
+        this(requirePositive(standardDeviation), mean, new Random());
     }
 
     /**
@@ -96,11 +96,19 @@ public class GaussianRandomizer extends Randomizer {
      * @throws NullPointerException     if provided internal Random instance is null.
      */
     public GaussianRandomizer(final Random internalRandom, final double mean, final double standardDeviation) {
-        super(internalRandom);
+        this(requirePositive(standardDeviation), mean, internalRandom);
+    }
 
-        if (standardDeviation <= 0.0) {
-            throw new IllegalArgumentException();
-        }
+    /**
+     * Internal constructor that only assigns fields.
+     *
+     * @param standardDeviation Standard deviation of generated Gaussian values. Must be already validated.
+     * @param mean              Mean value of generated Gaussian values.
+     * @param internalRandom    Internal Random instance in charge of generating pseudo-random values.
+     * @throws NullPointerException if provided internal Random instance is null.
+     */
+    private GaussianRandomizer(final double standardDeviation, final double mean, final Random internalRandom) {
+        super(internalRandom);
         this.mean = mean;
         this.standardDeviation = standardDeviation;
     }
@@ -141,10 +149,7 @@ public class GaussianRandomizer extends Randomizer {
      *                                  deviation is negative or zero.
      */
     public void setStandardDeviation(final double standardDeviation) {
-        if (standardDeviation <= 0.0) {
-            throw new IllegalArgumentException();
-        }
-        this.standardDeviation = standardDeviation;
+        this.standardDeviation = requirePositive(standardDeviation);
     }
 
     /**
@@ -181,7 +186,7 @@ public class GaussianRandomizer extends Randomizer {
      *                  true or false.
      */
     public void fill(final boolean[] array, final double threshold) {
-        for (int i = 0; i < array.length; i++) {
+        for (var i = 0; i < array.length; i++) {
             array[i] = nextBoolean(threshold);
         }
     }
@@ -261,4 +266,19 @@ public class GaussianRandomizer extends Randomizer {
     public RandomizerType getType() {
         return RandomizerType.GAUSSIAN_RANDOMIZER;
     }
+
+    /**
+     * Validates that provided standard deviation is greater than zero.
+     *
+     * @param standardDeviation Standard deviation to be checked.
+     * @return provided standard deviation.
+     * @throws IllegalArgumentException if standard deviation is negative or zero.
+     */
+    private static double requirePositive(final double standardDeviation) {
+        if (standardDeviation <= 0.0) {
+            throw new IllegalArgumentException();
+        }
+        return standardDeviation;
+    }
+
 }

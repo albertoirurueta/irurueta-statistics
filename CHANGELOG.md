@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-12
+
+### Changed
+
+- Fixed all Checkstyle, PMD and SpotBugs findings in `src/main/java` (magic numbers extracted into named constants,
+  indentation, redundant modifiers, constructors no longer throw after partially initializing, no change in numeric
+  results).
+- Wired `maven-checkstyle-plugin` and `maven-pmd-plugin` into `<build>` in `pom.xml` and added
+  `spotbugs-exclude.xml`, so the analysis tools use the project ruleset from the command line.
+- Renamed the parameters of `NormalDist.setMean` and `NormalDist.setStandardDeviation` to `mean` and
+  `standardDeviation`.
+- Applied the Java code conventions (member ordering, `var` type inference, test method naming) to production and
+  test code; no API or behaviour change.
+
 ## [1.4.1] - 2026-11-12
 
 ### Changed
@@ -98,7 +112,8 @@ Initial release.
 - `MaxIterationsExceededException` / `StatisticsException` for convergence failures in the numerical routines.
 - `BuildInfo` singleton exposing build metadata (version, commit, branch) embedded at build time.
 
-[Unreleased]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.4.1...HEAD
+[Unreleased]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.4.2...HEAD
+[1.4.2]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.4.1...1.4.2
 [1.4.1]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.4.0...1.4.1
 [1.4.0]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.3.4...1.4.0
 [1.3.4]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.3.3...1.3.4

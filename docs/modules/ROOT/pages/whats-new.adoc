@@ -4,6 +4,12 @@
 
 NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
 
+== 1.4.2
+
+♻️ Fixed all Checkstyle, PMD and SpotBugs findings in the library sources without changing numeric results, wired the Checkstyle and PMD plugins into the `pom.xml` build (with a `spotbugs-exclude.xml` filter), and renamed the parameters of `NormalDist.setMean` and `NormalDist.setStandardDeviation` to `mean` and `standardDeviation`.
+
+♻️ Applied the project's Java code conventions (member ordering, `var` type inference, test method naming) to production and test code, with no API or behaviour change.
+
 == 1.4.1
 
 ♻️ Raised the minimum Java version from 17 to 21 (`maven.compiler.source`/`maven.compiler.target`). Consumers need a JDK 21 runtime to use the library.
