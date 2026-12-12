@@ -31,6 +31,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class UniformRandomizerTest {
 
+    private static final long SEED = 12345L;
+
     private static final int NUM_SAMPLES = 1000000;
     private static final double RELATIVE_ERROR = 0.05;
     private static final double BIG_RELATIVE_ERROR = 0.7;
@@ -159,46 +161,47 @@ class UniformRandomizerTest {
     }
 
     /**
-     * Checks that generated integers are within bounds.
+     * Checks that nextInt returns the values produced by the seeded internal random.
      */
     @Test
-    void nextInt_whenNoArguments_returnsValuesWithinBounds() {
-        final var randomizer = new UniformRandomizer();
+    void nextInt_whenNoArguments_matchesInternalRandomSequence() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var expected = new Random(SEED);
 
         for (var i = 0; i < NUM_SAMPLES; i++) {
             final var randomValue = randomizer.nextInt();
-            assertTrue(randomValue < Integer.MAX_VALUE && randomValue > -Integer.MAX_VALUE);
+            assertEquals(expected.nextInt(), randomValue);
         }
     }
 
     /**
-     * Checks that filling an integer array produces values within bounds.
+     * Checks that fill stores the values produced by the seeded internal random.
      */
     @Test
-    void fill_whenIntArray_returnsValuesWithinBounds() {
-        final var randomizer = new UniformRandomizer();
+    void fill_whenIntArray_matchesInternalRandomSequence() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var expected = new Random(SEED);
 
         final var array = new int[LENGTH];
         randomizer.fill(array);
 
-        // check correctness
         for (var i = 0; i < LENGTH; i++) {
-            assertTrue(array[i] < Integer.MAX_VALUE && array[i] > -Integer.MAX_VALUE);
+            assertEquals(expected.nextInt(), array[i]);
         }
     }
 
     /**
-     * Checks that generating an integer array produces values within bounds.
+     * Checks that nextInts returns the values produced by the seeded internal random.
      */
     @Test
-    void nextInts_whenLength_returnsValuesWithinBounds() {
-        final var randomizer = new UniformRandomizer();
+    void nextInts_whenLength_matchesInternalRandomSequence() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var expected = new Random(SEED);
 
         final var array = randomizer.nextInts(LENGTH);
 
-        // check correctness
         for (var i = 0; i < LENGTH; i++) {
-            assertTrue(array[i] < Integer.MAX_VALUE && array[i] > -Integer.MAX_VALUE);
+            assertEquals(expected.nextInt(), array[i]);
         }
     }
 
@@ -431,46 +434,47 @@ class UniformRandomizerTest {
     }
 
     /**
-     * Checks that generated longs are within bounds.
+     * Checks that nextLong returns the values produced by the seeded internal random.
      */
     @Test
-    void nextLong_whenNoArguments_returnsValuesWithinBounds() {
-        final var randomizer = new UniformRandomizer();
+    void nextLong_whenNoArguments_matchesInternalRandomSequence() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var expected = new Random(SEED);
 
         for (var i = 0; i < NUM_SAMPLES; i++) {
             final var randomValue = randomizer.nextLong();
-            assertTrue(randomValue < Long.MAX_VALUE && randomValue > -Long.MAX_VALUE);
+            assertEquals(expected.nextLong(), randomValue);
         }
     }
 
     /**
-     * Checks that filling a long array produces values within bounds.
+     * Checks that fill stores the values produced by the seeded internal random.
      */
     @Test
-    void fill_whenLongArray_returnsValuesWithinBounds() {
-        final var randomizer = new UniformRandomizer();
+    void fill_whenLongArray_matchesInternalRandomSequence() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var expected = new Random(SEED);
 
         final var array = new long[LENGTH];
         randomizer.fill(array);
 
-        // check correctness
         for (var i = 0; i < LENGTH; i++) {
-            assertTrue(array[i] < Long.MAX_VALUE && array[i] > -Long.MAX_VALUE);
+            assertEquals(expected.nextLong(), array[i]);
         }
     }
 
     /**
-     * Checks that generating a long array produces values within bounds.
+     * Checks that nextLongs returns the values produced by the seeded internal random.
      */
     @Test
-    void nextLongs_whenLength_returnsValuesWithinBounds() {
-        final var randomizer = new UniformRandomizer();
+    void nextLongs_whenLength_matchesInternalRandomSequence() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var expected = new Random(SEED);
 
         final var array = randomizer.nextLongs(LENGTH);
 
-        // check correctness
         for (var i = 0; i < LENGTH; i++) {
-            assertTrue(array[i] < Long.MAX_VALUE && array[i] > -Long.MAX_VALUE);
+            assertEquals(expected.nextLong(), array[i]);
         }
     }
 
