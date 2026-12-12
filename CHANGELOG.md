@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-12
+
 ### Changed
 
 - Fixed all Checkstyle, PMD and SpotBugs findings in `src/main/java` (magic numbers extracted into named constants,
@@ -110,7 +112,8 @@ Initial release.
 - `MaxIterationsExceededException` / `StatisticsException` for convergence failures in the numerical routines.
 - `BuildInfo` singleton exposing build metadata (version, commit, branch) embedded at build time.
 
-[Unreleased]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.4.1...HEAD
+[Unreleased]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.4.2...HEAD
+[1.4.2]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.4.1...1.4.2
 [1.4.1]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.4.0...1.4.1
 [1.4.0]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.3.4...1.4.0
 [1.3.4]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.3.3...1.3.4
