@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `spotbugs-exclude.xml`, so the analysis tools use the project ruleset from the command line.
 - Renamed the parameters of `NormalDist.setMean` and `NormalDist.setStandardDeviation` to `mean` and
   `standardDeviation`.
+- Applied the Java code conventions (member ordering, `var` type inference, test method naming) to production and
+  test code; no API or behaviour change.
 
 ## [1.4.1] - 2026-11-12
 

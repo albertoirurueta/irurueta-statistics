@@ -44,3 +44,21 @@ All of this traces back to algorithms in *Numerical Recipes, 3rd Edition* (each 
 Numerically unstable inputs to the gamma/incomplete-gamma routines can fail to converge; this surfaces as a checked `MaxIterationsExceededException` (extends `StatisticsException`, the package's base checked exception) from `ChiSqDist.cdf`/`invcdf` and `Gamma.gammp`/`gammq`/`invgammp` — callers of chi-squared distribution methods must handle or propagate it.
 
 `BuildInfo` is a singleton (soft-referenced) that reads `build-info.properties`, a resource generated at build time by the `groovy-maven-plugin` execution in `pom.xml` (captures version/commit/branch from CI env vars); it has no bearing on the statistical/randomizer logic.
+
+## Code conventions
+
+The full rules live in `.claude/skills/iru-java-code-one-task/reference/` (`class-member-ordering.md`,
+`mandatory-rules.md`, `code-style.md`, `testing.md`); this is the summary to keep new code consistent.
+
+- **Member ordering** (production and test classes): static constants, static fields, instance fields,
+  constructors, methods, nested types. Within each band order members `public`, `protected`, package-private,
+  `private`. Overloads of the same method name stay contiguous. Private helpers live in the private band, not next
+  to their caller. In test classes: constants, fields, lifecycle methods, tests, private helpers, nested types.
+  Checkstyle enforces `DeclarationOrder` and `OverloadMethodsDeclarationOrder`.
+- **Type inference**: use `final var` (or `var` when the variable is reassigned) for every local whose type can be
+  inferred, including `for` loop indices. Exceptions: uninitialised declarations (e.g. `double sum;` in the
+  Numerical Recipes routines), cases needing a specific numeric width, or a required supertype.
+- **Parameters** are declared `final`.
+- **Test naming**: `methodBeingTested_whenCondition_expectedResult` (use `constructor` for constructors), one
+  scenario per test method, each with a one-line Javadoc, using JUnit assertions. Checkstyle does not scan test
+  sources, so this is a review convention.

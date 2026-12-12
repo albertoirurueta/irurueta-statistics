@@ -145,17 +145,6 @@ public abstract class Randomizer {
     public abstract boolean nextBoolean();
 
     /**
-     * Fills provided array with random booleans.
-     *
-     * @param array Array to be filled.
-     */
-    public void fill(final boolean[] array) {
-        for (int i = 0; i < array.length; i++) {
-            array[i] = nextBoolean();
-        }
-    }
-
-    /**
      * Returns array of booleans.
      *
      * @param length Length of array to be returned.
@@ -178,17 +167,6 @@ public abstract class Randomizer {
      * @return Next random integer value.
      */
     public abstract int nextInt();
-
-    /**
-     * Fills provided array with random integer values.
-     *
-     * @param array Array to be filled.
-     */
-    public void fill(final int[] array) {
-        for (int i = 0; i < array.length; i++) {
-            array[i] = nextInt();
-        }
-    }
 
     /**
      * Returns array of random integers.
@@ -215,17 +193,6 @@ public abstract class Randomizer {
     public abstract long nextLong();
 
     /**
-     * Fills provided array with random long values.
-     *
-     * @param array Array to be filled.
-     */
-    public void fill(final long[] array) {
-        for (int i = 0; i < array.length; i++) {
-            array[i] = nextLong();
-        }
-    }
-
-    /**
      * Returns array of random long values.
      *
      * @param length Length of array to be returned.
@@ -248,17 +215,6 @@ public abstract class Randomizer {
      * @return Next random integer value.
      */
     public abstract float nextFloat();
-
-    /**
-     * Fills provided array with random floating point values.
-     *
-     * @param array Array to be filled.
-     */
-    public void fill(final float[] array) {
-        for (int i = 0; i < array.length; i++) {
-            array[i] = nextFloat();
-        }
-    }
 
     /**
      * Returns array of floating point values.
@@ -285,17 +241,6 @@ public abstract class Randomizer {
     public abstract double nextDouble();
 
     /**
-     * Fills provided array with random double precision floating point values.
-     *
-     * @param array Array to be filled.
-     */
-    public void fill(final double[] array) {
-        for (int i = 0; i < array.length; i++) {
-            array[i] = nextDouble();
-        }
-    }
-
-    /**
      * Returns array of double precision floating point values.
      *
      * @param length Length of array to be returned.
@@ -309,6 +254,61 @@ public abstract class Randomizer {
         final double[] array = new double[length];
         fill(array);
         return array;
+    }
+
+    /**
+     * Fills provided array with random booleans.
+     *
+     * @param array Array to be filled.
+     */
+    public void fill(final boolean[] array) {
+        for (var i = 0; i < array.length; i++) {
+            array[i] = nextBoolean();
+        }
+    }
+
+    /**
+     * Fills provided array with random integer values.
+     *
+     * @param array Array to be filled.
+     */
+    public void fill(final int[] array) {
+        for (var i = 0; i < array.length; i++) {
+            array[i] = nextInt();
+        }
+    }
+
+    /**
+     * Fills provided array with random long values.
+     *
+     * @param array Array to be filled.
+     */
+    public void fill(final long[] array) {
+        for (var i = 0; i < array.length; i++) {
+            array[i] = nextLong();
+        }
+    }
+
+    /**
+     * Fills provided array with random floating point values.
+     *
+     * @param array Array to be filled.
+     */
+    public void fill(final float[] array) {
+        for (var i = 0; i < array.length; i++) {
+            array[i] = nextFloat();
+        }
+    }
+
+    /**
+     * Fills provided array with random double precision floating point values.
+     *
+     * @param array Array to be filled.
+     */
+    public void fill(final double[] array) {
+        for (var i = 0; i < array.length; i++) {
+            array[i] = nextDouble();
+        }
     }
 
     /**
@@ -415,4 +415,5 @@ public abstract class Randomizer {
             return new UniformRandomizer(internalRandom);
         }
     }
+
 }

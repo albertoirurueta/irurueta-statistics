@@ -20,9 +20,19 @@ import org.junit.jupiter.api.Test;
 import java.security.SecureRandom;
 import java.util.Random;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Unit tests for {@link Randomizer}.
+ */
 class RandomizerTest {
+
+    private static final long SEED = 12345L;
 
     private static final int NUM_SAMPLES = 1000000;
     private static final double RELATIVE_ERROR = 0.05;
@@ -30,109 +40,206 @@ class RandomizerTest {
 
     private static final int LENGTH = 100;
 
+    private static final double MIN_VALUE = 0.0;
+    private static final double MAX_VALUE = 1.0;
+
+    private static final double MEAN_VALUE = 0.5;
+    private static final double VARIANCE = 1.0 / 12.0;
+
+    /**
+     * Checks that a randomizer is created with default parameters.
+     */
     @Test
-    void testCreate() {
+    void create_whenNoParameters_returnsDefaultRandomizer() {
+        final var randomizer = Randomizer.create();
 
-        Randomizer randomizer;
-
-        // test create without parameters
-        randomizer = Randomizer.create();
-        if (Randomizer.USE_SECURE_RANDOM_BY_DEFAULT) {
-            assertInstanceOf(SecureRandom.class, randomizer.getInternalRandom());
-        } else {
-            assertNotNull(randomizer.getInternalRandom());
-        }
+        assertDefaultInternalRandom(randomizer);
         assertEquals(Randomizer.DEFAULT_RANDOMIZER_TYPE, randomizer.getType());
+    }
 
-        // test create with secure parameter
-        randomizer = Randomizer.create(false);
+    /**
+     * Checks that a randomizer is created when secure parameter is false.
+     */
+    @Test
+    void create_whenNotSecure_returnsDefaultTypeRandomizer() {
+        final var randomizer = Randomizer.create(false);
+
         assertNotNull(randomizer.getInternalRandom());
         assertEquals(Randomizer.DEFAULT_RANDOMIZER_TYPE, randomizer.getType());
+    }
 
-        randomizer = Randomizer.create(true);
+    /**
+     * Checks that a randomizer is created when secure parameter is true.
+     */
+    @Test
+    void create_whenSecure_returnsSecureRandomizer() {
+        final var randomizer = Randomizer.create(true);
+
         assertInstanceOf(SecureRandom.class, randomizer.getInternalRandom());
         assertEquals(Randomizer.DEFAULT_RANDOMIZER_TYPE, randomizer.getType());
+    }
 
-        // test create with Random
+    /**
+     * Checks that a randomizer is created using a provided internal random.
+     */
+    @Test
+    void create_whenRandomProvided_usesProvidedRandom() {
         final var random = new SecureRandom();
-        randomizer = Randomizer.create(random);
+        final var randomizer = Randomizer.create(random);
+
         assertSame(randomizer.getInternalRandom(), random);
         assertEquals(Randomizer.DEFAULT_RANDOMIZER_TYPE, randomizer.getType());
+    }
 
-        // Force NullPointerException
+    /**
+     * Checks that creating a randomizer with a null random throws.
+     */
+    @Test
+    void create_whenNullRandom_throwsNullPointerException() {
         assertThrows(NullPointerException.class, () -> Randomizer.create((Random) null));
+    }
 
-        // test create with RandomizerType
-        randomizer = Randomizer.create(RandomizerType.GAUSSIAN_RANDOMIZER);
-        if (Randomizer.USE_SECURE_RANDOM_BY_DEFAULT) {
-            assertInstanceOf(SecureRandom.class, randomizer.getInternalRandom());
-        } else {
-            assertNotNull(randomizer.getInternalRandom());
-        }
+    /**
+     * Checks that a Gaussian randomizer is created from its type.
+     */
+    @Test
+    void create_whenGaussianType_returnsGaussianRandomizer() {
+        final var randomizer = Randomizer.create(RandomizerType.GAUSSIAN_RANDOMIZER);
+
+        assertDefaultInternalRandom(randomizer);
         assertEquals(RandomizerType.GAUSSIAN_RANDOMIZER, randomizer.getType());
+    }
 
-        randomizer = Randomizer.create(RandomizerType.UNIFORM_RANDOMIZER);
-        if (Randomizer.USE_SECURE_RANDOM_BY_DEFAULT) {
-            assertInstanceOf(SecureRandom.class, randomizer.getInternalRandom());
-        } else {
-            assertNotNull(randomizer.getInternalRandom());
-        }
+    /**
+     * Checks that a uniform randomizer is created from its type.
+     */
+    @Test
+    void create_whenUniformType_returnsUniformRandomizer() {
+        final var randomizer = Randomizer.create(RandomizerType.UNIFORM_RANDOMIZER);
+
+        assertDefaultInternalRandom(randomizer);
         assertEquals(RandomizerType.UNIFORM_RANDOMIZER, randomizer.getType());
+    }
 
+    /**
+     * Checks that a Gaussian randomizer is created when secure parameter is false.
+     */
+    @Test
+    void create_whenGaussianTypeAndNotSecure_returnsGaussianRandomizer() {
+        final var randomizer = Randomizer.create(RandomizerType.GAUSSIAN_RANDOMIZER, false);
 
-        // test create with RandomizerType and secure parameter
-        randomizer = Randomizer.create(RandomizerType.GAUSSIAN_RANDOMIZER, false);
         assertNotNull(randomizer.getInternalRandom());
         assertEquals(RandomizerType.GAUSSIAN_RANDOMIZER, randomizer.getType());
+    }
 
-        randomizer = Randomizer.create(RandomizerType.GAUSSIAN_RANDOMIZER, true);
+    /**
+     * Checks that a Gaussian randomizer is created when secure parameter is true.
+     */
+    @Test
+    void create_whenGaussianTypeAndSecure_returnsSecureGaussianRandomizer() {
+        final var randomizer = Randomizer.create(RandomizerType.GAUSSIAN_RANDOMIZER, true);
+
         assertInstanceOf(SecureRandom.class, randomizer.getInternalRandom());
         assertEquals(RandomizerType.GAUSSIAN_RANDOMIZER, randomizer.getType());
+    }
 
-        randomizer = Randomizer.create(RandomizerType.UNIFORM_RANDOMIZER, false);
+    /**
+     * Checks that a uniform randomizer is created when secure parameter is false.
+     */
+    @Test
+    void create_whenUniformTypeAndNotSecure_returnsUniformRandomizer() {
+        final var randomizer = Randomizer.create(RandomizerType.UNIFORM_RANDOMIZER, false);
+
         assertNotNull(randomizer.getInternalRandom());
         assertEquals(RandomizerType.UNIFORM_RANDOMIZER, randomizer.getType());
+    }
 
-        randomizer = Randomizer.create(RandomizerType.UNIFORM_RANDOMIZER, true);
+    /**
+     * Checks that a uniform randomizer is created when secure parameter is true.
+     */
+    @Test
+    void create_whenUniformTypeAndSecure_returnsSecureUniformRandomizer() {
+        final var randomizer = Randomizer.create(RandomizerType.UNIFORM_RANDOMIZER, true);
+
         assertInstanceOf(SecureRandom.class, randomizer.getInternalRandom());
         assertEquals(RandomizerType.UNIFORM_RANDOMIZER, randomizer.getType());
+    }
 
-        // test create with RandomizerType and internal Random
-        randomizer = Randomizer.create(RandomizerType.GAUSSIAN_RANDOMIZER, random);
+    /**
+     * Checks that a Gaussian randomizer is created using a provided internal random.
+     */
+    @Test
+    void create_whenGaussianTypeAndRandomProvided_usesProvidedRandom() {
+        final var random = new SecureRandom();
+        final var randomizer = Randomizer.create(RandomizerType.GAUSSIAN_RANDOMIZER, random);
+
         assertSame(randomizer.getInternalRandom(), random);
         assertEquals(RandomizerType.GAUSSIAN_RANDOMIZER, randomizer.getType());
+    }
 
-        randomizer = Randomizer.create(RandomizerType.UNIFORM_RANDOMIZER, random);
+    /**
+     * Checks that a uniform randomizer is created using a provided internal random.
+     */
+    @Test
+    void create_whenUniformTypeAndRandomProvided_usesProvidedRandom() {
+        final var random = new SecureRandom();
+        final var randomizer = Randomizer.create(RandomizerType.UNIFORM_RANDOMIZER, random);
+
         assertSame(randomizer.getInternalRandom(), random);
         assertEquals(RandomizerType.UNIFORM_RANDOMIZER, randomizer.getType());
+    }
 
-        // Force NullPointerException
+    /**
+     * Checks that creating a Gaussian randomizer with a null random throws.
+     */
+    @Test
+    void create_whenGaussianTypeAndNullRandom_throwsNullPointerException() {
         assertThrows(NullPointerException.class, () -> Randomizer.create(RandomizerType.GAUSSIAN_RANDOMIZER,
                 null));
+    }
+
+    /**
+     * Checks that creating a uniform randomizer with a null random throws.
+     */
+    @Test
+    void create_whenUniformTypeAndNullRandom_throwsNullPointerException() {
         assertThrows(NullPointerException.class, () -> Randomizer.create(RandomizerType.UNIFORM_RANDOMIZER,
                 null));
     }
 
+    /**
+     * Checks that the internal random can be retrieved and replaced.
+     */
     @Test
-    void testGetSetInternalRandomizer() {
-        Random random = new Random();
+    void setInternalRandom_whenNewRandom_replacesInternalRandom() {
+        final var random = new Random();
         final var randomizer = Randomizer.create(random);
 
         assertSame(random, randomizer.getInternalRandom());
 
         // set new random
-        random = new SecureRandom();
-        randomizer.setInternalRandom(random);
+        final var newRandom = new SecureRandom();
+        randomizer.setInternalRandom(newRandom);
 
         // check correctness
-        assertSame(random, randomizer.getInternalRandom());
+        assertSame(newRandom, randomizer.getInternalRandom());
+    }
 
-        // Force NullPointerException
+    /**
+     * Checks that setting a null internal random throws.
+     */
+    @Test
+    void setInternalRandom_whenNull_throwsNullPointerException() {
+        final var randomizer = Randomizer.create(new Random());
+
         assertThrows(NullPointerException.class, () -> randomizer.setInternalRandom(null));
     }
 
+    /**
+     * Checks that a seed can be set.
+     */
     @Test
-    void testSetSeed() {
+    void setSeed_whenSeedProvided_setsSeed() {
         final var randomizer = Randomizer.create();
 
         assertNotNull(randomizer);
@@ -141,13 +248,16 @@ class RandomizerTest {
         randomizer.setSeed(seed);
     }
 
+    /**
+     * Checks that true and false booleans are equally probable.
+     */
     @Test
-    void testNextBoolean() {
+    void nextBoolean_whenManySamples_returnsEquallyProbableValues() {
         final var randomizer = Randomizer.create();
 
-        int falseCounter = 0;
-        int trueCounter = 0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
+        var falseCounter = 0;
+        var trueCounter = 0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
             if (randomizer.nextBoolean()) {
                 trueCounter++;
             } else {
@@ -160,17 +270,20 @@ class RandomizerTest {
         assertEquals(0.5, (double) falseCounter / (double) NUM_SAMPLES, ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks that filling arrays with booleans yields equally probable values.
+     */
     @Test
-    void testFillWithBooleans() {
+    void fill_whenBooleanArray_fillsEquallyProbableValues() {
         final var randomizer = Randomizer.create();
 
         final var array = new boolean[LENGTH];
-        int falseCounter = 0;
-        int trueCounter = 0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
+        var falseCounter = 0;
+        var trueCounter = 0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
             randomizer.fill(array);
 
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 if (array[j]) {
                     trueCounter++;
                 } else {
@@ -184,17 +297,19 @@ class RandomizerTest {
         assertEquals(0.5, (double) falseCounter / (double) (NUM_SAMPLES * LENGTH), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks that generated boolean arrays contain equally probable values.
+     */
     @Test
-    void testNextBooleans() {
+    void nextBooleans_whenValidLength_returnsEquallyProbableValues() {
         final var randomizer = Randomizer.create();
 
-        boolean[] array;
-        int falseCounter = 0;
-        int trueCounter = 0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            array = randomizer.nextBooleans(LENGTH);
+        var falseCounter = 0;
+        var trueCounter = 0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var array = randomizer.nextBooleans(LENGTH);
 
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 if (array[j]) {
                     trueCounter++;
                 } else {
@@ -206,106 +321,141 @@ class RandomizerTest {
         // check that both true and false are equally probable
         assertEquals(0.5, (double) trueCounter / (double) (NUM_SAMPLES * LENGTH), ABSOLUTE_ERROR);
         assertEquals(0.5, (double) falseCounter / (double) (NUM_SAMPLES * LENGTH), ABSOLUTE_ERROR);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that generating boolean arrays with negative length throws.
+     */
+    @Test
+    void nextBooleans_whenNegativeLength_throwsIllegalArgumentException() {
+        final var randomizer = Randomizer.create();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextBooleans(-1));
     }
 
+    /**
+     * Checks that nextInt returns the values produced by the seeded internal random.
+     */
     @Test
-    void testNextInt() {
-        final var randomizer = Randomizer.create();
+    void nextInt_whenManySamples_matchesInternalRandomSequence() {
+        final var randomizer = Randomizer.create(new Random(SEED));
+        final var expected = new Random(SEED);
 
-        int randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextInt();
-            assertTrue(randomValue < Integer.MAX_VALUE && randomValue > -Integer.MAX_VALUE);
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextInt();
+            assertEquals(expected.nextInt(), randomValue);
         }
     }
 
+    /**
+     * Checks that fill stores the values produced by the seeded internal random.
+     */
     @Test
-    void testFillWithIntegers() {
-        final var randomizer = Randomizer.create();
+    void fill_whenIntArray_matchesInternalRandomSequence() {
+        final var randomizer = Randomizer.create(new Random(SEED));
+        final var expected = new Random(SEED);
 
         final var array = new int[LENGTH];
         randomizer.fill(array);
 
-        // check correctness
-        for (int i = 0; i < LENGTH; i++) {
-            assertTrue(array[i] < Integer.MAX_VALUE && array[i] > -Integer.MAX_VALUE);
+        for (var i = 0; i < LENGTH; i++) {
+            assertEquals(expected.nextInt(), array[i]);
         }
     }
 
+    /**
+     * Checks that nextInts returns the values produced by the seeded internal random.
+     */
     @Test
-    void testNextInts() {
-        final var randomizer = Randomizer.create();
+    void nextInts_whenValidLength_matchesInternalRandomSequence() {
+        final var randomizer = Randomizer.create(new Random(SEED));
+        final var expected = new Random(SEED);
 
         final var array = randomizer.nextInts(LENGTH);
 
-        // check correctness
-        for (int i = 0; i < LENGTH; i++) {
-            assertTrue(array[i] < Integer.MAX_VALUE && array[i] > -Integer.MAX_VALUE);
+        for (var i = 0; i < LENGTH; i++) {
+            assertEquals(expected.nextInt(), array[i]);
         }
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that generating integer arrays with negative length throws.
+     */
+    @Test
+    void nextInts_whenNegativeLength_throwsIllegalArgumentException() {
+        final var randomizer = Randomizer.create();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextInts(-1));
     }
 
+    /**
+     * Checks that nextLong returns the values produced by the seeded internal random.
+     */
     @Test
-    void testNextLong() {
-        final var randomizer = Randomizer.create();
+    void nextLong_whenManySamples_matchesInternalRandomSequence() {
+        final var randomizer = Randomizer.create(new Random(SEED));
+        final var expected = new Random(SEED);
 
-        long randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextLong();
-            assertTrue(randomValue < Long.MAX_VALUE && randomValue > -Long.MAX_VALUE);
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextLong();
+            assertEquals(expected.nextLong(), randomValue);
         }
     }
 
+    /**
+     * Checks that fill stores the values produced by the seeded internal random.
+     */
     @Test
-    void testFillWithLongs() {
-        final var randomizer = Randomizer.create();
+    void fill_whenLongArray_matchesInternalRandomSequence() {
+        final var randomizer = Randomizer.create(new Random(SEED));
+        final var expected = new Random(SEED);
 
         final var array = new long[LENGTH];
         randomizer.fill(array);
 
-        // check correctness
-        for (int i = 0; i < LENGTH; i++) {
-            assertTrue(array[i] < Long.MAX_VALUE && array[i] > -Long.MAX_VALUE);
+        for (var i = 0; i < LENGTH; i++) {
+            assertEquals(expected.nextLong(), array[i]);
         }
     }
 
+    /**
+     * Checks that nextLongs returns the values produced by the seeded internal random.
+     */
     @Test
-    void testNextLongs() {
-        final var randomizer = Randomizer.create();
+    void nextLongs_whenValidLength_matchesInternalRandomSequence() {
+        final var randomizer = Randomizer.create(new Random(SEED));
+        final var expected = new Random(SEED);
 
         final var array = randomizer.nextLongs(LENGTH);
 
-        // check correctness
-        for (int i = 0; i < LENGTH; i++) {
-            assertTrue(array[i] < Long.MAX_VALUE && array[i] > -Long.MAX_VALUE);
+        for (var i = 0; i < LENGTH; i++) {
+            assertEquals(expected.nextLong(), array[i]);
         }
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that generating long arrays with negative length throws.
+     */
+    @Test
+    void nextLongs_whenNegativeLength_throwsIllegalArgumentException() {
+        final var randomizer = Randomizer.create();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextLongs(-1));
     }
 
+    /**
+     * Checks that generated floats follow a uniform distribution.
+     */
     @Test
-    void testNextFloat() {
+    void nextFloat_whenManySamples_returnsUniformDistribution() {
         final var randomizer = Randomizer.create();
 
-        final var minValue = 0.0;
-        final var maxValue = 1.0;
-
-        final var meanValue = 0.5;
-        final var variance = 1.0 / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        float randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextFloat();
-            assertTrue(randomValue >= minValue);
-            assertTrue(randomValue < maxValue);
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextFloat();
+            assertTrue(randomValue >= MIN_VALUE);
+            assertTrue(randomValue < MAX_VALUE);
 
             sum += randomValue;
             sqrSum += (double) randomValue * (double) randomValue;
@@ -317,103 +467,83 @@ class RandomizerTest {
 
         // check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(meanValue, estimatedMeanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(variance, estimatedVariance, estimatedVariance * RELATIVE_ERROR);
+        assertEquals(MEAN_VALUE, estimatedMeanValue, estimatedMeanValue * RELATIVE_ERROR);
+        assertEquals(VARIANCE, estimatedVariance, estimatedVariance * RELATIVE_ERROR);
     }
 
+    /**
+     * Checks that filling float arrays yields a uniform distribution.
+     */
     @Test
-    void testFillWithFloats() {
+    void fill_whenFloatArray_fillsUniformDistribution() {
         final var randomizer = Randomizer.create();
 
         final var array = new float[LENGTH];
 
-        // check correctness
-        final var minValue = 0.0;
-        final var maxValue = 1.0;
-
-        final var meanValue = 0.5;
-        final var variance = 1.0 / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
             randomizer.fill(array);
 
-            for (int j = 0; j < LENGTH; j++) {
-                assertTrue(array[j] >= minValue);
-                assertTrue(array[j] < maxValue);
+            for (var j = 0; j < LENGTH; j++) {
+                assertTrue(array[j] >= MIN_VALUE);
+                assertTrue(array[j] < MAX_VALUE);
 
                 sum += array[j];
                 sqrSum += (double) array[j] * (double) array[j];
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) /
-                ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
-        // check correctness of results by checking against the expected mean and
-        // variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformDistribution(sum, sqrSum);
     }
 
+    /**
+     * Checks that generated float arrays follow a uniform distribution.
+     */
     @Test
-    void testNextFloats() {
+    void nextFloats_whenValidLength_returnsUniformDistribution() {
         final var randomizer = Randomizer.create();
 
-        final var minValue = 0.0;
-        final var maxValue = 1.0;
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var array = randomizer.nextFloats(LENGTH);
 
-        final var meanValue = 0.5;
-        final var variance = 1.0 / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        float[] array;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            array = randomizer.nextFloats(LENGTH);
-
-            for (int j = 0; j < LENGTH; j++) {
-                assertTrue(array[j] >= minValue);
-                assertTrue(array[j] < maxValue);
+            for (var j = 0; j < LENGTH; j++) {
+                assertTrue(array[j] >= MIN_VALUE);
+                assertTrue(array[j] < MAX_VALUE);
 
                 sum += array[j];
                 sqrSum += (double) array[j] * (double) array[j];
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
+        assertUniformDistribution(sum, sqrSum);
+    }
 
-        // check correctness of results by checking against the expected mean and
-        // variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+    /**
+     * Checks that generating float arrays with negative length throws.
+     */
+    @Test
+    void nextFloats_whenNegativeLength_throwsIllegalArgumentException() {
+        final var randomizer = Randomizer.create();
 
-        // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextFloats(-1));
     }
 
+    /**
+     * Checks that generated doubles follow a uniform distribution.
+     */
     @Test
-    void testNextDouble() {
+    void nextDouble_whenManySamples_returnsUniformDistribution() {
         final var randomizer = Randomizer.create();
 
-        final var minValue = 0.0;
-        final var maxValue = 1.0;
-
-        final var meanValue = 0.5;
-        final var variance = 1.0 / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        double randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextDouble();
-            assertTrue(randomValue >= minValue);
-            assertTrue(randomValue < maxValue);
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextDouble();
+            assertTrue(randomValue >= MIN_VALUE);
+            assertTrue(randomValue < MAX_VALUE);
 
             sum += randomValue;
             sqrSum += randomValue * randomValue;
@@ -425,82 +555,86 @@ class RandomizerTest {
 
         // check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertEquals(MEAN_VALUE, estimatedMeanValue, estimatedMeanValue * RELATIVE_ERROR);
+        assertEquals(VARIANCE, estimatedVariance, estimatedVariance * RELATIVE_ERROR);
     }
 
+    /**
+     * Checks that filling double arrays yields a uniform distribution.
+     */
     @Test
-    void testFillWithDoubles() {
+    void fill_whenDoubleArray_fillsUniformDistribution() {
         final var randomizer = Randomizer.create();
 
         final var array = new double[LENGTH];
 
-        // check correctness
-        final var minValue = 0.0;
-        final var maxValue = 1.0;
-
-        final var meanValue = 0.5;
-        final var variance = 1.0 / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
             randomizer.fill(array);
 
-            for (int j = 0; j < LENGTH; j++) {
-                assertTrue(array[j] >= minValue);
-                assertTrue(array[j] < maxValue);
+            for (var j = 0; j < LENGTH; j++) {
+                assertTrue(array[j] >= MIN_VALUE);
+                assertTrue(array[j] < MAX_VALUE);
 
                 sum += array[j];
                 sqrSum += array[j] * array[j];
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
-        // check correctness of results by checking against the expected mean and
-        // variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformDistribution(sum, sqrSum);
     }
 
+    /**
+     * Checks that generated double arrays follow a uniform distribution.
+     */
     @Test
-    void testNextDoubles() {
+    void nextDoubles_whenValidLength_returnsUniformDistribution() {
         final var randomizer = Randomizer.create();
 
-        final var minValue = 0.0;
-        final var maxValue = 1.0;
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var array = randomizer.nextDoubles(LENGTH);
 
-        final var meanValue = 0.5;
-        final var variance = 1.0 / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        double[] array;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            array = randomizer.nextDoubles(LENGTH);
-
-            for (int j = 0; j < LENGTH; j++) {
-                assertTrue(array[j] >= minValue);
-                assertTrue(array[j] < maxValue);
+            for (var j = 0; j < LENGTH; j++) {
+                assertTrue(array[j] >= MIN_VALUE);
+                assertTrue(array[j] < MAX_VALUE);
 
                 sum += array[j];
                 sqrSum += array[j] * array[j];
             }
         }
 
+        assertUniformDistribution(sum, sqrSum);
+    }
+
+    /**
+     * Checks that generating double arrays with negative length throws.
+     */
+    @Test
+    void nextDoubles_whenNegativeLength_throwsIllegalArgumentException() {
+        final var randomizer = Randomizer.create();
+
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextDoubles(-1));
+    }
+
+    private static void assertDefaultInternalRandom(final Randomizer randomizer) {
+        if (Randomizer.USE_SECURE_RANDOM_BY_DEFAULT) {
+            assertInstanceOf(SecureRandom.class, randomizer.getInternalRandom());
+        } else {
+            assertNotNull(randomizer.getInternalRandom());
+        }
+    }
+
+    private static void assertUniformDistribution(final double sum, final double sqrSum) {
         final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
         final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
                 estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
 
         // check correctness of results by checking against the expected mean and
         // variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> randomizer.nextDoubles(-1));
+        assertEquals(estimatedMeanValue, MEAN_VALUE, estimatedMeanValue * RELATIVE_ERROR);
+        assertEquals(estimatedVariance, VARIANCE, estimatedVariance * RELATIVE_ERROR);
     }
 }

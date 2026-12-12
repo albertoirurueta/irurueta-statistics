@@ -23,18 +23,27 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+/**
+ * Tests {@link BuildInfo}.
+ */
 class BuildInfoTest {
 
+    /**
+     * Checks that the singleton returns the same instance on every call.
+     */
     @Test
-    void testGetInstance() {
+    void getInstance_whenCalledTwice_returnsSameInstance() {
         final var info1 = BuildInfo.getInstance();
         final var info2 = BuildInfo.getInstance();
 
         assertSame(info1, info2);
     }
 
+    /**
+     * Checks that optional CI build properties can be read and logged when available.
+     */
     @Test
-    void testGetters() {
+    void getBuildNumber_whenOptionalPropertiesAvailable_logsValues() {
         final var info = BuildInfo.getInstance();
 
         final var buildNumber = info.getBuildNumber();
@@ -50,6 +59,14 @@ class BuildInfoTest {
         if (branch != null) {
             Logger.getGlobal().log(Level.INFO, "Branch: {0}", branch);
         }
+    }
+
+    /**
+     * Checks that mandatory build properties are available.
+     */
+    @Test
+    void getBuildTimestamp_whenInstanceCreated_returnsNonNullMandatoryProperties() {
+        final var info = BuildInfo.getInstance();
 
         final var buildTimestamp = info.getBuildTimestamp();
         final var groupId = info.getGroupId();

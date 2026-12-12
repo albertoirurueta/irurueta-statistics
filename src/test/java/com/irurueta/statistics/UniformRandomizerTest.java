@@ -20,9 +20,18 @@ import org.junit.jupiter.api.Test;
 import java.security.SecureRandom;
 import java.util.Random;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Unit tests for {@link UniformRandomizer}.
+ */
 class UniformRandomizerTest {
+
+    private static final long SEED = 12345L;
 
     private static final int NUM_SAMPLES = 1000000;
     private static final double RELATIVE_ERROR = 0.05;
@@ -34,44 +43,56 @@ class UniformRandomizerTest {
 
     private static final int LENGTH = 100;
 
+    /**
+     * Checks that the default constructor creates an instance.
+     */
     @Test
-    void testConstructor() {
-        UniformRandomizer randomizer;
-
-        // test 1st constructor
-        randomizer = new UniformRandomizer();
+    void constructor_whenDefault_createsInstance() {
+        final var randomizer = new UniformRandomizer();
         assertNotNull(randomizer);
+    }
 
-        // test 2nd constructor
-        randomizer = new UniformRandomizer(new Random());
+    /**
+     * Checks that the constructor accepts a {@link Random} instance.
+     */
+    @Test
+    void constructor_whenRandom_createsInstance() {
+        final var randomizer = new UniformRandomizer(new Random());
         assertNotNull(randomizer);
+    }
 
-        randomizer = new UniformRandomizer(new SecureRandom());
+    /**
+     * Checks that the constructor accepts a {@link SecureRandom} instance.
+     */
+    @Test
+    void constructor_whenSecureRandom_createsInstance() {
+        final var randomizer = new UniformRandomizer(new SecureRandom());
         assertNotNull(randomizer);
+    }
 
-        //Force NullPointerException
+    /**
+     * Checks that the constructor rejects a null random instance.
+     */
+    @Test
+    void constructor_whenNullRandom_throwsNullPointerException() {
         assertThrows(NullPointerException.class, () -> new UniformRandomizer(null));
     }
 
+    /**
+     * Checks that generated booleans follow the expected mean and variance.
+     */
     @Test
-    void testNextBoolean() {
-
+    void nextBoolean_whenManySamples_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
         final var meanValue = 0.5;
         final var variance = 1.0 / 12.0;
 
-
         // we assign false = 0.0 and true = 1.0
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        double randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            if (randomizer.nextBoolean()) {
-                randomValue = 1.0;
-            } else {
-                randomValue = 0.0;
-            }
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextBoolean() ? 1.0 : 0.0;
 
             sum += randomValue;
             sqrSum += randomValue * randomValue;
@@ -86,17 +107,20 @@ class UniformRandomizerTest {
         assertEquals(estimatedVariance, variance, estimatedVariance * BIG_RELATIVE_ERROR);
     }
 
+    /**
+     * Checks that filling a boolean array produces equally probable true and false values.
+     */
     @Test
-    void testFillWithBooleans() {
+    void fill_whenBooleanArray_returnsEquallyProbableValues() {
         final var randomizer = new UniformRandomizer();
 
         final var array = new boolean[LENGTH];
-        int falseCounter = 0;
-        int trueCounter = 0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
+        var falseCounter = 0;
+        var trueCounter = 0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
             randomizer.fill(array);
 
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 if (array[j]) {
                     trueCounter++;
                 } else {
@@ -110,17 +134,19 @@ class UniformRandomizerTest {
         assertEquals(0.5, (double) falseCounter / (double) (NUM_SAMPLES * LENGTH), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks that generating boolean arrays produces equally probable true and false values.
+     */
     @Test
-    void testNextBooleans() {
+    void nextBooleans_whenLength_returnsEquallyProbableValues() {
         final var randomizer = new UniformRandomizer();
 
-        boolean[] array;
-        int falseCounter = 0;
-        int trueCounter = 0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            array = randomizer.nextBooleans(LENGTH);
+        var falseCounter = 0;
+        var trueCounter = 0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var array = randomizer.nextBooleans(LENGTH);
 
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 if (array[j]) {
                     trueCounter++;
                 } else {
@@ -134,57 +160,62 @@ class UniformRandomizerTest {
         assertEquals(0.5, (double) falseCounter / (double) (NUM_SAMPLES * LENGTH), ABSOLUTE_ERROR);
     }
 
+    /**
+     * Checks that nextInt returns the values produced by the seeded internal random.
+     */
     @Test
-    void testNextInt() {
-        final var randomizer = new UniformRandomizer();
+    void nextInt_whenNoArguments_matchesInternalRandomSequence() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var expected = new Random(SEED);
 
-        int randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextInt();
-            assertTrue(randomValue < Integer.MAX_VALUE && randomValue > -Integer.MAX_VALUE);
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextInt();
+            assertEquals(expected.nextInt(), randomValue);
         }
     }
 
+    /**
+     * Checks that fill stores the values produced by the seeded internal random.
+     */
     @Test
-    void testFillWithIntegers() {
-        final var randomizer = new UniformRandomizer();
+    void fill_whenIntArray_matchesInternalRandomSequence() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var expected = new Random(SEED);
 
         final var array = new int[LENGTH];
         randomizer.fill(array);
 
-        // check correctness
-        for (int i = 0; i < LENGTH; i++) {
-            assertTrue(array[i] < Integer.MAX_VALUE && array[i] > -Integer.MAX_VALUE);
+        for (var i = 0; i < LENGTH; i++) {
+            assertEquals(expected.nextInt(), array[i]);
         }
     }
 
+    /**
+     * Checks that nextInts returns the values produced by the seeded internal random.
+     */
     @Test
-    void testNextInts() {
-        final var randomizer = new UniformRandomizer();
+    void nextInts_whenLength_matchesInternalRandomSequence() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var expected = new Random(SEED);
 
         final var array = randomizer.nextInts(LENGTH);
 
-        // check correctness
-        for (int i = 0; i < LENGTH; i++) {
-            assertTrue(array[i] < Integer.MAX_VALUE && array[i] > -Integer.MAX_VALUE);
+        for (var i = 0; i < LENGTH; i++) {
+            assertEquals(expected.nextInt(), array[i]);
         }
     }
 
+    /**
+     * Checks that int values generated with a maximum value follow the expected mean and variance.
+     */
     @Test
-    void testNextIntWithMaxValue() {
+    void nextInt_whenMaxValue_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        final var minValue = 0.0;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        int randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextInt(MAX_VALUE);
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextInt(MAX_VALUE);
             assertTrue(randomValue >= 0);
             assertTrue(randomValue < MAX_VALUE);
 
@@ -192,38 +223,36 @@ class UniformRandomizerTest {
             sqrSum += (double) randomValue * (double) randomValue;
         }
 
-        final var estimatedMeanValue = sum / (double) NUM_SAMPLES;
-        final var estimatedVariance = (sqrSum - (double) NUM_SAMPLES * estimatedMeanValue * estimatedMeanValue) /
-                ((double) NUM_SAMPLES - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES, 0.0, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that a negative maximum value is rejected when generating a int.
+     */
+    @Test
+    void nextInt_whenNegativeMaxValue_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextInt(-MAX_VALUE));
     }
 
+    /**
+     * Checks that filling a int array with a maximum value follows the expected mean and variance.
+     */
     @Test
-    void testFillWithIntegersAndMaxValue() {
+    void fill_whenIntArrayAndMaxValue_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
         final var array = new int[LENGTH];
 
-        final var minValue = 0.0;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
             randomizer.fill(array, MAX_VALUE);
 
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -232,38 +261,36 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, 0.0, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that a negative maximum value is rejected when filling a int array.
+     */
+    @Test
+    void fill_whenIntArrayAndNegativeMaxValue_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var array = new int[LENGTH];
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.fill(array, -MAX_VALUE));
     }
 
+    /**
+     * Checks that int arrays generated with a maximum value follow the expected mean and variance.
+     */
     @Test
-    void testNextIntsWithMaxValue() {
+    void nextInts_whenMaxValue_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        int[] array;
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var array = randomizer.nextInts(LENGTH, MAX_VALUE);
 
-        final var minValue = 0.0;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-
-            array = randomizer.nextInts(LENGTH, MAX_VALUE);
-
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -272,35 +299,42 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, 0.0, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that a negative maximum value is rejected when generating a int array.
+     */
+    @Test
+    void nextInts_whenNegativeMaxValue_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextInts(LENGTH, -MAX_VALUE));
+    }
+
+    /**
+     * Checks that a negative length is rejected when generating an int array with a maximum value.
+     */
+    @Test
+    void nextInts_whenNegativeLength_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextInts(-LENGTH, MAX_VALUE));
     }
 
+    /**
+     * Checks that int values generated within a range follow the expected mean and variance.
+     */
     @Test
-    void testNextIntWithRange() {
+    void nextInt_whenRange_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        final var minValue = MIN_VALUE;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        int randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextInt(MIN_VALUE, MAX_VALUE);
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextInt(MIN_VALUE, MAX_VALUE);
             assertTrue(randomValue >= MIN_VALUE);
             assertTrue(randomValue < MAX_VALUE);
 
@@ -308,37 +342,36 @@ class UniformRandomizerTest {
             sqrSum += (double) randomValue * (double) randomValue;
         }
 
-        final var estimatedMeanValue = sum / (double) NUM_SAMPLES;
-        final var estimatedVariance = (sqrSum - (double) NUM_SAMPLES * estimatedMeanValue * estimatedMeanValue) /
-                ((double) NUM_SAMPLES - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES, MIN_VALUE, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that an inverted range is rejected when generating a int.
+     */
+    @Test
+    void nextInt_whenInvertedRange_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextInt(MAX_VALUE, MIN_VALUE));
     }
 
+    /**
+     * Checks that filling a int array within a range follows the expected mean and variance.
+     */
     @Test
-    void testFillWithIntegersAndRange() {
+    void fill_whenIntArrayAndRange_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
         final var array = new int[LENGTH];
 
-        final var minValue = MIN_VALUE;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
             randomizer.fill(array, MIN_VALUE, MAX_VALUE);
 
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -347,37 +380,36 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, MIN_VALUE, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that an inverted range is rejected when filling a int array.
+     */
+    @Test
+    void fill_whenIntArrayAndInvertedRange_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var array = new int[LENGTH];
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.fill(array, MAX_VALUE, MIN_VALUE));
     }
 
+    /**
+     * Checks that int arrays generated within a range follow the expected mean and variance.
+     */
     @Test
-    void testNextIntsWithRange() {
+    void nextInts_whenRange_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        int[] array;
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var array = randomizer.nextInts(LENGTH, MIN_VALUE, MAX_VALUE);
 
-        final var minValue = MIN_VALUE;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            array = randomizer.nextInts(LENGTH, MIN_VALUE, MAX_VALUE);
-
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -386,70 +418,77 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, MIN_VALUE, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that an inverted range is rejected when generating a int array.
+     */
+    @Test
+    void nextInts_whenInvertedRange_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextInts(LENGTH, MAX_VALUE, MIN_VALUE));
     }
 
+    /**
+     * Checks that nextLong returns the values produced by the seeded internal random.
+     */
     @Test
-    void testNextLong() {
-        final var randomizer = new UniformRandomizer();
+    void nextLong_whenNoArguments_matchesInternalRandomSequence() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var expected = new Random(SEED);
 
-        long randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextLong();
-            assertTrue(randomValue < Long.MAX_VALUE && randomValue > -Long.MAX_VALUE);
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextLong();
+            assertEquals(expected.nextLong(), randomValue);
         }
     }
 
+    /**
+     * Checks that fill stores the values produced by the seeded internal random.
+     */
     @Test
-    void testFillWithLongs() {
-        final var randomizer = new UniformRandomizer();
+    void fill_whenLongArray_matchesInternalRandomSequence() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var expected = new Random(SEED);
 
         final var array = new long[LENGTH];
         randomizer.fill(array);
 
-        // check correctness
-        for (int i = 0; i < LENGTH; i++) {
-            assertTrue(array[i] < Long.MAX_VALUE && array[i] > -Long.MAX_VALUE);
+        for (var i = 0; i < LENGTH; i++) {
+            assertEquals(expected.nextLong(), array[i]);
         }
     }
 
+    /**
+     * Checks that nextLongs returns the values produced by the seeded internal random.
+     */
     @Test
-    void testNextLongs() {
-        final var randomizer = new UniformRandomizer();
+    void nextLongs_whenLength_matchesInternalRandomSequence() {
+        final var randomizer = new UniformRandomizer(new Random(SEED));
+        final var expected = new Random(SEED);
 
         final var array = randomizer.nextLongs(LENGTH);
 
-        // check correctness
-        for (int i = 0; i < LENGTH; i++) {
-            assertTrue(array[i] < Long.MAX_VALUE && array[i] > -Long.MAX_VALUE);
+        for (var i = 0; i < LENGTH; i++) {
+            assertEquals(expected.nextLong(), array[i]);
         }
     }
 
+    /**
+     * Checks that long values generated with a maximum value follow the expected mean and variance.
+     */
     @Test
-    void testNextLongWithMaxValue() {
+    void nextLong_whenMaxValue_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        final var minValue = 0.0;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        long randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextLong(MAX_VALUE);
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextLong(MAX_VALUE);
             assertTrue(randomValue >= 0);
             assertTrue(randomValue < MAX_VALUE);
 
@@ -457,38 +496,36 @@ class UniformRandomizerTest {
             sqrSum += (double) randomValue * (double) randomValue;
         }
 
-        final var estimatedMeanValue = sum / (double) NUM_SAMPLES;
-        final var estimatedVariance = (sqrSum - (double) NUM_SAMPLES * estimatedMeanValue * estimatedMeanValue) /
-                ((double) NUM_SAMPLES - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES, 0.0, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that a negative maximum value is rejected when generating a long.
+     */
+    @Test
+    void nextLong_whenNegativeMaxValue_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextLong(-MAX_VALUE));
     }
 
+    /**
+     * Checks that filling a long array with a maximum value follows the expected mean and variance.
+     */
     @Test
-    void testFillWithLongsAndMaxValue() {
+    void fill_whenLongArrayAndMaxValue_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
         final var array = new long[LENGTH];
 
-        final var minValue = 0.0;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
             randomizer.fill(array, MAX_VALUE);
 
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -497,38 +534,36 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, 0.0, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that a negative maximum value is rejected when filling a long array.
+     */
+    @Test
+    void fill_whenLongArrayAndNegativeMaxValue_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var array = new long[LENGTH];
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.fill(array, -MAX_VALUE));
     }
 
+    /**
+     * Checks that long arrays generated with a maximum value follow the expected mean and variance.
+     */
     @Test
-    void testNextLongsWithMaxValue() {
+    void nextLongs_whenMaxValue_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        long[] array;
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var array = randomizer.nextLongs(LENGTH, MAX_VALUE);
 
-        final var minValue = 0.0;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-
-            array = randomizer.nextLongs(LENGTH, MAX_VALUE);
-
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -537,34 +572,32 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, 0.0, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that a negative maximum value is rejected when generating a long array.
+     */
+    @Test
+    void nextLongs_whenNegativeMaxValue_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextLongs(LENGTH, -MAX_VALUE));
     }
 
+    /**
+     * Checks that long values generated within a range follow the expected mean and variance.
+     */
     @Test
-    void testNextLongWithRange() {
+    void nextLong_whenRange_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        final var minValue = MIN_VALUE;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        long randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextLong(MIN_VALUE, MAX_VALUE);
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextLong(MIN_VALUE, MAX_VALUE);
             assertTrue(randomValue >= MIN_VALUE);
             assertTrue(randomValue < MAX_VALUE);
 
@@ -572,37 +605,36 @@ class UniformRandomizerTest {
             sqrSum += (double) randomValue * (double) randomValue;
         }
 
-        final var estimatedMeanValue = sum / (double) NUM_SAMPLES;
-        final var estimatedVariance = (sqrSum - (double) NUM_SAMPLES * estimatedMeanValue * estimatedMeanValue) /
-                ((double) NUM_SAMPLES - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES, MIN_VALUE, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that an inverted range is rejected when generating a long.
+     */
+    @Test
+    void nextLong_whenInvertedRange_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextLong(MAX_VALUE, MIN_VALUE));
     }
 
+    /**
+     * Checks that filling a long array within a range follows the expected mean and variance.
+     */
     @Test
-    void testFillWithLongsAndRange() {
+    void fill_whenLongArrayAndRange_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
         final var array = new long[LENGTH];
 
-        final var minValue = MIN_VALUE;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
             randomizer.fill(array, MIN_VALUE, MAX_VALUE);
 
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -611,37 +643,36 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, MIN_VALUE, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that an inverted range is rejected when filling a long array.
+     */
+    @Test
+    void fill_whenLongArrayAndInvertedRange_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var array = new long[LENGTH];
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.fill(array, MAX_VALUE, MIN_VALUE));
     }
 
+    /**
+     * Checks that long arrays generated within a range follow the expected mean and variance.
+     */
     @Test
-    void testNextLongsWithRange() {
+    void nextLongs_whenRange_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        long[] array;
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var array = randomizer.nextLongs(LENGTH, MIN_VALUE, MAX_VALUE);
 
-        final var minValue = MIN_VALUE;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            array = randomizer.nextLongs(LENGTH, MIN_VALUE, MAX_VALUE);
-
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -650,130 +681,123 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, MIN_VALUE, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that an inverted range is rejected when generating a long array.
+     */
+    @Test
+    void nextLongs_whenInvertedRange_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextLongs(LENGTH, MAX_VALUE, MIN_VALUE));
     }
 
+    /**
+     * Checks that generated float values follow the expected mean and variance.
+     */
     @Test
-    void testNextFloat() {
+    void nextFloat_whenNoArguments_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        final var minValue = 0.0;
-        final var maxValue = 1.0;
-
-        final var meanValue = 0.5;
-        final var variance = 1.0 / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        float randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextFloat();
-            assertTrue(randomValue >= minValue);
-            assertTrue(randomValue < maxValue);
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextFloat();
+            assertTrue(randomValue >= 0.0);
+            assertTrue(randomValue < 1.0);
 
             sum += randomValue;
             sqrSum += (double) randomValue * (double) randomValue;
         }
 
-        final var estimatedMeanValue = sum / (double) NUM_SAMPLES;
-        final var estimatedVariance = (sqrSum - (double) NUM_SAMPLES * estimatedMeanValue * estimatedMeanValue) /
-                ((double) NUM_SAMPLES - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES, 0.0, 1.0);
     }
 
+    /**
+     * Checks that filling a float array produces values within bounds.
+     */
     @Test
-    void testFillWithFloats() {
+    void fill_whenFloatArray_returnsValuesWithinBounds() {
         final var randomizer = new UniformRandomizer();
 
         final var array = new float[LENGTH];
         randomizer.fill(array);
 
         // check correctness
-        for (int i = 0; i < LENGTH; i++) {
+        for (var i = 0; i < LENGTH; i++) {
             assertTrue(array[i] < Float.MAX_VALUE && array[i] > -Float.MAX_VALUE);
         }
     }
 
+    /**
+     * Checks that generating a float array produces values within bounds.
+     */
     @Test
-    void testNextFloats() {
+    void nextFloats_whenLength_returnsValuesWithinBounds() {
         final var randomizer = new UniformRandomizer();
 
         final var array = randomizer.nextFloats(LENGTH);
 
         // check correctness
-        for (int i = 0; i < LENGTH; i++) {
+        for (var i = 0; i < LENGTH; i++) {
             assertTrue(array[i] < Float.MAX_VALUE && array[i] > -Float.MAX_VALUE);
         }
     }
 
+    /**
+     * Checks that float values generated with a maximum value follow the expected mean and variance.
+     */
     @Test
-    void testNextFloatWithMaxValue() {
+    void nextFloat_whenMaxValue_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        final var minValue = 0.0;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        float randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextFloat(MAX_VALUE);
-            assertTrue(randomValue >= minValue);
-            assertTrue(randomValue < maxValue);
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextFloat(MAX_VALUE);
+            assertTrue(randomValue >= 0.0);
+            assertTrue(randomValue < MAX_VALUE);
 
             sum += randomValue;
             sqrSum += (double) randomValue * (double) randomValue;
         }
 
-        final var estimatedMeanValue = sum / (double) NUM_SAMPLES;
-        final var estimatedVariance = (sqrSum - (double) NUM_SAMPLES * estimatedMeanValue * estimatedMeanValue) /
-                ((double) NUM_SAMPLES - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES, 0.0, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that a negative maximum value is rejected when generating a float.
+     */
+    @Test
+    void nextFloat_whenNegativeMaxValue_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextFloat(-MAX_VALUE));
     }
 
+    /**
+     * Checks that filling a float array with a maximum value follows the expected mean and variance.
+     */
     @Test
-    void testFillWithFloatsAndMaxValue() {
+    void fill_whenFloatArrayAndMaxValue_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
         final var array = new float[LENGTH];
 
-        final var minValue = 0.0;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
             randomizer.fill(array, MAX_VALUE);
 
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -782,38 +806,36 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, 0.0, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that a negative maximum value is rejected when filling a float array.
+     */
+    @Test
+    void fill_whenFloatArrayAndNegativeMaxValue_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var array = new float[LENGTH];
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.fill(array, -MAX_VALUE));
     }
 
+    /**
+     * Checks that float arrays generated with a maximum value follow the expected mean and variance.
+     */
     @Test
-    void testNextFloatsWithMaxValue() {
+    void nextFloats_whenMaxValue_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        float[] array;
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var array = randomizer.nextFloats(LENGTH, MAX_VALUE);
 
-        final var minValue = 0.0;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-
-            array = randomizer.nextFloats(LENGTH, MAX_VALUE);
-
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -822,72 +844,69 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, 0.0, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that a negative maximum value is rejected when generating a float array.
+     */
+    @Test
+    void nextFloats_whenNegativeMaxValue_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextFloats(LENGTH, -MAX_VALUE));
     }
 
+    /**
+     * Checks that float values generated within a range follow the expected mean and variance.
+     */
     @Test
-    void testNextFloatWithRange() {
+    void nextFloat_whenRange_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        final var minValue = MIN_VALUE;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        float randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextFloat(MIN_VALUE, MAX_VALUE);
-            assertTrue(randomValue >= minValue);
-            assertTrue(randomValue < maxValue);
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextFloat(MIN_VALUE, MAX_VALUE);
+            assertTrue(randomValue >= MIN_VALUE);
+            assertTrue(randomValue < MAX_VALUE);
 
             sum += randomValue;
             sqrSum += (double) randomValue * (double) randomValue;
         }
 
-        final var estimatedMeanValue = sum / (double) NUM_SAMPLES;
-        final var estimatedVariance = (sqrSum - (double) NUM_SAMPLES * estimatedMeanValue * estimatedMeanValue) /
-                ((double) NUM_SAMPLES - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES, MIN_VALUE, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that an inverted range is rejected when generating a float.
+     */
+    @Test
+    void nextFloat_whenInvertedRange_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextFloat(MAX_VALUE, MIN_VALUE));
     }
 
+    /**
+     * Checks that filling a float array within a range follows the expected mean and variance.
+     */
     @Test
-    void testFillFloatsWithRange() {
+    void fill_whenFloatArrayAndRange_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
         final var array = new float[LENGTH];
 
-        final var minValue = MIN_VALUE;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
             randomizer.fill(array, MIN_VALUE, MAX_VALUE);
 
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -896,37 +915,36 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, MIN_VALUE, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that an inverted range is rejected when filling a float array.
+     */
+    @Test
+    void fill_whenFloatArrayAndInvertedRange_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var array = new float[LENGTH];
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.fill(array, MAX_VALUE, MIN_VALUE));
     }
 
+    /**
+     * Checks that float arrays generated within a range follow the expected mean and variance.
+     */
     @Test
-    void testNextFloatsWithRange() {
+    void nextFloats_whenRange_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        float[] array;
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var array = randomizer.nextFloats(LENGTH, MIN_VALUE, MAX_VALUE);
 
-        final var minValue = MIN_VALUE;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            array = randomizer.nextFloats(LENGTH, MIN_VALUE, MAX_VALUE);
-
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -935,130 +953,123 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, MIN_VALUE, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that an inverted range is rejected when generating a float array.
+     */
+    @Test
+    void nextFloats_whenInvertedRange_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextFloats(LENGTH, MAX_VALUE, MIN_VALUE));
     }
 
+    /**
+     * Checks that generated double values follow the expected mean and variance.
+     */
     @Test
-    void testNextDouble() {
+    void nextDouble_whenNoArguments_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        final var minValue = 0.0;
-        final var maxValue = 1.0;
-
-        final var meanValue = 0.5;
-        final var variance = 1.0 / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        double randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextDouble();
-            assertTrue(randomValue >= minValue);
-            assertTrue(randomValue < maxValue);
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextDouble();
+            assertTrue(randomValue >= 0.0);
+            assertTrue(randomValue < 1.0);
 
             sum += randomValue;
             sqrSum += randomValue * randomValue;
         }
 
-        final var estimatedMeanValue = sum / (double) NUM_SAMPLES;
-        final var estimatedVariance = (sqrSum - (double) NUM_SAMPLES * estimatedMeanValue * estimatedMeanValue) /
-                ((double) NUM_SAMPLES - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES, 0.0, 1.0);
     }
 
+    /**
+     * Checks that filling a double array produces values within bounds.
+     */
     @Test
-    void testFillWithDoubles() {
+    void fill_whenDoubleArray_returnsValuesWithinBounds() {
         final var randomizer = new UniformRandomizer();
 
         final var array = new double[LENGTH];
         randomizer.fill(array);
 
         // check correctness
-        for (int i = 0; i < LENGTH; i++) {
+        for (var i = 0; i < LENGTH; i++) {
             assertTrue(array[i] < Double.MAX_VALUE && array[i] > -Double.MAX_VALUE);
         }
     }
 
+    /**
+     * Checks that generating a double array produces values within bounds.
+     */
     @Test
-    void testNextDoubles() {
+    void nextDoubles_whenLength_returnsValuesWithinBounds() {
         final var randomizer = new UniformRandomizer();
 
         final var array = randomizer.nextDoubles(LENGTH);
 
         // check correctness
-        for (int i = 0; i < LENGTH; i++) {
+        for (var i = 0; i < LENGTH; i++) {
             assertTrue(array[i] < Float.MAX_VALUE && array[i] > -Float.MAX_VALUE);
         }
     }
 
+    /**
+     * Checks that double values generated with a maximum value follow the expected mean and variance.
+     */
     @Test
-    void testNextDoubleWithMaxValue() {
+    void nextDouble_whenMaxValue_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        final var minValue = 0.0;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        double randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextDouble(MAX_VALUE);
-            assertTrue(randomValue >= minValue);
-            assertTrue(randomValue < maxValue);
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextDouble(MAX_VALUE);
+            assertTrue(randomValue >= 0.0);
+            assertTrue(randomValue < MAX_VALUE);
 
             sum += randomValue;
             sqrSum += randomValue * randomValue;
         }
 
-        final var estimatedMeanValue = sum / (double) NUM_SAMPLES;
-        final var estimatedVariance = (sqrSum - (double) NUM_SAMPLES * estimatedMeanValue * estimatedMeanValue) /
-                ((double) NUM_SAMPLES - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES, 0.0, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that a negative maximum value is rejected when generating a double.
+     */
+    @Test
+    void nextDouble_whenNegativeMaxValue_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextDouble(-MAX_VALUE));
     }
 
+    /**
+     * Checks that filling a double array with a maximum value follows the expected mean and variance.
+     */
     @Test
-    void testFillWithDoublesAndMaxValue() {
+    void fill_whenDoubleArrayAndMaxValue_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
         final var array = new double[LENGTH];
 
-        final var minValue = 0.0;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
             randomizer.fill(array, MAX_VALUE);
 
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -1067,38 +1078,36 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, 0.0, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that a negative maximum value is rejected when filling a double array.
+     */
+    @Test
+    void fill_whenDoubleArrayAndNegativeMaxValue_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var array = new double[LENGTH];
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.fill(array, -MAX_VALUE));
     }
 
+    /**
+     * Checks that double arrays generated with a maximum value follow the expected mean and variance.
+     */
     @Test
-    void testNextDoublesWithMaxValue() {
+    void nextDoubles_whenMaxValue_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        double[] array;
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var array = randomizer.nextDoubles(LENGTH, MAX_VALUE);
 
-        final var minValue = 0.0;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-
-            array = randomizer.nextDoubles(LENGTH, MAX_VALUE);
-
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -1107,72 +1116,69 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, 0.0, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that a negative maximum value is rejected when generating a double array.
+     */
+    @Test
+    void nextDoubles_whenNegativeMaxValue_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextDoubles(LENGTH, -MAX_VALUE));
     }
 
+    /**
+     * Checks that double values generated within a range follow the expected mean and variance.
+     */
     @Test
-    void testNextDoubleWithRange() {
+    void nextDouble_whenRange_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        final var minValue = MIN_VALUE;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        double randomValue;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            randomValue = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
-            assertTrue(randomValue >= minValue);
-            assertTrue(randomValue < maxValue);
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var randomValue = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
+            assertTrue(randomValue >= MIN_VALUE);
+            assertTrue(randomValue < MAX_VALUE);
 
             sum += randomValue;
             sqrSum += randomValue * randomValue;
         }
 
-        final var estimatedMeanValue = sum / (double) NUM_SAMPLES;
-        final var estimatedVariance = (sqrSum - (double) NUM_SAMPLES * estimatedMeanValue * estimatedMeanValue) /
-                ((double) NUM_SAMPLES - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES, MIN_VALUE, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that an inverted range is rejected when generating a double.
+     */
+    @Test
+    void nextDouble_whenInvertedRange_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextDouble(MAX_VALUE, MIN_VALUE));
     }
 
+    /**
+     * Checks that filling a double array within a range follows the expected mean and variance.
+     */
     @Test
-    void testFillWithDoublesAndRange() {
+    void fill_whenDoubleArrayAndRange_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
         final var array = new double[LENGTH];
 
-        final var minValue = MIN_VALUE;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
             randomizer.fill(array, MIN_VALUE, MAX_VALUE);
 
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -1181,37 +1187,36 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, MIN_VALUE, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that an inverted range is rejected when filling a double array.
+     */
+    @Test
+    void fill_whenDoubleArrayAndInvertedRange_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var array = new double[LENGTH];
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.fill(array, MAX_VALUE, MIN_VALUE));
     }
 
+    /**
+     * Checks that double arrays generated within a range follow the expected mean and variance.
+     */
     @Test
-    void testNextDoublesWithRange() {
+    void nextDoubles_whenRange_returnsExpectedMeanAndVariance() {
         final var randomizer = new UniformRandomizer();
 
-        double[] array;
+        var sum = 0.0;
+        var sqrSum = 0.0;
+        for (var i = 0; i < NUM_SAMPLES; i++) {
+            final var array = randomizer.nextDoubles(LENGTH, MIN_VALUE, MAX_VALUE);
 
-        final var minValue = MIN_VALUE;
-        final var maxValue = MAX_VALUE;
-
-        final var meanValue = 0.5 * (minValue + maxValue);
-        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
-
-        double sum = 0.0;
-        double sqrSum = 0.0;
-        for (int i = 0; i < NUM_SAMPLES; i++) {
-            array = randomizer.nextDoubles(LENGTH, MIN_VALUE, MAX_VALUE);
-
-            for (int j = 0; j < LENGTH; j++) {
+            for (var j = 0; j < LENGTH; j++) {
                 assertTrue(array[j] >= 0);
                 assertTrue(array[j] < MAX_VALUE);
 
@@ -1220,50 +1225,89 @@ class UniformRandomizerTest {
             }
         }
 
-        final var estimatedMeanValue = sum / (double) (NUM_SAMPLES * LENGTH);
-        final var estimatedVariance = (sqrSum - (double) (NUM_SAMPLES * LENGTH) *
-                estimatedMeanValue * estimatedMeanValue) / ((double) (NUM_SAMPLES * LENGTH) - 1.0);
-
         // Check correctness of results by checking against the expected mean
         // and variance of a uniform distribution
-        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
-        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
+        assertUniformStatistics(sum, sqrSum, NUM_SAMPLES * LENGTH, MIN_VALUE, MAX_VALUE);
+    }
 
-        // Force IllegalArgumentException
+    /**
+     * Checks that an inverted range is rejected when generating a double array.
+     */
+    @Test
+    void nextDoubles_whenInvertedRange_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextDoubles(LENGTH, MAX_VALUE, MIN_VALUE));
     }
 
+    /**
+     * Checks that the randomizer reports the uniform type.
+     */
     @Test
-    void testGetType() {
+    void getType_whenUniformRandomizer_returnsUniformType() {
         final var randomizer = new UniformRandomizer();
         assertEquals(RandomizerType.UNIFORM_RANDOMIZER, randomizer.getType());
     }
 
+    /**
+     * Checks that the internal random provided at construction is returned.
+     */
     @Test
-    void testGetSetInternalRandomizer() {
-        Random random = new Random();
+    void getInternalRandom_whenConstructedWithRandom_returnsSameInstance() {
+        final var random = new Random();
         final var randomizer = new UniformRandomizer(random);
 
         assertSame(random, randomizer.getInternalRandom());
+    }
+
+    /**
+     * Checks that the internal random can be replaced.
+     */
+    @Test
+    void setInternalRandom_whenSecureRandom_replacesInstance() {
+        final var randomizer = new UniformRandomizer(new Random());
 
         // set new random
-        random = new SecureRandom();
+        final var random = new SecureRandom();
         randomizer.setInternalRandom(random);
 
         // check correctness
         assertSame(random, randomizer.getInternalRandom());
+    }
 
-        // Force NullPointerException
+    /**
+     * Checks that a null internal random is rejected.
+     */
+    @Test
+    void setInternalRandom_whenNull_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer(new Random());
+
         assertThrows(NullPointerException.class, () -> randomizer.setInternalRandom(null));
     }
 
+    /**
+     * Checks that a seed can be set.
+     */
     @Test
-    void testSetSeed() {
+    void setSeed_whenSeed_setsSeed() {
         final var randomizer = new UniformRandomizer(new Random());
 
         assertNotNull(randomizer);
 
         final var seed = 0;
         randomizer.setSeed(seed);
+    }
+
+    private static void assertUniformStatistics(final double sum, final double sqrSum, final int count,
+                                                final double minValue, final double maxValue) {
+        final var meanValue = 0.5 * (minValue + maxValue);
+        final var variance = (maxValue - minValue) * (maxValue - minValue) / 12.0;
+
+        final var estimatedMeanValue = sum / (double) count;
+        final var estimatedVariance = (sqrSum - (double) count * estimatedMeanValue * estimatedMeanValue) /
+                ((double) count - 1.0);
+
+        assertEquals(estimatedMeanValue, meanValue, estimatedMeanValue * RELATIVE_ERROR);
+        assertEquals(estimatedVariance, variance, estimatedVariance * RELATIVE_ERROR);
     }
 }

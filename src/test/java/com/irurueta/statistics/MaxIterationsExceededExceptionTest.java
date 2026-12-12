@@ -19,21 +19,44 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+/**
+ * Tests {@link MaxIterationsExceededException}.
+ */
 class MaxIterationsExceededExceptionTest {
 
+    /**
+     * Checks the empty constructor.
+     */
     @Test
-    void testConstructor() {
-        var ex = new MaxIterationsExceededException();
+    void constructor_whenNoArguments_createsInstance() {
+        final var ex = new MaxIterationsExceededException();
         assertNotNull(ex);
+    }
 
-        ex = new MaxIterationsExceededException("message");
+    /**
+     * Checks the constructor with a message.
+     */
+    @Test
+    void constructor_whenMessage_createsInstance() {
+        final var ex = new MaxIterationsExceededException("message");
         assertNotNull(ex);
+    }
 
-        ex = new MaxIterationsExceededException(new Exception());
+    /**
+     * Checks the constructor with a cause.
+     */
+    @Test
+    void constructor_whenCause_createsInstance() {
+        final var ex = new MaxIterationsExceededException(new Exception());
         assertNotNull(ex);
+    }
 
-        ex = new MaxIterationsExceededException("message",
-                new Exception());
+    /**
+     * Checks the constructor with a message and a cause.
+     */
+    @Test
+    void constructor_whenMessageAndCause_createsInstance() {
+        final var ex = new MaxIterationsExceededException("message", new Exception());
         assertNotNull(ex);
     }
 }

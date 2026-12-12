@@ -19,20 +19,44 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+/**
+ * Tests {@link StatisticsException}.
+ */
 class StatisticsExceptionTest {
 
+    /**
+     * Checks the empty constructor.
+     */
     @Test
-    void testConstructor() {
-        var ex = new StatisticsException();
+    void constructor_whenNoArguments_createsInstance() {
+        final var ex = new StatisticsException();
         assertNotNull(ex);
+    }
 
-        ex = new StatisticsException("message");
+    /**
+     * Checks the constructor with a message.
+     */
+    @Test
+    void constructor_whenMessage_createsInstance() {
+        final var ex = new StatisticsException("message");
         assertNotNull(ex);
+    }
 
-        ex = new StatisticsException(new Exception());
+    /**
+     * Checks the constructor with a cause.
+     */
+    @Test
+    void constructor_whenCause_createsInstance() {
+        final var ex = new StatisticsException(new Exception());
         assertNotNull(ex);
+    }
 
-        ex = new StatisticsException("message", new Exception());
+    /**
+     * Checks the constructor with a message and a cause.
+     */
+    @Test
+    void constructor_whenMessageAndCause_createsInstance() {
+        final var ex = new StatisticsException("message", new Exception());
         assertNotNull(ex);
     }
 }
