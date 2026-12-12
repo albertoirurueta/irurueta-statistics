@@ -300,9 +300,8 @@ class GaussianRandomizerTest {
         var mean = 0.0;
         var sqrSum = 0.0;
         final var num = 2 * NUM_SAMPLES;
-        int value;
         for (var i = 0; i < num; i++) {
-            value = randomizer.nextInt();
+            final var value = randomizer.nextInt();
             mean += (double) value / (double) num;
             sqrSum += (double) value * (double) value / (double) num;
         }
@@ -322,9 +321,8 @@ class GaussianRandomizerTest {
 
         var mean = 0.0;
         var sqrSum = 0.0;
-        long value;
         for (var i = 0; i < NUM_SAMPLES; i++) {
-            value = randomizer.nextLong();
+            final var value = randomizer.nextLong();
             mean += (double) value / (double) NUM_SAMPLES;
             sqrSum += (double) value * (double) value / (double) NUM_SAMPLES;
         }
@@ -344,9 +342,8 @@ class GaussianRandomizerTest {
 
         var mean = 0.0;
         var sqrSum = 0.0;
-        float value;
         for (var i = 0; i < NUM_SAMPLES; i++) {
-            value = randomizer.nextFloat();
+            final var value = randomizer.nextFloat();
             mean += (double) value / (double) NUM_SAMPLES;
             sqrSum += (double) value * (double) value / (double) NUM_SAMPLES;
         }
@@ -366,9 +363,8 @@ class GaussianRandomizerTest {
 
         var mean = 0.0;
         var sqrSum = 0.0;
-        double value;
         for (var i = 0; i < NUM_SAMPLES; i++) {
-            value = randomizer.nextDouble();
+            final var value = randomizer.nextDouble();
             mean += value / (double) NUM_SAMPLES;
             sqrSum += value * value / (double) NUM_SAMPLES;
         }
@@ -406,7 +402,7 @@ class GaussianRandomizerTest {
     void setInternalRandom_whenValid_updatesInternalRandom() {
         final var randomizer = new GaussianRandomizer(new Random());
 
-        final Random random = new SecureRandom();
+        final var random = new SecureRandom();
         randomizer.setInternalRandom(random);
 
         assertSame(random, randomizer.getInternalRandom());

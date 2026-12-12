@@ -133,7 +133,7 @@ class ChiSqDistTest {
      */
     @Test
     void p_whenStaticAndZeroNu_throwsIllegalArgumentException() {
-        final var x2 = randomValue();
+        final var x2 = randomNu();
 
         assertThrows(IllegalArgumentException.class, () -> ChiSqDist.p(x2, 0.0));
     }
@@ -190,7 +190,7 @@ class ChiSqDistTest {
      */
     @Test
     void cdf_whenStaticAndZeroNu_throwsIllegalArgumentException() {
-        final var x2 = randomValue();
+        final var x2 = randomNu();
 
         assertThrows(IllegalArgumentException.class, () -> ChiSqDist.cdf(x2, 0.0));
     }
@@ -249,10 +249,6 @@ class ChiSqDistTest {
     }
 
     private static double randomNu() {
-        return new UniformRandomizer().nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-    }
-
-    private static double randomValue() {
         return new UniformRandomizer().nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
     }
 }

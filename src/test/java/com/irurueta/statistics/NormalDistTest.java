@@ -600,13 +600,11 @@ class NormalDistTest {
             final NormalDist.DerivativeEvaluator evaluator, final double mean, final double standardDeviation,
             final NormalDist result) {
         final var gaussRandomizer = new GaussianRandomizer(mean, standardDeviation);
-        double x;
-        double y;
         var resultMean = 0.0;
         var sqrSum = 0.0;
         for (var i = 0; i < N_SAMPLES; i++) {
-            x = gaussRandomizer.nextDouble();
-            y = evaluator.evaluate(x);
+            final var x = gaussRandomizer.nextDouble();
+            final var y = evaluator.evaluate(x);
 
             resultMean += y / (double) N_SAMPLES;
             sqrSum += y * y / (double) N_SAMPLES;

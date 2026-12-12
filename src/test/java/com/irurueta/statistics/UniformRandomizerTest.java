@@ -89,13 +89,8 @@ class UniformRandomizerTest {
         // we assign false = 0.0 and true = 1.0
         var sum = 0.0;
         var sqrSum = 0.0;
-        double randomValue;
         for (var i = 0; i < NUM_SAMPLES; i++) {
-            if (randomizer.nextBoolean()) {
-                randomValue = 1.0;
-            } else {
-                randomValue = 0.0;
-            }
+            final var randomValue = randomizer.nextBoolean() ? 1.0 : 0.0;
 
             sum += randomValue;
             sqrSum += randomValue * randomValue;
@@ -1269,7 +1264,7 @@ class UniformRandomizerTest {
         final var randomizer = new UniformRandomizer(new Random());
 
         // set new random
-        final Random random = new SecureRandom();
+        final var random = new SecureRandom();
         randomizer.setInternalRandom(random);
 
         // check correctness
