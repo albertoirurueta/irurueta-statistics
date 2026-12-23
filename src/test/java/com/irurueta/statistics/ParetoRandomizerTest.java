@@ -16,6 +16,8 @@
 package com.irurueta.statistics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -53,6 +55,16 @@ class ParetoRandomizerTest {
      * Number of values drawn by the tests.
      */
     private static final int LENGTH = 1000;
+
+    /**
+     * Seed used to compare requests receiving a distribution.
+     */
+    private static final long DISTRIBUTION_SEED = 42L;
+
+    /**
+     * Probability of the median.
+     */
+    private static final double MEDIAN = 0.5;
 
     /**
      * Without arguments, default parameters are used.
@@ -246,5 +258,232 @@ class ParetoRandomizerTest {
     void nextDouble_whenCustomParameters_followsDistribution() throws MaxIterationsExceededException {
         RandomizerTestHelper.assertFollows(new ParetoRandomizer(new Random(SEED), XM, ALPHA),
                 new ParetoDist(XM, ALPHA));
+    }
+
+    /**
+     * The parameters of the provided distribution are used.
+     */
+    @Test
+    void constructor_whenDistributionProvided_usesItsParameters() {
+        final var randomizer = new ParetoRandomizer(new ParetoDist(XM, ALPHA));
+
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * The provided random and the parameters of the distribution are used.
+     */
+    @Test
+    void constructor_whenRandomAndDistributionProvided_usesBoth() {
+        final var random = new Random(DISTRIBUTION_SEED);
+
+        final var randomizer = new ParetoRandomizer(random, new ParetoDist(XM, ALPHA));
+
+        assertSame(random, randomizer.getInternalRandom());
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the distribution after the constructor does not change the randomizer.
+     */
+    @Test
+    void constructor_whenDistributionModifiedAfterwards_keepsParameters() {
+        final var distribution = new ParetoDist(XM, ALPHA);
+        final var randomizer = new ParetoRandomizer(distribution);
+
+        distribution.setXm(ParetoRandomizer.DEFAULT_XM);
+        distribution.setAlpha(ParetoRandomizer.DEFAULT_ALPHA);
+
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the randomizer after the constructor does not change the distribution.
+     */
+    @Test
+    void constructor_whenRandomizerModifiedAfterwards_keepsDistribution() {
+        final var distribution = new ParetoDist(XM, ALPHA);
+        final var randomizer = new ParetoRandomizer(distribution);
+
+        randomizer.setXm(ParetoRandomizer.DEFAULT_XM);
+        randomizer.setAlpha(ParetoRandomizer.DEFAULT_ALPHA);
+
+        assertDistributionParameters(distribution);
+    }
+
+    /**
+     * Every parameter is replaced by those of the distribution, and returned by the getter.
+     */
+    @Test
+    void setDistribution_whenValid_setsEveryParameter() {
+        final var randomizer = new ParetoRandomizer();
+
+        randomizer.setDistribution(new ParetoDist(XM, ALPHA));
+
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the distribution after the setter does not change the randomizer.
+     */
+    @Test
+    void setDistribution_whenDistributionModifiedAfterwards_keepsParameters() {
+        final var distribution = new ParetoDist(XM, ALPHA);
+        final var randomizer = new ParetoRandomizer();
+        randomizer.setDistribution(distribution);
+
+        distribution.setXm(ParetoRandomizer.DEFAULT_XM);
+        distribution.setAlpha(ParetoRandomizer.DEFAULT_ALPHA);
+
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the randomizer after the setter does not change the distribution.
+     */
+    @Test
+    void setDistribution_whenRandomizerModifiedAfterwards_keepsDistribution() {
+        final var distribution = new ParetoDist(XM, ALPHA);
+        final var randomizer = new ParetoRandomizer();
+        randomizer.setDistribution(distribution);
+
+        randomizer.setXm(ParetoRandomizer.DEFAULT_XM);
+        randomizer.setAlpha(ParetoRandomizer.DEFAULT_ALPHA);
+
+        assertDistributionParameters(distribution);
+    }
+
+    /**
+     * A null distribution is rejected by the setter and the previous parameters are kept.
+     */
+    @Test
+    void setDistribution_whenNull_throwsNullPointerExceptionAndKeepsParameters() {
+        final var randomizer = new ParetoRandomizer(new ParetoDist(XM, ALPHA));
+
+        assertThrows(NullPointerException.class, () -> randomizer.setDistribution(null));
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Each call returns a new instance.
+     */
+    @Test
+    void getDistribution_whenCalledTwice_returnsNewInstances() {
+        final var randomizer = new ParetoRandomizer(new ParetoDist(XM, ALPHA));
+
+        assertNotSame(randomizer.getDistribution(), randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the returned distribution does not change the randomizer.
+     */
+    @Test
+    void getDistribution_whenResultModified_keepsParameters() {
+        final var randomizer = new ParetoRandomizer(new ParetoDist(XM, ALPHA));
+        final var distribution = randomizer.getDistribution();
+
+        distribution.setXm(ParetoRandomizer.DEFAULT_XM);
+        distribution.setAlpha(ParetoRandomizer.DEFAULT_ALPHA);
+
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the randomizer does not change a previously returned distribution.
+     */
+    @Test
+    void getDistribution_whenRandomizerModifiedAfterwards_keepsResult() {
+        final var randomizer = new ParetoRandomizer(new ParetoDist(XM, ALPHA));
+        final var distribution = randomizer.getDistribution();
+
+        randomizer.setXm(ParetoRandomizer.DEFAULT_XM);
+        randomizer.setAlpha(ParetoRandomizer.DEFAULT_ALPHA);
+
+        assertDistributionParameters(distribution);
+    }
+
+    /**
+     * Requests with a distribution give the values of a randomizer configured with it.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_matchesConfiguredRandomizer() {
+        final var distribution = new ParetoDist(XM, ALPHA);
+        final var randomizer = new ParetoRandomizer(new Random(DISTRIBUTION_SEED));
+        final var configured = new ParetoRandomizer(new Random(DISTRIBUTION_SEED), XM, ALPHA);
+
+        RandomizerTestHelper.assertSameValues(randomizer, distribution, configured, distribution.invcdf(MEDIAN));
+    }
+
+    /**
+     * A single request with a distribution does not change the stored parameters.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_keepsStoredParameters() {
+        final var randomizer = new ParetoRandomizer();
+
+        randomizer.nextDouble(new ParetoDist(XM, ALPHA));
+
+        assertEquals(ParetoRandomizer.DEFAULT_XM, randomizer.getXm());
+        assertEquals(ParetoRandomizer.DEFAULT_ALPHA, randomizer.getAlpha());
+    }
+
+    /**
+     * Filling an array with a distribution does not change the stored parameters.
+     */
+    @Test
+    void fill_whenDistributionProvided_keepsStoredParameters() {
+        final var randomizer = new ParetoRandomizer();
+
+        randomizer.fill(new double[LENGTH], new ParetoDist(XM, ALPHA));
+
+        assertEquals(ParetoRandomizer.DEFAULT_XM, randomizer.getXm());
+        assertEquals(ParetoRandomizer.DEFAULT_ALPHA, randomizer.getAlpha());
+    }
+
+    /**
+     * A null distribution is rejected by both constructors.
+     */
+    @Test
+    void constructor_whenDistributionIsNull_throwsNullPointerException() {
+        final var random = new Random(DISTRIBUTION_SEED);
+
+        assertThrows(NullPointerException.class, () -> new ParetoRandomizer((ParetoDist) null));
+        assertThrows(NullPointerException.class, () -> new ParetoRandomizer(random, (ParetoDist) null));
+    }
+
+    /**
+     * A null random is rejected even if the distribution is valid.
+     */
+    @Test
+    void constructor_whenRandomIsNullAndDistributionValid_throwsNullPointerException() {
+        final var distribution = new ParetoDist(XM, ALPHA);
+
+        assertThrows(NullPointerException.class, () -> new ParetoRandomizer(null, distribution));
+    }
+
+    /**
+     * Every request rejects a null distribution.
+     */
+    @Test
+    void nextDouble_whenDistributionIsNull_throwsNullPointerException() {
+        RandomizerTestHelper.assertRejectsNullDistribution(new ParetoRandomizer());
+    }
+
+    /**
+     * Array requests with a distribution reject invalid lengths.
+     */
+    @Test
+    void nextDoubles_whenLengthIsInvalid_throwsIllegalArgumentException() {
+        RandomizerTestHelper.assertRejectsInvalidLength(new ParetoRandomizer(), new ParetoDist(XM, ALPHA));
+    }
+
+    /**
+     * Asserts that a distribution holds the parameters used by the tests.
+     *
+     * @param distribution distribution to be checked.
+     */
+    private static void assertDistributionParameters(final ParetoDist distribution) {
+        assertEquals(XM, distribution.getXm());
+        assertEquals(ALPHA, distribution.getAlpha());
     }
 }

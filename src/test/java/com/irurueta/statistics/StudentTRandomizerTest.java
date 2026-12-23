@@ -17,6 +17,8 @@ package com.irurueta.statistics;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -55,6 +57,31 @@ class StudentTRandomizerTest {
      * Scale parameter used by tests.
      */
     private static final double SIGMA = 2.0;
+
+    /**
+     * Degrees of freedom used to modify objects.
+     */
+    private static final double OTHER_NU = 7.0;
+
+    /**
+     * Location parameter used to modify objects.
+     */
+    private static final double OTHER_MU = -4.0;
+
+    /**
+     * Scale parameter used to modify objects.
+     */
+    private static final double OTHER_SIGMA = 0.5;
+
+    /**
+     * Seed of the randomizers compared when requests receive a distribution.
+     */
+    private static final long REQUEST_SEED = 42L;
+
+    /**
+     * Probability of the median.
+     */
+    private static final double MEDIAN = 0.5;
 
     /**
      * The default constructor uses the default parameters.
@@ -286,6 +313,243 @@ class StudentTRandomizerTest {
         final var randomizer = new StudentTRandomizer(new Random(SEED), nu, mu, sig);
 
         RandomizerTestHelper.assertFollows(randomizer, new StudentTDist(nu, mu, sig));
+    }
+
+    /**
+     * The constructor with a distribution copies its parameters.
+     */
+    @Test
+    void constructor_whenDistribution_setsParameters() {
+        final var randomizer = new StudentTRandomizer(new StudentTDist(NU, MU, SIGMA));
+
+        assertEquals(NU, randomizer.getNu());
+        assertEquals(MU, randomizer.getMu());
+        assertEquals(SIGMA, randomizer.getSig());
+    }
+
+    /**
+     * The constructor with a random and a distribution copies the parameters and keeps the random.
+     */
+    @Test
+    void constructor_whenRandomAndDistribution_setsParametersAndRandom() {
+        final var random = new Random(SEED);
+
+        final var randomizer = new StudentTRandomizer(random, new StudentTDist(NU, MU, SIGMA));
+
+        assertSame(random, randomizer.getInternalRandom());
+        assertEquals(NU, randomizer.getNu());
+        assertEquals(MU, randomizer.getMu());
+        assertEquals(SIGMA, randomizer.getSig());
+    }
+
+    /**
+     * A null distribution is rejected by the constructors.
+     */
+    @Test
+    void constructor_whenDistributionIsNull_throwsNullPointerException() {
+        assertThrows(NullPointerException.class, () -> new StudentTRandomizer((StudentTDist) null));
+        assertThrows(NullPointerException.class, () -> new StudentTRandomizer(new Random(SEED), (StudentTDist) null));
+    }
+
+    /**
+     * A null random is rejected when a valid distribution is provided.
+     */
+    @Test
+    void constructor_whenRandomIsNullAndDistributionIsValid_throwsNullPointerException() {
+        final var distribution = new StudentTDist(NU, MU, SIGMA);
+
+        assertThrows(NullPointerException.class, () -> new StudentTRandomizer(null, distribution));
+    }
+
+    /**
+     * The distribution and the randomizer are independent after the constructor.
+     */
+    @Test
+    void constructor_whenDistributionOrRandomizerChange_doNotAffectEachOther() {
+        final var distribution1 = new StudentTDist(NU, MU, SIGMA);
+        final var distribution2 = new StudentTDist(NU, MU, SIGMA);
+        final var randomizer1 = new StudentTRandomizer(distribution1);
+        final var randomizer2 = new StudentTRandomizer(distribution2);
+
+        distribution1.setNu(OTHER_NU);
+        distribution1.setMu(OTHER_MU);
+        distribution1.setSig(OTHER_SIGMA);
+        randomizer2.setNu(OTHER_NU);
+        randomizer2.setMu(OTHER_MU);
+        randomizer2.setSig(OTHER_SIGMA);
+
+        assertEquals(NU, randomizer1.getNu());
+        assertEquals(MU, randomizer1.getMu());
+        assertEquals(SIGMA, randomizer1.getSig());
+        assertEquals(NU, distribution2.getNu());
+        assertEquals(MU, distribution2.getMu());
+        assertEquals(SIGMA, distribution2.getSig());
+    }
+
+    /**
+     * Setting a distribution replaces every parameter.
+     */
+    @Test
+    void setDistribution_whenValid_setsParameters() {
+        final var randomizer = new StudentTRandomizer();
+
+        randomizer.setDistribution(new StudentTDist(NU, MU, SIGMA));
+
+        assertEquals(NU, randomizer.getNu());
+        assertEquals(MU, randomizer.getMu());
+        assertEquals(SIGMA, randomizer.getSig());
+    }
+
+    /**
+     * The distribution and the randomizer are independent after the setter.
+     */
+    @Test
+    void setDistribution_whenDistributionOrRandomizerChange_doNotAffectEachOther() {
+        final var distribution1 = new StudentTDist(NU, MU, SIGMA);
+        final var distribution2 = new StudentTDist(NU, MU, SIGMA);
+        final var randomizer1 = new StudentTRandomizer();
+        final var randomizer2 = new StudentTRandomizer();
+        randomizer1.setDistribution(distribution1);
+        randomizer2.setDistribution(distribution2);
+
+        distribution1.setNu(OTHER_NU);
+        distribution1.setMu(OTHER_MU);
+        distribution1.setSig(OTHER_SIGMA);
+        randomizer2.setNu(OTHER_NU);
+        randomizer2.setMu(OTHER_MU);
+        randomizer2.setSig(OTHER_SIGMA);
+
+        assertEquals(NU, randomizer1.getNu());
+        assertEquals(MU, randomizer1.getMu());
+        assertEquals(SIGMA, randomizer1.getSig());
+        assertEquals(NU, distribution2.getNu());
+        assertEquals(MU, distribution2.getMu());
+        assertEquals(SIGMA, distribution2.getSig());
+    }
+
+    /**
+     * A null distribution is rejected by the setter and the previous parameters are kept.
+     */
+    @Test
+    void setDistribution_whenNull_throwsNullPointerException() {
+        final var randomizer = new StudentTRandomizer(new StudentTDist(NU, MU, SIGMA));
+
+        assertThrows(NullPointerException.class, () -> randomizer.setDistribution(null));
+        assertEquals(NU, randomizer.getNu());
+        assertEquals(MU, randomizer.getMu());
+        assertEquals(SIGMA, randomizer.getSig());
+    }
+
+    /**
+     * The returned distribution holds the parameters of the randomizer.
+     */
+    @Test
+    void getDistribution_whenCalled_returnsParameters() {
+        final var randomizer = new StudentTRandomizer(NU, MU, SIGMA);
+
+        final var distribution = randomizer.getDistribution();
+
+        assertEquals(NU, distribution.getNu());
+        assertEquals(MU, distribution.getMu());
+        assertEquals(SIGMA, distribution.getSig());
+    }
+
+    /**
+     * A new distribution is returned on each call.
+     */
+    @Test
+    void getDistribution_whenCalledTwice_returnsDifferentInstances() {
+        final var randomizer = new StudentTRandomizer();
+
+        assertNotSame(randomizer.getDistribution(), randomizer.getDistribution());
+    }
+
+    /**
+     * The returned distribution and the randomizer are independent.
+     */
+    @Test
+    void getDistribution_whenResultOrRandomizerChange_doNotAffectEachOther() {
+        final var randomizer1 = new StudentTRandomizer(new StudentTDist(NU, MU, SIGMA));
+        final var randomizer2 = new StudentTRandomizer(new StudentTDist(NU, MU, SIGMA));
+        final var distribution1 = randomizer1.getDistribution();
+        final var distribution2 = randomizer2.getDistribution();
+
+        distribution1.setNu(OTHER_NU);
+        distribution1.setMu(OTHER_MU);
+        distribution1.setSig(OTHER_SIGMA);
+        randomizer2.setNu(OTHER_NU);
+        randomizer2.setMu(OTHER_MU);
+        randomizer2.setSig(OTHER_SIGMA);
+
+        assertEquals(NU, randomizer1.getNu());
+        assertEquals(MU, randomizer1.getMu());
+        assertEquals(SIGMA, randomizer1.getSig());
+        assertEquals(NU, distribution2.getNu());
+        assertEquals(MU, distribution2.getMu());
+        assertEquals(SIGMA, distribution2.getSig());
+    }
+
+    /**
+     * Requests receiving a distribution generate the values of a randomizer configured with it.
+     *
+     * @throws MaxIterationsExceededException if the median cannot be computed.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_returnsValuesOfConfiguredRandomizer()
+            throws MaxIterationsExceededException {
+        final var distribution = new StudentTDist(NU, MU, SIGMA);
+        final var randomizer = new StudentTRandomizer(new Random(REQUEST_SEED));
+        final var configured = new StudentTRandomizer(new Random(REQUEST_SEED), NU, MU, SIGMA);
+
+        RandomizerTestHelper.assertSameValues(randomizer, distribution, configured, distribution.invcdf(MEDIAN));
+    }
+
+    /**
+     * Requesting a value with a distribution keeps the stored parameters.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_keepsParameters() {
+        final var randomizer = new StudentTRandomizer();
+
+        randomizer.nextDouble(new StudentTDist(NU, MU, SIGMA));
+
+        assertEquals(StudentTRandomizer.DEFAULT_NU, randomizer.getNu());
+        assertEquals(StudentTRandomizer.DEFAULT_MU, randomizer.getMu());
+        assertEquals(StudentTRandomizer.DEFAULT_SIGMA, randomizer.getSig());
+    }
+
+    /**
+     * Filling an array with a distribution keeps the stored parameters.
+     */
+    @Test
+    void fill_whenDistributionProvided_keepsParameters() {
+        final var randomizer = new StudentTRandomizer();
+
+        randomizer.fill(new double[LENGTH], new StudentTDist(NU, MU, SIGMA));
+
+        assertEquals(StudentTRandomizer.DEFAULT_NU, randomizer.getNu());
+        assertEquals(StudentTRandomizer.DEFAULT_MU, randomizer.getMu());
+        assertEquals(StudentTRandomizer.DEFAULT_SIGMA, randomizer.getSig());
+    }
+
+    /**
+     * Every request rejects a null distribution.
+     */
+    @Test
+    void nextDouble_whenDistributionIsNull_throwsNullPointerException() {
+        final var randomizer = new StudentTRandomizer(new Random(SEED));
+
+        RandomizerTestHelper.assertRejectsNullDistribution(randomizer);
+    }
+
+    /**
+     * Array requests receiving a distribution reject invalid lengths.
+     */
+    @Test
+    void nextDoubles_whenDistributionProvidedAndLengthIsInvalid_throwsIllegalArgumentException() {
+        final var distribution = new StudentTDist(NU, MU, SIGMA);
+
+        RandomizerTestHelper.assertRejectsInvalidLength(new StudentTRandomizer(new Random(SEED)), distribution);
     }
 
     /**

@@ -18,6 +18,8 @@ package com.irurueta.statistics;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -45,6 +47,16 @@ class RayleighRandomizerTest {
      * Number of values drawn by the tests.
      */
     private static final int LENGTH = 1000;
+
+    /**
+     * Seed used to compare requests receiving a distribution.
+     */
+    private static final long DISTRIBUTION_SEED = 42L;
+
+    /**
+     * Probability of the median.
+     */
+    private static final double MEDIAN = 0.5;
 
     /**
      * The default constructor uses the default scale parameter.
@@ -197,6 +209,224 @@ class RayleighRandomizerTest {
         final var randomizer = new RayleighRandomizer(new Random(SEED), sig);
 
         RandomizerTestHelper.assertFollows(randomizer, new RayleighDist(sig));
+    }
+
+    /**
+     * The parameters of the provided distribution are used.
+     */
+    @Test
+    void constructor_whenDistributionProvided_usesItsParameters() {
+        final var randomizer = new RayleighRandomizer(new RayleighDist(SIG));
+
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * The provided random and the parameters of the distribution are used.
+     */
+    @Test
+    void constructor_whenRandomAndDistributionProvided_usesBoth() {
+        final var random = new Random(DISTRIBUTION_SEED);
+
+        final var randomizer = new RayleighRandomizer(random, new RayleighDist(SIG));
+
+        assertSame(random, randomizer.getInternalRandom());
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the distribution after the constructor does not change the randomizer.
+     */
+    @Test
+    void constructor_whenDistributionModifiedAfterwards_keepsParameters() {
+        final var distribution = new RayleighDist(SIG);
+        final var randomizer = new RayleighRandomizer(distribution);
+
+        distribution.setSig(RayleighRandomizer.DEFAULT_SIG);
+
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the randomizer after the constructor does not change the distribution.
+     */
+    @Test
+    void constructor_whenRandomizerModifiedAfterwards_keepsDistribution() {
+        final var distribution = new RayleighDist(SIG);
+        final var randomizer = new RayleighRandomizer(distribution);
+
+        randomizer.setSig(RayleighRandomizer.DEFAULT_SIG);
+
+        assertDistributionParameters(distribution);
+    }
+
+    /**
+     * Every parameter is replaced by those of the distribution, and returned by the getter.
+     */
+    @Test
+    void setDistribution_whenValid_setsEveryParameter() {
+        final var randomizer = new RayleighRandomizer();
+
+        randomizer.setDistribution(new RayleighDist(SIG));
+
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the distribution after the setter does not change the randomizer.
+     */
+    @Test
+    void setDistribution_whenDistributionModifiedAfterwards_keepsParameters() {
+        final var distribution = new RayleighDist(SIG);
+        final var randomizer = new RayleighRandomizer();
+        randomizer.setDistribution(distribution);
+
+        distribution.setSig(RayleighRandomizer.DEFAULT_SIG);
+
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the randomizer after the setter does not change the distribution.
+     */
+    @Test
+    void setDistribution_whenRandomizerModifiedAfterwards_keepsDistribution() {
+        final var distribution = new RayleighDist(SIG);
+        final var randomizer = new RayleighRandomizer();
+        randomizer.setDistribution(distribution);
+
+        randomizer.setSig(RayleighRandomizer.DEFAULT_SIG);
+
+        assertDistributionParameters(distribution);
+    }
+
+    /**
+     * A null distribution is rejected by the setter and the previous parameters are kept.
+     */
+    @Test
+    void setDistribution_whenNull_throwsNullPointerExceptionAndKeepsParameters() {
+        final var randomizer = new RayleighRandomizer(new RayleighDist(SIG));
+
+        assertThrows(NullPointerException.class, () -> randomizer.setDistribution(null));
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Each call returns a new instance.
+     */
+    @Test
+    void getDistribution_whenCalledTwice_returnsNewInstances() {
+        final var randomizer = new RayleighRandomizer(new RayleighDist(SIG));
+
+        assertNotSame(randomizer.getDistribution(), randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the returned distribution does not change the randomizer.
+     */
+    @Test
+    void getDistribution_whenResultModified_keepsParameters() {
+        final var randomizer = new RayleighRandomizer(new RayleighDist(SIG));
+        final var distribution = randomizer.getDistribution();
+
+        distribution.setSig(RayleighRandomizer.DEFAULT_SIG);
+
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the randomizer does not change a previously returned distribution.
+     */
+    @Test
+    void getDistribution_whenRandomizerModifiedAfterwards_keepsResult() {
+        final var randomizer = new RayleighRandomizer(new RayleighDist(SIG));
+        final var distribution = randomizer.getDistribution();
+
+        randomizer.setSig(RayleighRandomizer.DEFAULT_SIG);
+
+        assertDistributionParameters(distribution);
+    }
+
+    /**
+     * Requests with a distribution give the values of a randomizer configured with it.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_matchesConfiguredRandomizer() {
+        final var distribution = new RayleighDist(SIG);
+        final var randomizer = new RayleighRandomizer(new Random(DISTRIBUTION_SEED));
+        final var configured = new RayleighRandomizer(new Random(DISTRIBUTION_SEED), SIG);
+
+        RandomizerTestHelper.assertSameValues(randomizer, distribution, configured, distribution.invcdf(MEDIAN));
+    }
+
+    /**
+     * A single request with a distribution does not change the stored parameters.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_keepsStoredParameters() {
+        final var randomizer = new RayleighRandomizer();
+
+        randomizer.nextDouble(new RayleighDist(SIG));
+
+        assertEquals(RayleighRandomizer.DEFAULT_SIG, randomizer.getSig());
+    }
+
+    /**
+     * Filling an array with a distribution does not change the stored parameters.
+     */
+    @Test
+    void fill_whenDistributionProvided_keepsStoredParameters() {
+        final var randomizer = new RayleighRandomizer();
+
+        randomizer.fill(new double[LENGTH], new RayleighDist(SIG));
+
+        assertEquals(RayleighRandomizer.DEFAULT_SIG, randomizer.getSig());
+    }
+
+    /**
+     * A null distribution is rejected by both constructors.
+     */
+    @Test
+    void constructor_whenDistributionIsNull_throwsNullPointerException() {
+        final var random = new Random(DISTRIBUTION_SEED);
+
+        assertThrows(NullPointerException.class, () -> new RayleighRandomizer((RayleighDist) null));
+        assertThrows(NullPointerException.class, () -> new RayleighRandomizer(random, (RayleighDist) null));
+    }
+
+    /**
+     * A null random is rejected even if the distribution is valid.
+     */
+    @Test
+    void constructor_whenRandomIsNullAndDistributionValid_throwsNullPointerException() {
+        final var distribution = new RayleighDist(SIG);
+
+        assertThrows(NullPointerException.class, () -> new RayleighRandomizer(null, distribution));
+    }
+
+    /**
+     * Every request rejects a null distribution.
+     */
+    @Test
+    void nextDouble_whenDistributionIsNull_throwsNullPointerException() {
+        RandomizerTestHelper.assertRejectsNullDistribution(new RayleighRandomizer());
+    }
+
+    /**
+     * Array requests with a distribution reject invalid lengths.
+     */
+    @Test
+    void nextDoubles_whenLengthIsInvalid_throwsIllegalArgumentException() {
+        RandomizerTestHelper.assertRejectsInvalidLength(new RayleighRandomizer(), new RayleighDist(SIG));
+    }
+
+    /**
+     * Asserts that a distribution holds the parameters used by the tests.
+     *
+     * @param distribution distribution to be checked.
+     */
+    private static void assertDistributionParameters(final RayleighDist distribution) {
+        assertEquals(SIG, distribution.getSig());
     }
 
     /**

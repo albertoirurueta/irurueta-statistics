@@ -6,6 +6,10 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
 
 == Unreleased
 
+✨ Randomizers with parameters now accept the matching distribution object in constructors, in `setDistribution` (with `getDistribution`) and in every sample request, and `UniformRandomizer` accepts a `UniformDist` in sample requests. The new `ParametricRandomizer` class is the base of most of them (see xref:random-generation.adoc#distribution-objects[]).
+
+♻️ `new GaussianRandomizer(null)` no longer compiles, because the constructor that receives a `NormalDist` makes a literal `null` ambiguous. Write `new GaussianRandomizer((Random) null)`, which still throws `NullPointerException`.
+
 ✨ Added a randomizer for every distribution other than the uniform and normal ones, which already had one: 19 new classes extending the new `DistributionRandomizer`, each with its own `RandomizerType` and available through `Randomizer.create` (see xref:random-generation.adoc[] and xref:random-sampling-algorithms.adoc[]).
 
 ✨ Added 19 probability distributions: uniform, exponential, Cauchy, logistic, log-normal, Rayleigh, Weibull, Laplace, triangular, Pareto, Gumbel, gamma, beta, Student's t, F, Kolmogorov-Smirnov, Poisson, binomial and geometric, with the common `ContinuousDistribution` and `DiscreteDistribution` interfaces (see xref:distributions.adoc[]).

@@ -30,7 +30,7 @@ import java.util.Random;
  * {@link Double#MAX_VALUE}, is returned as {@link Double#POSITIVE_INFINITY}.
  * </p>
  */
-public final class RayleighRandomizer extends DistributionRandomizer {
+public final class RayleighRandomizer extends ParametricRandomizer<RayleighDist> {
 
     /**
      * Scale parameter used if none is provided.
@@ -83,6 +83,28 @@ public final class RayleighRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Constructor using a default {@link Random} instance and the parameters of the provided distribution.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    public RayleighRandomizer(final RayleighDist distribution) {
+        this(new Random(), distribution);
+    }
+
+    /**
+     * Constructor using the parameters of the provided distribution.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose parameters are copied.
+     * @throws NullPointerException if {@code internalRandom} or {@code distribution} is {@code null}.
+     */
+    public RayleighRandomizer(final Random internalRandom, final RayleighDist distribution) {
+        super(internalRandom);
+        this.distribution = new RayleighDist(distribution);
+    }
+
+    /**
      * Gets the scale parameter.
      *
      * @return scale parameter.
@@ -103,6 +125,27 @@ public final class RayleighRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Gets the distribution followed by the generated values.
+     *
+     * @return a new instance on each call, holding the parameters of this randomizer.
+     */
+    @Override
+    public RayleighDist getDistribution() {
+        return new RayleighDist(distribution);
+    }
+
+    /**
+     * Sets the parameters of this randomizer to those of the provided distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null} (this instance is left unmodified).
+     */
+    @Override
+    public void setDistribution(final RayleighDist distribution) {
+        this.distribution.copyFrom(distribution);
+    }
+
+    /**
      * Returns next random value following the Rayleigh distribution of this randomizer.
      *
      * @return next random value, which is never negative, and is {@link Double#POSITIVE_INFINITY} if it does not
@@ -110,7 +153,7 @@ public final class RayleighRandomizer extends DistributionRandomizer {
      */
     @Override
     public double nextDouble() {
-        return distribution.invcdf(nextOpenUniform());
+        return generate(distribution);
     }
 
     /**
@@ -121,5 +164,16 @@ public final class RayleighRandomizer extends DistributionRandomizer {
     @Override
     public RandomizerType getType() {
         return RandomizerType.RAYLEIGH_RANDOMIZER;
+    }
+
+    /**
+     * Generates a value following the provided distribution, using the internal random.
+     *
+     * @param sampled distribution followed by the generated value, already validated.
+     * @return generated value.
+     */
+    @Override
+    protected double generate(final RayleighDist sampled) {
+        return sampled.invcdf(nextOpenUniform());
     }
 }

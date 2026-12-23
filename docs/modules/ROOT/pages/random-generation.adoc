@@ -1,6 +1,6 @@
 = Random Value Generation
 :description: Generate pseudo-random values following uniform, Gaussian and other distributions with the Randomizer classes and factory.
-:keywords: pseudo-random number generation, UniformRandomizer, GaussianRandomizer, Randomizer factory, java.util.Random, SecureRandom, random seed, uniform distribution, Gaussian distribution, random array generation, gamma random values, Poisson random values, binomial random values, DistributionRandomizer
+:keywords: pseudo-random number generation, ParametricRandomizer, distribution objects, UniformRandomizer, GaussianRandomizer, Randomizer factory, java.util.Random, SecureRandom, random seed, uniform distribution, Gaussian distribution, random array generation, gamma random values, Poisson random values, binomial random values, DistributionRandomizer
 
 `Randomizer` is the abstract base class for pseudo-random value generation.
 It wraps a `java.util.Random` instance and exposes methods to obtain single values or arrays of booleans, integers, longs, floats, and doubles.
@@ -90,8 +90,8 @@ An overload, `nextBoolean(threshold)`, returns `true` when a Gaussian sample fal
 == Generate values of other distributions
 
 Apart from `UniformRandomizer` and `GaussianRandomizer`, listed first for completeness, each of the randomizers below follows the distribution of the matching `*Dist` class (see xref:distributions.adoc[]) and takes the same parameters.
-Those randomizers are `final` subclasses of `DistributionRandomizer`, with constructors `()`, `(parameters)`, `(Random)` and `(Random, parameters)`, and a getter and setter for each parameter (`TriangularRandomizer` sets `a`, `b` and `c` together with `setParameters`).
-`KSRandomizer` has no parameters.
+Those randomizers are `final` subclasses of `DistributionRandomizer`.
+Except `KSRandomizer`, which has no parameters, they extend it through `ParametricRandomizer`, with constructors `()`, `(parameters)`, `(distribution)`, `(Random)`, `(Random, parameters)` and `(Random, distribution)`, a getter and setter for each parameter (`TriangularRandomizer` sets `a`, `b` and `c` together with `setParameters`), and `getDistribution` and `setDistribution` (see <<distribution-objects>>).
 Invalid parameters throw `IllegalArgumentException`.
 How values are generated is described in xref:random-sampling-algorithms.adoc[].
 
@@ -260,6 +260,172 @@ With tiny shapes it returns `1` with probability `alpha / (alpha + beta)` and `0
 * `PoissonRandomizer` and `GeometricRandomizer` saturate at `Integer.MAX_VALUE`.
 * `ChiSqRandomizer` rejects, with `IllegalArgumentException`, a `nu` so small that `nu / 2` underflows to zero (`Double.MIN_VALUE`).
 
+[#distribution-objects]
+== Provide the parameters as a distribution
+
+The parameters of a randomizer can also be provided with the distribution object that holds them (see xref:distributions.adoc[]).
+
+[cols="2,2,3", options="header"]
+|===
+| Randomizer
+| Distribution
+| Where it is accepted
+
+| `UniformRandomizer`
+| `UniformDist`
+| sample requests only
+
+| `GaussianRandomizer`
+| `NormalDist`
+| constructors, setter and getter, sample requests
+
+| `ExponentialRandomizer`
+| `ExponentialDist`
+| constructors, setter and getter, sample requests
+
+| `CauchyRandomizer`
+| `CauchyDist`
+| constructors, setter and getter, sample requests
+
+| `LogisticRandomizer`
+| `LogisticDist`
+| constructors, setter and getter, sample requests
+
+| `LognormalRandomizer`
+| `LognormalDist`
+| constructors, setter and getter, sample requests
+
+| `RayleighRandomizer`
+| `RayleighDist`
+| constructors, setter and getter, sample requests
+
+| `WeibullRandomizer`
+| `WeibullDist`
+| constructors, setter and getter, sample requests
+
+| `LaplaceRandomizer`
+| `LaplaceDist`
+| constructors, setter and getter, sample requests
+
+| `TriangularRandomizer`
+| `TriangularDist`
+| constructors, setter and getter, sample requests
+
+| `ParetoRandomizer`
+| `ParetoDist`
+| constructors, setter and getter, sample requests
+
+| `GumbelRandomizer`
+| `GumbelDist`
+| constructors, setter and getter, sample requests
+
+| `GammaRandomizer`
+| `GammaDist`
+| constructors, setter and getter, sample requests
+
+| `ChiSqRandomizer`
+| `ChiSqDist`
+| constructors, setter and getter, sample requests
+
+| `BetaRandomizer`
+| `BetaDist`
+| constructors, setter and getter, sample requests
+
+| `StudentTRandomizer`
+| `StudentTDist`
+| constructors, setter and getter, sample requests
+
+| `FRandomizer`
+| `FDist`
+| constructors, setter and getter, sample requests
+
+| `PoissonRandomizer`
+| `PoissonDist`
+| constructors, setter and getter, sample requests
+
+| `BinomialRandomizer`
+| `BinomialDist`
+| constructors, setter and getter, sample requests
+
+| `GeometricRandomizer`
+| `GeometricDist`
+| constructors, setter and getter, sample requests
+
+|===
+
+`KSRandomizer` has no parameters, so it does not accept a distribution.
+
+A constructor takes the parameters of the distribution, using a new `java.util.Random` or the provided one:
+
+[source,java]
+----
+import com.irurueta.statistics.GammaDist;
+import com.irurueta.statistics.GammaRandomizer;
+
+import java.util.Random;
+
+GammaDist distribution = new GammaDist(2.0, 0.5);
+GammaRandomizer randomizer = new GammaRandomizer(new Random(1L), distribution);
+----
+
+`setDistribution` replaces every parameter of an existing randomizer, and `getDistribution` returns them:
+
+[source,java]
+----
+import com.irurueta.statistics.GaussianRandomizer;
+import com.irurueta.statistics.NormalDist;
+
+GaussianRandomizer randomizer = new GaussianRandomizer();
+randomizer.setDistribution(new NormalDist(10.0, 2.5));
+
+NormalDist current = randomizer.getDistribution();
+----
+
+A sample request can receive a distribution, which is followed by that request only.
+Every `nextBoolean(threshold)`, `nextInt`, `nextLong`, `nextFloat`, `nextDouble`, `next*s` and `fill` request has such an overload, with the distribution as its last argument:
+
+[source,java]
+----
+import com.irurueta.statistics.PoissonDist;
+import com.irurueta.statistics.PoissonRandomizer;
+
+PoissonRandomizer randomizer = new PoissonRandomizer(4.5);
+PoissonDist busyHour = new PoissonDist(30.0);
+
+int events = randomizer.nextInt(busyHour);
+int[] samples = randomizer.nextInts(100, busyHour);
+double lambda = randomizer.getLambda(); // still 4.5
+----
+
+=== Copy semantics
+
+* Constructors and `setDistribution` copy the parameters, so changing the provided distribution afterwards does not change the randomizer.
+* `getDistribution` returns a new instance on each call, so changing it does not change the randomizer.
+* Sample requests only read the distribution: they neither copy it nor change the parameters of the randomizer.
+
+An instance of a subclass of `NormalDist` or `ChiSqDist` is accepted too.
+A `null` distribution throws `NullPointerException`, and `next*s` requests with a distribution throw `IllegalArgumentException` when the length is zero or negative.
+`ChiSqRandomizer` also throws `IllegalArgumentException` for degrees of freedom that it does not accept, although `ChiSqDist` does (see <<other-distributions>>).
+
+=== Uniform distributions
+
+`UniformRandomizer` accepts a `UniformDist` in sample requests only: it has no constructor, setter or getter for it.
+`nextDouble(distribution)` is `nextDouble(a, b)` for the limits of the distribution.
+
+[source,java]
+----
+import com.irurueta.statistics.UniformDist;
+import com.irurueta.statistics.UniformRandomizer;
+
+UniformDist distribution = new UniformDist(-1.5, 3.5);
+UniformRandomizer randomizer = new UniformRandomizer();
+
+double value = randomizer.nextDouble(distribution);
+int truncated = randomizer.nextInt(distribution);
+----
+
+NOTE: `int` and `long` values obtained with a `UniformDist` are generated as a `double` and truncated towards zero, so they differ from those of `nextInt(min, max)` and `nextLong(min, max)`.
+
 == Multivariate Gaussian values
 
 Vectors following a multivariate normal distribution need matrices, so their randomizer is not part of this library: use `com.irurueta.statistics.MultivariateGaussianRandomizer` of link:https://github.com/albertoirurueta/irurueta-algebra[irurueta-algebra] (link:https://github.com/albertoirurueta/irurueta-algebra/blob/master/src/main/java/com/irurueta/statistics/MultivariateGaussianRandomizer.java[source]).
@@ -301,6 +467,9 @@ boolean[] coinFlips = randomizer.nextBooleans(20);
 
 | `DistributionRandomizer`
 | link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionRandomizer.java[source]
+
+| `ParametricRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ParametricRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ParametricRandomizer.java[source]
 
 | `ExponentialRandomizer`
 | link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ExponentialRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ExponentialRandomizer.java[source]

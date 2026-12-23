@@ -17,6 +17,8 @@ package com.irurueta.statistics;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -44,6 +46,16 @@ class PoissonRandomizerTest {
      * Mean number of events used by tests.
      */
     private static final double LAMBDA = 5.0;
+
+    /**
+     * Mean number of events large enough to use the rejection method.
+     */
+    private static final double LARGE_LAMBDA = 100.0;
+
+    /**
+     * Mean number of events used to modify parameters.
+     */
+    private static final double OTHER_LAMBDA = 7.0;
 
     /**
      * The default constructor uses the default parameters.
@@ -197,5 +209,195 @@ class PoissonRandomizerTest {
         final var randomizer = new PoissonRandomizer(new Random(SEED), lambda);
 
         RandomizerTestHelper.assertFollows(randomizer, new PoissonDist(lambda));
+    }
+
+    /**
+     * The constructor with a distribution copies its parameters.
+     */
+    @Test
+    void constructor_whenDistribution_setsParameters() {
+        final var randomizer = new PoissonRandomizer(new PoissonDist(LAMBDA));
+
+        assertEquals(LAMBDA, randomizer.getLambda());
+    }
+
+    /**
+     * The constructor with a random and a distribution keeps both.
+     */
+    @Test
+    void constructor_whenRandomAndDistribution_keepsRandomAndParameters() {
+        final var random = new Random(SEED);
+        final var randomizer = new PoissonRandomizer(random, new PoissonDist(LAMBDA));
+
+        assertSame(random, randomizer.getInternalRandom());
+        assertEquals(LAMBDA, randomizer.getLambda());
+    }
+
+    /**
+     * A null distribution is rejected by the constructors.
+     */
+    @Test
+    void constructor_whenDistributionIsNull_throwsNullPointerException() {
+        assertThrows(NullPointerException.class, () -> new PoissonRandomizer((PoissonDist) null));
+        assertThrows(NullPointerException.class, () -> new PoissonRandomizer(new Random(SEED), (PoissonDist) null));
+    }
+
+    /**
+     * A null random is rejected along with a valid distribution.
+     */
+    @Test
+    void constructor_whenRandomIsNullAndDistributionIsValid_throwsNullPointerException() {
+        final var distribution = new PoissonDist(LAMBDA);
+
+        assertThrows(NullPointerException.class, () -> new PoissonRandomizer(null, distribution));
+    }
+
+    /**
+     * Changing the distribution provided to the constructor does not change the randomizer, nor the reverse.
+     */
+    @Test
+    void constructor_whenDistributionChanges_keepsParametersIndependent() {
+        final var distribution = new PoissonDist(LAMBDA);
+        final var randomizer = new PoissonRandomizer(distribution);
+
+        distribution.setLambda(OTHER_LAMBDA);
+        assertEquals(LAMBDA, randomizer.getLambda());
+
+        final var distribution2 = new PoissonDist(LAMBDA);
+        final var randomizer2 = new PoissonRandomizer(distribution2);
+        randomizer2.setLambda(OTHER_LAMBDA);
+        assertEquals(LAMBDA, distribution2.getLambda());
+    }
+
+    /**
+     * Setting a distribution replaces the parameters, which the getter returns.
+     */
+    @Test
+    void setDistribution_whenValid_setsParameters() {
+        final var randomizer = new PoissonRandomizer();
+
+        randomizer.setDistribution(new PoissonDist(LAMBDA));
+
+        assertEquals(LAMBDA, randomizer.getLambda());
+        final var result = randomizer.getDistribution();
+        assertEquals(LAMBDA, result.getLambda());
+    }
+
+    /**
+     * Changing the distribution provided to the setter does not change the randomizer, nor the reverse.
+     */
+    @Test
+    void setDistribution_whenDistributionChanges_keepsParametersIndependent() {
+        final var distribution = new PoissonDist(LAMBDA);
+        final var randomizer = new PoissonRandomizer();
+        randomizer.setDistribution(distribution);
+
+        distribution.setLambda(OTHER_LAMBDA);
+        assertEquals(LAMBDA, randomizer.getLambda());
+
+        final var distribution2 = new PoissonDist(LAMBDA);
+        randomizer.setDistribution(distribution2);
+        randomizer.setLambda(OTHER_LAMBDA);
+        assertEquals(LAMBDA, distribution2.getLambda());
+    }
+
+    /**
+     * A null distribution is rejected by the setter, keeping the previous parameters.
+     */
+    @Test
+    void setDistribution_whenNull_throwsNullPointerException() {
+        final var randomizer = new PoissonRandomizer(new PoissonDist(LAMBDA));
+
+        assertThrows(NullPointerException.class, () -> randomizer.setDistribution(null));
+        assertEquals(LAMBDA, randomizer.getLambda());
+    }
+
+    /**
+     * The getter returns a new independent instance on each call.
+     */
+    @Test
+    void getDistribution_whenCalled_returnsIndependentCopy() {
+        final var randomizer = new PoissonRandomizer(new PoissonDist(LAMBDA));
+
+        final var first = randomizer.getDistribution();
+        assertNotSame(first, randomizer.getDistribution());
+
+        first.setLambda(OTHER_LAMBDA);
+        assertEquals(LAMBDA, randomizer.getLambda());
+
+        final var second = randomizer.getDistribution();
+        randomizer.setLambda(OTHER_LAMBDA);
+        assertEquals(LAMBDA, second.getLambda());
+    }
+
+    /**
+     * Requests with a distribution with a small mean generate the values of a randomizer configured with it.
+     *
+     * @throws MaxIterationsExceededException if the median cannot be computed.
+     */
+    @Test
+    void nextDouble_whenDistributionProvidedWithSmallMean_returnsSameValuesAsConfiguredRandomizer()
+            throws MaxIterationsExceededException {
+        final var distribution = new PoissonDist(LAMBDA);
+
+        RandomizerTestHelper.assertSameValues(new PoissonRandomizer(new Random(SEED)), distribution,
+                new PoissonRandomizer(new Random(SEED), LAMBDA), distribution.invcdf(0.5));
+    }
+
+    /**
+     * Requests with a distribution with a large mean generate the values of a randomizer configured with it.
+     *
+     * @throws MaxIterationsExceededException if the median cannot be computed.
+     */
+    @Test
+    void nextDouble_whenDistributionProvidedWithLargeMean_returnsSameValuesAsConfiguredRandomizer()
+            throws MaxIterationsExceededException {
+        final var distribution = new PoissonDist(LARGE_LAMBDA);
+
+        RandomizerTestHelper.assertSameValues(new PoissonRandomizer(new Random(SEED)), distribution,
+                new PoissonRandomizer(new Random(SEED), LARGE_LAMBDA), distribution.invcdf(0.5));
+    }
+
+    /**
+     * Requesting values with a distribution leaves the stored parameters unchanged.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_keepsStoredParameters() {
+        final var randomizer = new PoissonRandomizer(new Random(SEED));
+        final var distribution = new PoissonDist(LAMBDA);
+
+        randomizer.nextDouble(distribution);
+
+        assertEquals(PoissonRandomizer.DEFAULT_LAMBDA, randomizer.getLambda());
+    }
+
+    /**
+     * Requesting values with a distribution leaves the stored parameters unchanged.
+     */
+    @Test
+    void fill_whenDistributionProvided_keepsStoredParameters() {
+        final var randomizer = new PoissonRandomizer(new Random(SEED));
+        final var distribution = new PoissonDist(LAMBDA);
+
+        randomizer.fill(new double[LENGTH], distribution);
+
+        assertEquals(PoissonRandomizer.DEFAULT_LAMBDA, randomizer.getLambda());
+    }
+
+    /**
+     * Every request rejects a null distribution.
+     */
+    @Test
+    void nextDouble_whenDistributionIsNull_throwsNullPointerException() {
+        RandomizerTestHelper.assertRejectsNullDistribution(new PoissonRandomizer(new Random(SEED)));
+    }
+
+    /**
+     * Array requests with a distribution reject invalid lengths.
+     */
+    @Test
+    void nextDoubles_whenLengthIsInvalid_throwsIllegalArgumentException() {
+        RandomizerTestHelper.assertRejectsInvalidLength(new PoissonRandomizer(new Random(SEED)),
+                new PoissonDist(LAMBDA));
     }
 }

@@ -17,6 +17,8 @@ package com.irurueta.statistics;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -55,6 +57,26 @@ class FRandomizerTest {
      * Number of values drawn when checking proportions.
      */
     private static final int SAMPLES = 100000;
+
+    /**
+     * Numerator degrees of freedom used to modify objects.
+     */
+    private static final double OTHER_NU1 = 8.0;
+
+    /**
+     * Denominator degrees of freedom used to modify objects.
+     */
+    private static final double OTHER_NU2 = 12.0;
+
+    /**
+     * Seed of the randomizers compared when requests receive a distribution.
+     */
+    private static final long REQUEST_SEED = 42L;
+
+    /**
+     * Probability of the median.
+     */
+    private static final double MEDIAN = 0.5;
 
     /**
      * The default constructor uses the default parameters.
@@ -242,5 +264,223 @@ class FRandomizerTest {
         final var randomizer = new FRandomizer(new Random(SEED), nu1, nu2);
 
         RandomizerTestHelper.assertFollows(randomizer, new FDist(nu1, nu2));
+    }
+
+    /**
+     * The constructor with a distribution copies its parameters.
+     */
+    @Test
+    void constructor_whenDistribution_setsParameters() {
+        final var randomizer = new FRandomizer(new FDist(NU1, NU2));
+
+        assertEquals(NU1, randomizer.getNu1());
+        assertEquals(NU2, randomizer.getNu2());
+    }
+
+    /**
+     * The constructor with a random and a distribution copies the parameters and keeps the random.
+     */
+    @Test
+    void constructor_whenRandomAndDistribution_setsParametersAndRandom() {
+        final var random = new Random(SEED);
+
+        final var randomizer = new FRandomizer(random, new FDist(NU1, NU2));
+
+        assertSame(random, randomizer.getInternalRandom());
+        assertEquals(NU1, randomizer.getNu1());
+        assertEquals(NU2, randomizer.getNu2());
+    }
+
+    /**
+     * A null distribution is rejected by the constructors.
+     */
+    @Test
+    void constructor_whenDistributionIsNull_throwsNullPointerException() {
+        assertThrows(NullPointerException.class, () -> new FRandomizer((FDist) null));
+        assertThrows(NullPointerException.class, () -> new FRandomizer(new Random(SEED), (FDist) null));
+    }
+
+    /**
+     * A null random is rejected when a valid distribution is provided.
+     */
+    @Test
+    void constructor_whenRandomIsNullAndDistributionIsValid_throwsNullPointerException() {
+        final var distribution = new FDist(NU1, NU2);
+
+        assertThrows(NullPointerException.class, () -> new FRandomizer(null, distribution));
+    }
+
+    /**
+     * The distribution and the randomizer are independent after the constructor.
+     */
+    @Test
+    void constructor_whenDistributionOrRandomizerChange_doNotAffectEachOther() {
+        final var distribution1 = new FDist(NU1, NU2);
+        final var distribution2 = new FDist(NU1, NU2);
+        final var randomizer1 = new FRandomizer(distribution1);
+        final var randomizer2 = new FRandomizer(distribution2);
+
+        distribution1.setNu1(OTHER_NU1);
+        distribution1.setNu2(OTHER_NU2);
+        randomizer2.setNu1(OTHER_NU1);
+        randomizer2.setNu2(OTHER_NU2);
+
+        assertEquals(NU1, randomizer1.getNu1());
+        assertEquals(NU2, randomizer1.getNu2());
+        assertEquals(NU1, distribution2.getNu1());
+        assertEquals(NU2, distribution2.getNu2());
+    }
+
+    /**
+     * Setting a distribution replaces every parameter.
+     */
+    @Test
+    void setDistribution_whenValid_setsParameters() {
+        final var randomizer = new FRandomizer();
+
+        randomizer.setDistribution(new FDist(NU1, NU2));
+
+        assertEquals(NU1, randomizer.getNu1());
+        assertEquals(NU2, randomizer.getNu2());
+    }
+
+    /**
+     * The distribution and the randomizer are independent after the setter.
+     */
+    @Test
+    void setDistribution_whenDistributionOrRandomizerChange_doNotAffectEachOther() {
+        final var distribution1 = new FDist(NU1, NU2);
+        final var distribution2 = new FDist(NU1, NU2);
+        final var randomizer1 = new FRandomizer();
+        final var randomizer2 = new FRandomizer();
+        randomizer1.setDistribution(distribution1);
+        randomizer2.setDistribution(distribution2);
+
+        distribution1.setNu1(OTHER_NU1);
+        distribution1.setNu2(OTHER_NU2);
+        randomizer2.setNu1(OTHER_NU1);
+        randomizer2.setNu2(OTHER_NU2);
+
+        assertEquals(NU1, randomizer1.getNu1());
+        assertEquals(NU2, randomizer1.getNu2());
+        assertEquals(NU1, distribution2.getNu1());
+        assertEquals(NU2, distribution2.getNu2());
+    }
+
+    /**
+     * A null distribution is rejected by the setter and the previous parameters are kept.
+     */
+    @Test
+    void setDistribution_whenNull_throwsNullPointerException() {
+        final var randomizer = new FRandomizer(new FDist(NU1, NU2));
+
+        assertThrows(NullPointerException.class, () -> randomizer.setDistribution(null));
+        assertEquals(NU1, randomizer.getNu1());
+        assertEquals(NU2, randomizer.getNu2());
+    }
+
+    /**
+     * The returned distribution holds the parameters of the randomizer.
+     */
+    @Test
+    void getDistribution_whenCalled_returnsParameters() {
+        final var randomizer = new FRandomizer(NU1, NU2);
+
+        final var distribution = randomizer.getDistribution();
+
+        assertEquals(NU1, distribution.getNu1());
+        assertEquals(NU2, distribution.getNu2());
+    }
+
+    /**
+     * A new distribution is returned on each call.
+     */
+    @Test
+    void getDistribution_whenCalledTwice_returnsDifferentInstances() {
+        final var randomizer = new FRandomizer();
+
+        assertNotSame(randomizer.getDistribution(), randomizer.getDistribution());
+    }
+
+    /**
+     * The returned distribution and the randomizer are independent.
+     */
+    @Test
+    void getDistribution_whenResultOrRandomizerChange_doNotAffectEachOther() {
+        final var randomizer1 = new FRandomizer(new FDist(NU1, NU2));
+        final var randomizer2 = new FRandomizer(new FDist(NU1, NU2));
+        final var distribution1 = randomizer1.getDistribution();
+        final var distribution2 = randomizer2.getDistribution();
+
+        distribution1.setNu1(OTHER_NU1);
+        distribution1.setNu2(OTHER_NU2);
+        randomizer2.setNu1(OTHER_NU1);
+        randomizer2.setNu2(OTHER_NU2);
+
+        assertEquals(NU1, randomizer1.getNu1());
+        assertEquals(NU2, randomizer1.getNu2());
+        assertEquals(NU1, distribution2.getNu1());
+        assertEquals(NU2, distribution2.getNu2());
+    }
+
+    /**
+     * Requests receiving a distribution generate the values of a randomizer configured with it.
+     *
+     * @throws MaxIterationsExceededException if the median cannot be computed.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_returnsValuesOfConfiguredRandomizer()
+            throws MaxIterationsExceededException {
+        final var distribution = new FDist(NU1, NU2);
+        final var randomizer = new FRandomizer(new Random(REQUEST_SEED));
+        final var configured = new FRandomizer(new Random(REQUEST_SEED), NU1, NU2);
+
+        RandomizerTestHelper.assertSameValues(randomizer, distribution, configured, distribution.invcdf(MEDIAN));
+    }
+
+    /**
+     * Requesting a value with a distribution keeps the stored parameters.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_keepsParameters() {
+        final var randomizer = new FRandomizer();
+
+        randomizer.nextDouble(new FDist(NU1, NU2));
+
+        assertEquals(FRandomizer.DEFAULT_NU1, randomizer.getNu1());
+        assertEquals(FRandomizer.DEFAULT_NU2, randomizer.getNu2());
+    }
+
+    /**
+     * Filling an array with a distribution keeps the stored parameters.
+     */
+    @Test
+    void fill_whenDistributionProvided_keepsParameters() {
+        final var randomizer = new FRandomizer();
+
+        randomizer.fill(new double[LENGTH], new FDist(NU1, NU2));
+
+        assertEquals(FRandomizer.DEFAULT_NU1, randomizer.getNu1());
+        assertEquals(FRandomizer.DEFAULT_NU2, randomizer.getNu2());
+    }
+
+    /**
+     * Every request rejects a null distribution.
+     */
+    @Test
+    void nextDouble_whenDistributionIsNull_throwsNullPointerException() {
+        final var randomizer = new FRandomizer(new Random(SEED));
+
+        RandomizerTestHelper.assertRejectsNullDistribution(randomizer);
+    }
+
+    /**
+     * Array requests receiving a distribution reject invalid lengths.
+     */
+    @Test
+    void nextDoubles_whenDistributionProvidedAndLengthIsInvalid_throwsIllegalArgumentException() {
+        final var distribution = new FDist(NU1, NU2);
+
+        RandomizerTestHelper.assertRejectsInvalidLength(new FRandomizer(new Random(SEED)), distribution);
     }
 }

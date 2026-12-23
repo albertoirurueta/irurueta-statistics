@@ -16,6 +16,8 @@
 package com.irurueta.statistics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -222,5 +224,178 @@ class GeometricRandomizerTest {
             throws MaxIterationsExceededException {
         RandomizerTestHelper.assertFollows(new GeometricRandomizer(new Random(SEED), successProbability),
                 new GeometricDist(successProbability));
+    }
+
+    /**
+     * The constructor with a distribution copies its parameters.
+     */
+    @Test
+    void constructor_whenDistribution_setsParameters() {
+        final var randomizer = new GeometricRandomizer(new GeometricDist(SUCCESS_PROBABILITY));
+
+        assertEquals(SUCCESS_PROBABILITY, randomizer.getSuccessProbability());
+    }
+
+    /**
+     * The constructor with a random and a distribution keeps both.
+     */
+    @Test
+    void constructor_whenRandomAndDistribution_keepsRandomAndParameters() {
+        final var random = new Random(SEED);
+        final var randomizer = new GeometricRandomizer(random, new GeometricDist(SUCCESS_PROBABILITY));
+
+        assertSame(random, randomizer.getInternalRandom());
+        assertEquals(SUCCESS_PROBABILITY, randomizer.getSuccessProbability());
+    }
+
+    /**
+     * A null distribution is rejected by the constructors.
+     */
+    @Test
+    void constructor_whenDistributionIsNull_throwsNullPointerException() {
+        assertThrows(NullPointerException.class, () -> new GeometricRandomizer((GeometricDist) null));
+        assertThrows(NullPointerException.class, () -> new GeometricRandomizer(new Random(SEED), (GeometricDist) null));
+    }
+
+    /**
+     * A null random is rejected along with a valid distribution.
+     */
+    @Test
+    void constructor_whenRandomIsNullAndDistributionIsValid_throwsNullPointerException() {
+        final var distribution = new GeometricDist(SUCCESS_PROBABILITY);
+
+        assertThrows(NullPointerException.class, () -> new GeometricRandomizer(null, distribution));
+    }
+
+    /**
+     * Changing the distribution provided to the constructor does not change the randomizer, nor the reverse.
+     */
+    @Test
+    void constructor_whenDistributionChanges_keepsParametersIndependent() {
+        final var distribution = new GeometricDist(SUCCESS_PROBABILITY);
+        final var randomizer = new GeometricRandomizer(distribution);
+
+        distribution.setSuccessProbability(SMALL_PROBABILITY);
+        assertEquals(SUCCESS_PROBABILITY, randomizer.getSuccessProbability());
+
+        final var distribution2 = new GeometricDist(SUCCESS_PROBABILITY);
+        final var randomizer2 = new GeometricRandomizer(distribution2);
+        randomizer2.setSuccessProbability(SMALL_PROBABILITY);
+        assertEquals(SUCCESS_PROBABILITY, distribution2.getSuccessProbability());
+    }
+
+    /**
+     * Setting a distribution replaces the parameters, which the getter returns.
+     */
+    @Test
+    void setDistribution_whenValid_setsParameters() {
+        final var randomizer = new GeometricRandomizer();
+
+        randomizer.setDistribution(new GeometricDist(SUCCESS_PROBABILITY));
+
+        assertEquals(SUCCESS_PROBABILITY, randomizer.getSuccessProbability());
+        final var result = randomizer.getDistribution();
+        assertEquals(SUCCESS_PROBABILITY, result.getSuccessProbability());
+    }
+
+    /**
+     * Changing the distribution provided to the setter does not change the randomizer, nor the reverse.
+     */
+    @Test
+    void setDistribution_whenDistributionChanges_keepsParametersIndependent() {
+        final var distribution = new GeometricDist(SUCCESS_PROBABILITY);
+        final var randomizer = new GeometricRandomizer();
+        randomizer.setDistribution(distribution);
+
+        distribution.setSuccessProbability(SMALL_PROBABILITY);
+        assertEquals(SUCCESS_PROBABILITY, randomizer.getSuccessProbability());
+
+        final var distribution2 = new GeometricDist(SUCCESS_PROBABILITY);
+        randomizer.setDistribution(distribution2);
+        randomizer.setSuccessProbability(SMALL_PROBABILITY);
+        assertEquals(SUCCESS_PROBABILITY, distribution2.getSuccessProbability());
+    }
+
+    /**
+     * A null distribution is rejected by the setter, keeping the previous parameters.
+     */
+    @Test
+    void setDistribution_whenNull_throwsNullPointerException() {
+        final var randomizer = new GeometricRandomizer(new GeometricDist(SUCCESS_PROBABILITY));
+
+        assertThrows(NullPointerException.class, () -> randomizer.setDistribution(null));
+        assertEquals(SUCCESS_PROBABILITY, randomizer.getSuccessProbability());
+    }
+
+    /**
+     * The getter returns a new independent instance on each call.
+     */
+    @Test
+    void getDistribution_whenCalled_returnsIndependentCopy() {
+        final var randomizer = new GeometricRandomizer(new GeometricDist(SUCCESS_PROBABILITY));
+
+        final var first = randomizer.getDistribution();
+        assertNotSame(first, randomizer.getDistribution());
+
+        first.setSuccessProbability(SMALL_PROBABILITY);
+        assertEquals(SUCCESS_PROBABILITY, randomizer.getSuccessProbability());
+
+        final var second = randomizer.getDistribution();
+        randomizer.setSuccessProbability(SMALL_PROBABILITY);
+        assertEquals(SUCCESS_PROBABILITY, second.getSuccessProbability());
+    }
+
+    /**
+     * Requests with a distribution generate the values of a randomizer configured with it.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_returnsSameValuesAsConfiguredRandomizer() {
+        final var distribution = new GeometricDist(SUCCESS_PROBABILITY);
+
+        RandomizerTestHelper.assertSameValues(new GeometricRandomizer(new Random(SEED)), distribution,
+                new GeometricRandomizer(new Random(SEED), SUCCESS_PROBABILITY), distribution.invcdf(0.5));
+    }
+
+    /**
+     * Requesting values with a distribution leaves the stored parameters unchanged.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_keepsStoredParameters() {
+        final var randomizer = new GeometricRandomizer(new Random(SEED));
+        final var distribution = new GeometricDist(SUCCESS_PROBABILITY);
+
+        randomizer.nextDouble(distribution);
+
+        assertEquals(GeometricRandomizer.DEFAULT_SUCCESS_PROBABILITY, randomizer.getSuccessProbability());
+    }
+
+    /**
+     * Requesting values with a distribution leaves the stored parameters unchanged.
+     */
+    @Test
+    void fill_whenDistributionProvided_keepsStoredParameters() {
+        final var randomizer = new GeometricRandomizer(new Random(SEED));
+        final var distribution = new GeometricDist(SUCCESS_PROBABILITY);
+
+        randomizer.fill(new double[LENGTH], distribution);
+
+        assertEquals(GeometricRandomizer.DEFAULT_SUCCESS_PROBABILITY, randomizer.getSuccessProbability());
+    }
+
+    /**
+     * Every request rejects a null distribution.
+     */
+    @Test
+    void nextDouble_whenDistributionIsNull_throwsNullPointerException() {
+        RandomizerTestHelper.assertRejectsNullDistribution(new GeometricRandomizer(new Random(SEED)));
+    }
+
+    /**
+     * Array requests with a distribution reject invalid lengths.
+     */
+    @Test
+    void nextDoubles_whenLengthIsInvalid_throwsIllegalArgumentException() {
+        RandomizerTestHelper.assertRejectsInvalidLength(new GeometricRandomizer(new Random(SEED)),
+                new GeometricDist(SUCCESS_PROBABILITY));
     }
 }

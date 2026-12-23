@@ -17,6 +17,8 @@ package com.irurueta.statistics;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -55,6 +57,26 @@ class BetaRandomizerTest {
      * Number of values drawn when checking proportions.
      */
     private static final int SAMPLES = 100000;
+
+    /**
+     * First shape parameter used to modify objects.
+     */
+    private static final double OTHER_ALPHA = 3.0;
+
+    /**
+     * Second shape parameter used to modify objects.
+     */
+    private static final double OTHER_BETA = 0.5;
+
+    /**
+     * Seed of the randomizers compared when requests receive a distribution.
+     */
+    private static final long REQUEST_SEED = 42L;
+
+    /**
+     * Probability of the median.
+     */
+    private static final double MEDIAN = 0.5;
 
     /**
      * The default constructor uses the default parameters.
@@ -242,5 +264,223 @@ class BetaRandomizerTest {
         final var randomizer = new BetaRandomizer(new Random(SEED), alpha, beta);
 
         RandomizerTestHelper.assertFollows(randomizer, new BetaDist(alpha, beta));
+    }
+
+    /**
+     * The constructor with a distribution copies its parameters.
+     */
+    @Test
+    void constructor_whenDistribution_setsParameters() {
+        final var randomizer = new BetaRandomizer(new BetaDist(ALPHA, BETA));
+
+        assertEquals(ALPHA, randomizer.getAlpha());
+        assertEquals(BETA, randomizer.getBeta());
+    }
+
+    /**
+     * The constructor with a random and a distribution copies the parameters and keeps the random.
+     */
+    @Test
+    void constructor_whenRandomAndDistribution_setsParametersAndRandom() {
+        final var random = new Random(SEED);
+
+        final var randomizer = new BetaRandomizer(random, new BetaDist(ALPHA, BETA));
+
+        assertSame(random, randomizer.getInternalRandom());
+        assertEquals(ALPHA, randomizer.getAlpha());
+        assertEquals(BETA, randomizer.getBeta());
+    }
+
+    /**
+     * A null distribution is rejected by the constructors.
+     */
+    @Test
+    void constructor_whenDistributionIsNull_throwsNullPointerException() {
+        assertThrows(NullPointerException.class, () -> new BetaRandomizer((BetaDist) null));
+        assertThrows(NullPointerException.class, () -> new BetaRandomizer(new Random(SEED), (BetaDist) null));
+    }
+
+    /**
+     * A null random is rejected when a valid distribution is provided.
+     */
+    @Test
+    void constructor_whenRandomIsNullAndDistributionIsValid_throwsNullPointerException() {
+        final var distribution = new BetaDist(ALPHA, BETA);
+
+        assertThrows(NullPointerException.class, () -> new BetaRandomizer(null, distribution));
+    }
+
+    /**
+     * The distribution and the randomizer are independent after the constructor.
+     */
+    @Test
+    void constructor_whenDistributionOrRandomizerChange_doNotAffectEachOther() {
+        final var distribution1 = new BetaDist(ALPHA, BETA);
+        final var distribution2 = new BetaDist(ALPHA, BETA);
+        final var randomizer1 = new BetaRandomizer(distribution1);
+        final var randomizer2 = new BetaRandomizer(distribution2);
+
+        distribution1.setAlpha(OTHER_ALPHA);
+        distribution1.setBeta(OTHER_BETA);
+        randomizer2.setAlpha(OTHER_ALPHA);
+        randomizer2.setBeta(OTHER_BETA);
+
+        assertEquals(ALPHA, randomizer1.getAlpha());
+        assertEquals(BETA, randomizer1.getBeta());
+        assertEquals(ALPHA, distribution2.getAlpha());
+        assertEquals(BETA, distribution2.getBeta());
+    }
+
+    /**
+     * Setting a distribution replaces every parameter.
+     */
+    @Test
+    void setDistribution_whenValid_setsParameters() {
+        final var randomizer = new BetaRandomizer();
+
+        randomizer.setDistribution(new BetaDist(ALPHA, BETA));
+
+        assertEquals(ALPHA, randomizer.getAlpha());
+        assertEquals(BETA, randomizer.getBeta());
+    }
+
+    /**
+     * The distribution and the randomizer are independent after the setter.
+     */
+    @Test
+    void setDistribution_whenDistributionOrRandomizerChange_doNotAffectEachOther() {
+        final var distribution1 = new BetaDist(ALPHA, BETA);
+        final var distribution2 = new BetaDist(ALPHA, BETA);
+        final var randomizer1 = new BetaRandomizer();
+        final var randomizer2 = new BetaRandomizer();
+        randomizer1.setDistribution(distribution1);
+        randomizer2.setDistribution(distribution2);
+
+        distribution1.setAlpha(OTHER_ALPHA);
+        distribution1.setBeta(OTHER_BETA);
+        randomizer2.setAlpha(OTHER_ALPHA);
+        randomizer2.setBeta(OTHER_BETA);
+
+        assertEquals(ALPHA, randomizer1.getAlpha());
+        assertEquals(BETA, randomizer1.getBeta());
+        assertEquals(ALPHA, distribution2.getAlpha());
+        assertEquals(BETA, distribution2.getBeta());
+    }
+
+    /**
+     * A null distribution is rejected by the setter and the previous parameters are kept.
+     */
+    @Test
+    void setDistribution_whenNull_throwsNullPointerException() {
+        final var randomizer = new BetaRandomizer(new BetaDist(ALPHA, BETA));
+
+        assertThrows(NullPointerException.class, () -> randomizer.setDistribution(null));
+        assertEquals(ALPHA, randomizer.getAlpha());
+        assertEquals(BETA, randomizer.getBeta());
+    }
+
+    /**
+     * The returned distribution holds the parameters of the randomizer.
+     */
+    @Test
+    void getDistribution_whenCalled_returnsParameters() {
+        final var randomizer = new BetaRandomizer(ALPHA, BETA);
+
+        final var distribution = randomizer.getDistribution();
+
+        assertEquals(ALPHA, distribution.getAlpha());
+        assertEquals(BETA, distribution.getBeta());
+    }
+
+    /**
+     * A new distribution is returned on each call.
+     */
+    @Test
+    void getDistribution_whenCalledTwice_returnsDifferentInstances() {
+        final var randomizer = new BetaRandomizer();
+
+        assertNotSame(randomizer.getDistribution(), randomizer.getDistribution());
+    }
+
+    /**
+     * The returned distribution and the randomizer are independent.
+     */
+    @Test
+    void getDistribution_whenResultOrRandomizerChange_doNotAffectEachOther() {
+        final var randomizer1 = new BetaRandomizer(new BetaDist(ALPHA, BETA));
+        final var randomizer2 = new BetaRandomizer(new BetaDist(ALPHA, BETA));
+        final var distribution1 = randomizer1.getDistribution();
+        final var distribution2 = randomizer2.getDistribution();
+
+        distribution1.setAlpha(OTHER_ALPHA);
+        distribution1.setBeta(OTHER_BETA);
+        randomizer2.setAlpha(OTHER_ALPHA);
+        randomizer2.setBeta(OTHER_BETA);
+
+        assertEquals(ALPHA, randomizer1.getAlpha());
+        assertEquals(BETA, randomizer1.getBeta());
+        assertEquals(ALPHA, distribution2.getAlpha());
+        assertEquals(BETA, distribution2.getBeta());
+    }
+
+    /**
+     * Requests receiving a distribution generate the values of a randomizer configured with it.
+     *
+     * @throws MaxIterationsExceededException if the median cannot be computed.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_returnsValuesOfConfiguredRandomizer()
+            throws MaxIterationsExceededException {
+        final var distribution = new BetaDist(ALPHA, BETA);
+        final var randomizer = new BetaRandomizer(new Random(REQUEST_SEED));
+        final var configured = new BetaRandomizer(new Random(REQUEST_SEED), ALPHA, BETA);
+
+        RandomizerTestHelper.assertSameValues(randomizer, distribution, configured, distribution.invcdf(MEDIAN));
+    }
+
+    /**
+     * Requesting a value with a distribution keeps the stored parameters.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_keepsParameters() {
+        final var randomizer = new BetaRandomizer();
+
+        randomizer.nextDouble(new BetaDist(ALPHA, BETA));
+
+        assertEquals(BetaRandomizer.DEFAULT_ALPHA, randomizer.getAlpha());
+        assertEquals(BetaRandomizer.DEFAULT_BETA, randomizer.getBeta());
+    }
+
+    /**
+     * Filling an array with a distribution keeps the stored parameters.
+     */
+    @Test
+    void fill_whenDistributionProvided_keepsParameters() {
+        final var randomizer = new BetaRandomizer();
+
+        randomizer.fill(new double[LENGTH], new BetaDist(ALPHA, BETA));
+
+        assertEquals(BetaRandomizer.DEFAULT_ALPHA, randomizer.getAlpha());
+        assertEquals(BetaRandomizer.DEFAULT_BETA, randomizer.getBeta());
+    }
+
+    /**
+     * Every request rejects a null distribution.
+     */
+    @Test
+    void nextDouble_whenDistributionIsNull_throwsNullPointerException() {
+        final var randomizer = new BetaRandomizer(new Random(SEED));
+
+        RandomizerTestHelper.assertRejectsNullDistribution(randomizer);
+    }
+
+    /**
+     * Array requests receiving a distribution reject invalid lengths.
+     */
+    @Test
+    void nextDoubles_whenDistributionProvidedAndLengthIsInvalid_throwsIllegalArgumentException() {
+        final var distribution = new BetaDist(ALPHA, BETA);
+
+        RandomizerTestHelper.assertRejectsInvalidLength(new BetaRandomizer(new Random(SEED)), distribution);
     }
 }
