@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- 19 randomizers, one for each distribution other than the uniform and normal ones: `ExponentialRandomizer`,
+  `CauchyRandomizer`, `LogisticRandomizer`, `LognormalRandomizer`, `RayleighRandomizer`, `WeibullRandomizer`,
+  `LaplaceRandomizer`, `TriangularRandomizer`, `ParetoRandomizer`, `GumbelRandomizer`, `GammaRandomizer`,
+  `ChiSqRandomizer`, `BetaRandomizer`, `StudentTRandomizer`, `FRandomizer`, `KSRandomizer`, `PoissonRandomizer`,
+  `BinomialRandomizer` and `GeometricRandomizer`.
+- `DistributionRandomizer`, the abstract base class of those randomizers.
+- A `RandomizerType` value for each of them, supported by `Randomizer.create`.
 - 19 probability distributions: `UniformDist`, `ExponentialDist`, `CauchyDist`, `LogisticDist`, `LognormalDist`,
   `RayleighDist`, `WeibullDist`, `LaplaceDist`, `TriangularDist`, `ParetoDist`, `GumbelDist`, `GammaDist`,
   `BetaDist`, `StudentTDist`, `FDist`, `KSDist`, `PoissonDist`, `BinomialDist` and `GeometricDist`.

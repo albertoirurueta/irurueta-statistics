@@ -1,14 +1,14 @@
 = Random Value Generation
-:description: Generate pseudo-random values with UniformRandomizer, GaussianRandomizer, and the Randomizer factory.
-:keywords: pseudo-random number generation, UniformRandomizer, GaussianRandomizer, Randomizer factory, java.util.Random, SecureRandom, random seed, uniform distribution, Gaussian distribution, random array generation
+:description: Generate pseudo-random values following uniform, Gaussian and other distributions with the Randomizer classes and factory.
+:keywords: pseudo-random number generation, UniformRandomizer, GaussianRandomizer, Randomizer factory, java.util.Random, SecureRandom, random seed, uniform distribution, Gaussian distribution, random array generation, gamma random values, Poisson random values, binomial random values, DistributionRandomizer
 
 `Randomizer` is the abstract base class for pseudo-random value generation.
 It wraps a `java.util.Random` instance and exposes methods to obtain single values or arrays of booleans, integers, longs, floats, and doubles.
-Two concrete implementations are provided: `UniformRandomizer`, where every value in a range is equally likely, and `GaussianRandomizer`, where values follow a normal distribution with a configurable mean and standard deviation.
+`UniformRandomizer` makes every value in a range equally likely, `GaussianRandomizer` follows a normal distribution with a configurable mean and standard deviation, and there is one more randomizer for each of the other distributions (see <<other-distributions>>).
 
 == Create a randomizer
 
-Both randomizers can be constructed directly, optionally providing the `java.util.Random` instance to use internally.
+Randomizers can be constructed directly, optionally providing the `java.util.Random` instance to use internally.
 
 [source,java]
 ----
@@ -35,7 +35,11 @@ import com.irurueta.statistics.RandomizerType;
 Randomizer defaultRandomizer = Randomizer.create();
 Randomizer gaussianRandomizer = Randomizer.create(RandomizerType.GAUSSIAN_RANDOMIZER);
 Randomizer secureRandomizer = Randomizer.create(RandomizerType.UNIFORM_RANDOMIZER, true);
+Randomizer poissonRandomizer = Randomizer.create(RandomizerType.POISSON_RANDOMIZER);
 ----
+
+`create` supports every `RandomizerType` and builds the randomizer with its default parameters.
+A `null` type creates a `UniformRandomizer`, and a `null` `java.util.Random` throws `NullPointerException`.
 
 == Set a seed
 
@@ -82,6 +86,184 @@ randomizer.setStandardDeviation(1.0);
 `nextBoolean()` returns `true` with 50% probability by comparing a Gaussian sample against the mean.
 An overload, `nextBoolean(threshold)`, returns `true` when a Gaussian sample falls below the given threshold, which is useful for simulating events with a probability derived from a normal distribution.
 
+[#other-distributions]
+== Generate values of other distributions
+
+Apart from `UniformRandomizer` and `GaussianRandomizer`, listed first for completeness, each of the randomizers below follows the distribution of the matching `*Dist` class (see xref:distributions.adoc[]) and takes the same parameters.
+Those randomizers are `final` subclasses of `DistributionRandomizer`, with constructors `()`, `(parameters)`, `(Random)` and `(Random, parameters)`, and a getter and setter for each parameter (`TriangularRandomizer` sets `a`, `b` and `c` together with `setParameters`).
+`KSRandomizer` has no parameters.
+Invalid parameters throw `IllegalArgumentException`.
+How values are generated is described in xref:random-sampling-algorithms.adoc[].
+
+[cols="3,4,3,2", options="header"]
+|===
+| Class
+| `RandomizerType`
+| Parameters
+| Defaults
+
+| `UniformRandomizer`
+| `UNIFORM_RANDOMIZER`
+| ranges given on each call
+| none
+
+| `GaussianRandomizer`
+| `GAUSSIAN_RANDOMIZER`
+| `mean`, `standardDeviation`
+| mean = 0, standardDeviation = 1
+
+| `ExponentialRandomizer`
+| `EXPONENTIAL_RANDOMIZER`
+| rate `beta`
+| beta = 1
+
+| `CauchyRandomizer`
+| `CAUCHY_RANDOMIZER`
+| location `mu`, scale `sig`
+| mu = 0, sig = 1
+
+| `LogisticRandomizer`
+| `LOGISTIC_RANDOMIZER`
+| mean `mu`, standard deviation `sig`
+| mu = 0, sig = 1
+
+| `LognormalRandomizer`
+| `LOGNORMAL_RANDOMIZER`
+| `mu`, `sig` of the logarithm
+| mu = 0, sig = 1
+
+| `RayleighRandomizer`
+| `RAYLEIGH_RANDOMIZER`
+| scale `sig`
+| sig = 1
+
+| `WeibullRandomizer`
+| `WEIBULL_RANDOMIZER`
+| scale `lambda`, shape `k`
+| lambda = 1, k = 1
+
+| `LaplaceRandomizer`
+| `LAPLACE_RANDOMIZER`
+| location `mu`, scale `b`
+| mu = 0, b = 1
+
+| `TriangularRandomizer`
+| `TRIANGULAR_RANDOMIZER`
+| limits `a`, `b`, mode `c`
+| a = 0, b = 1, c = 0.5
+
+| `ParetoRandomizer`
+| `PARETO_RANDOMIZER`
+| minimum `xm`, shape `alpha`
+| xm = 1, alpha = 1
+
+| `GumbelRandomizer`
+| `GUMBEL_RANDOMIZER`
+| location `mu`, scale `beta`
+| mu = 0, beta = 1
+
+| `GammaRandomizer`
+| `GAMMA_RANDOMIZER`
+| shape `alpha`, rate `beta`
+| alpha = 1, beta = 1
+
+| `ChiSqRandomizer`
+| `CHI_SQUARED_RANDOMIZER`
+| degrees of freedom `nu`
+| nu = 1
+
+| `BetaRandomizer`
+| `BETA_RANDOMIZER`
+| shapes `alpha`, `beta`
+| alpha = 1, beta = 1
+
+| `StudentTRandomizer`
+| `STUDENT_T_RANDOMIZER`
+| degrees of freedom `nu`, location `mu`, scale `sig`
+| nu = 1, mu = 0, sig = 1
+
+| `FRandomizer`
+| `F_RANDOMIZER`
+| degrees of freedom `nu1`, `nu2`
+| nu1 = 1, nu2 = 1
+
+| `KSRandomizer`
+| `KOLMOGOROV_SMIRNOV_RANDOMIZER`
+| none
+| none
+
+| `PoissonRandomizer`
+| `POISSON_RANDOMIZER`
+| mean `lambda`
+| lambda = 1
+
+| `BinomialRandomizer`
+| `BINOMIAL_RANDOMIZER`
+| trials `n`, success probability `successProbability`
+| n = 1, successProbability = 0.5
+
+| `GeometricRandomizer`
+| `GEOMETRIC_RANDOMIZER`
+| success probability `successProbability`
+| successProbability = 0.5
+
+|===
+
+A continuous example:
+
+[source,java]
+----
+import com.irurueta.statistics.GammaRandomizer;
+
+import java.util.Random;
+
+// shape alpha = 2.0, rate beta = 0.5
+GammaRandomizer randomizer = new GammaRandomizer(new Random(1L), 2.0, 0.5);
+
+double value = randomizer.nextDouble();
+double[] values = randomizer.nextDoubles(1000);
+----
+
+A discrete example:
+
+[source,java]
+----
+import com.irurueta.statistics.PoissonRandomizer;
+
+PoissonRandomizer randomizer = new PoissonRandomizer(4.5);
+
+int events = randomizer.nextInt();
+int[] samples = randomizer.nextInts(100);
+boolean fewerThanThree = randomizer.nextBoolean(3.0);
+----
+
+=== Integers, longs, floats and booleans
+
+For subclasses of `DistributionRandomizer`, `nextDouble()` generates the value and the other types derive from it:
+
+* `nextInt()` and `nextLong()` truncate it towards zero and saturate at the limits of the type.
+Discrete randomizers generate integers between `0` and `Integer.MAX_VALUE`, so nothing is lost for them.
+* `nextFloat()` casts it to a float, which is infinite if the value does not fit.
+* `nextBoolean()` is `true` with probability 1/2, whatever the distribution is.
+* `nextBoolean(threshold)`, `nextBooleans(length, threshold)` and `fill(boolean[], threshold)` give `true` when a generated value is strictly lower than the threshold.
+
+=== Extreme parameters
+
+A `double` generated by a `DistributionRandomizer` is never `NaN`, but extreme parameters can take it outside the range of a `double`:
+
+* Values too large are returned as an infinity of the corresponding sign (for example, `ExponentialRandomizer` with a tiny rate, or `StudentTRandomizer` with very small degrees of freedom).
+* Values too close to zero are returned as `0`, which is frequent for `GammaRandomizer` with a very small shape or `ChiSqRandomizer` with very small degrees of freedom.
+* `BetaRandomizer` rounds values too close to the limits to `0` or `1`.
+With tiny shapes it returns `1` with probability `alpha / (alpha + beta)` and `0` otherwise.
+`FRandomizer` does the same with infinity and `0`, with probability `nu1 / (nu1 + nu2)`.
+* `WeibullRandomizer` returns `lambda` when `k` is so small that `1 / k` overflows and the inversion gives `NaN`.
+* `PoissonRandomizer` and `GeometricRandomizer` saturate at `Integer.MAX_VALUE`.
+* `ChiSqRandomizer` rejects, with `IllegalArgumentException`, a `nu` so small that `nu / 2` underflows to zero (`Double.MIN_VALUE`).
+
+== Multivariate Gaussian values
+
+Vectors following a multivariate normal distribution need matrices, so their randomizer is not part of this library: use `com.irurueta.statistics.MultivariateGaussianRandomizer` of link:https://github.com/albertoirurueta/irurueta-algebra[irurueta-algebra] (link:https://github.com/albertoirurueta/irurueta-algebra/blob/master/src/main/java/com/irurueta/statistics/MultivariateGaussianRandomizer.java[source]).
+
 == Fill and generate arrays
 
 Every randomizer exposes `fill` methods that populate an existing array, and `next*s` methods that allocate and return a new array.
@@ -116,4 +298,64 @@ boolean[] coinFlips = randomizer.nextBooleans(20);
 
 | `GaussianRandomizer`
 | link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GaussianRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GaussianRandomizer.java[source]
+
+| `DistributionRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionRandomizer.java[source]
+
+| `ExponentialRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ExponentialRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ExponentialRandomizer.java[source]
+
+| `CauchyRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/CauchyRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/CauchyRandomizer.java[source]
+
+| `LogisticRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LogisticRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LogisticRandomizer.java[source]
+
+| `LognormalRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LognormalRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LognormalRandomizer.java[source]
+
+| `RayleighRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/RayleighRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/RayleighRandomizer.java[source]
+
+| `WeibullRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/WeibullRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/WeibullRandomizer.java[source]
+
+| `LaplaceRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LaplaceRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LaplaceRandomizer.java[source]
+
+| `TriangularRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/TriangularRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/TriangularRandomizer.java[source]
+
+| `ParetoRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ParetoRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ParetoRandomizer.java[source]
+
+| `GumbelRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GumbelRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GumbelRandomizer.java[source]
+
+| `GammaRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GammaRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GammaRandomizer.java[source]
+
+| `ChiSqRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ChiSqRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ChiSqRandomizer.java[source]
+
+| `BetaRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BetaRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BetaRandomizer.java[source]
+
+| `StudentTRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/StudentTRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/StudentTRandomizer.java[source]
+
+| `FRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/FRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/FRandomizer.java[source]
+
+| `KSRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/KSRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/KSRandomizer.java[source]
+
+| `PoissonRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/PoissonRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/PoissonRandomizer.java[source]
+
+| `BinomialRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BinomialRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BinomialRandomizer.java[source]
+
+| `GeometricRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GeometricRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GeometricRandomizer.java[source]
 |===

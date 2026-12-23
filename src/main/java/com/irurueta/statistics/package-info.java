@@ -16,7 +16,8 @@
 
 /**
  * This package contains utility methods to generate pseudo random numbers
- * having uniform or Gaussian distributions.
+ * having uniform, Gaussian or other continuous and discrete distributions
+ * (such as Poisson, binomial or geometric).
  * The implementations in this package help to generate values having a given
  * range, mean, standard deviation, etc.
  * Classes on this package can also work with some popular random variable
