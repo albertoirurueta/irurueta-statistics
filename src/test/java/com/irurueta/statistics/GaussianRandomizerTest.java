@@ -832,6 +832,38 @@ class GaussianRandomizerTest {
     }
 
     /**
+     * A distribution whose standard deviation is not positive is rejected by every request, before the length.
+     */
+    @Test
+    void nextDouble_whenDistributionHasInvalidStandardDeviation_allRequestsThrowIllegalArgumentException() {
+        final var randomizer = new GaussianRandomizer(MEAN, STANDARD_DEVIATION);
+        final var distribution = new NormalDist() {
+            @Override
+            public double getStandardDeviation() {
+                return -SUBCLASS_STANDARD_DEVIATION;
+            }
+        };
+
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextBoolean(0.0, distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextInt(distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextLong(distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextFloat(distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextDouble(distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextBooleans(ARRAY_LENGTH, 0.0, distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextInts(ARRAY_LENGTH, distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextLongs(ARRAY_LENGTH, distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextFloats(ARRAY_LENGTH, distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextDoubles(ARRAY_LENGTH, distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.fill(new boolean[0], 0.0, distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.fill(new int[0], distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.fill(new long[0], distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.fill(new float[0], distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.fill(new double[0], distribution));
+        assertEquals(MEAN, randomizer.getMean());
+        assertEquals(STANDARD_DEVIATION, randomizer.getStandardDeviation());
+    }
+
+    /**
      * Creates a distribution whose parameters differ from the default ones.
      *
      * @return a new distribution.

@@ -15,7 +15,6 @@
  */
 package com.irurueta.statistics;
 
-import java.util.Objects;
 import java.util.Random;
 
 /**
@@ -233,9 +232,10 @@ public class GaussianRandomizer extends Randomizer {
      * @param distribution distribution followed by the generated value.
      * @return next random boolean value.
      * @throws NullPointerException if {@code distribution} is {@code null}.
+     * @throws IllegalArgumentException if the standard deviation of the distribution is negative or zero.
      */
     public boolean nextBoolean(final double threshold, final NormalDist distribution) {
-        Objects.requireNonNull(distribution);
+        requireValid(distribution);
         return generate(distribution) < threshold;
     }
 
@@ -265,7 +265,7 @@ public class GaussianRandomizer extends Randomizer {
      * @throws NullPointerException if {@code array} or {@code distribution} is {@code null}.
      */
     public void fill(final boolean[] array, final double threshold, final NormalDist distribution) {
-        Objects.requireNonNull(distribution);
+        requireValid(distribution);
         for (var i = 0; i < array.length; i++) {
             array[i] = generate(distribution) < threshold;
         }
@@ -280,7 +280,7 @@ public class GaussianRandomizer extends Randomizer {
      * @throws NullPointerException if {@code array} or {@code distribution} is {@code null}.
      */
     public void fill(final int[] array, final NormalDist distribution) {
-        Objects.requireNonNull(distribution);
+        requireValid(distribution);
         for (var i = 0; i < array.length; i++) {
             array[i] = (int) generate(distribution);
         }
@@ -295,7 +295,7 @@ public class GaussianRandomizer extends Randomizer {
      * @throws NullPointerException if {@code array} or {@code distribution} is {@code null}.
      */
     public void fill(final long[] array, final NormalDist distribution) {
-        Objects.requireNonNull(distribution);
+        requireValid(distribution);
         for (var i = 0; i < array.length; i++) {
             array[i] = (long) generate(distribution);
         }
@@ -310,7 +310,7 @@ public class GaussianRandomizer extends Randomizer {
      * @throws NullPointerException if {@code array} or {@code distribution} is {@code null}.
      */
     public void fill(final float[] array, final NormalDist distribution) {
-        Objects.requireNonNull(distribution);
+        requireValid(distribution);
         for (var i = 0; i < array.length; i++) {
             array[i] = (float) generate(distribution);
         }
@@ -325,7 +325,7 @@ public class GaussianRandomizer extends Randomizer {
      * @throws NullPointerException if {@code array} or {@code distribution} is {@code null}.
      */
     public void fill(final double[] array, final NormalDist distribution) {
-        Objects.requireNonNull(distribution);
+        requireValid(distribution);
         for (var i = 0; i < array.length; i++) {
             array[i] = generate(distribution);
         }
@@ -362,10 +362,11 @@ public class GaussianRandomizer extends Randomizer {
      * @param distribution distribution followed by the generated values.
      * @return array of random booleans.
      * @throws NullPointerException if {@code distribution} is {@code null}.
+     * @throws IllegalArgumentException if the standard deviation of the distribution is negative or zero.
      * @throws IllegalArgumentException if {@code length} is zero or negative.
      */
     public boolean[] nextBooleans(final int length, final double threshold, final NormalDist distribution) {
-        Objects.requireNonNull(distribution);
+        requireValid(distribution);
         if (length <= 0) {
             throw new IllegalArgumentException();
         }
@@ -392,9 +393,10 @@ public class GaussianRandomizer extends Randomizer {
      * @param distribution distribution followed by the generated value.
      * @return next random integer value.
      * @throws NullPointerException if {@code distribution} is {@code null}.
+     * @throws IllegalArgumentException if the standard deviation of the distribution is negative or zero.
      */
     public int nextInt(final NormalDist distribution) {
-        Objects.requireNonNull(distribution);
+        requireValid(distribution);
         return (int) generate(distribution);
     }
 
@@ -405,10 +407,11 @@ public class GaussianRandomizer extends Randomizer {
      * @param distribution distribution followed by the generated values.
      * @return array of random integer values following the provided distribution.
      * @throws NullPointerException if {@code distribution} is {@code null}.
+     * @throws IllegalArgumentException if the standard deviation of the distribution is negative or zero.
      * @throws IllegalArgumentException if {@code length} is zero or negative.
      */
     public int[] nextInts(final int length, final NormalDist distribution) {
-        Objects.requireNonNull(distribution);
+        requireValid(distribution);
         if (length <= 0) {
             throw new IllegalArgumentException();
         }
@@ -435,9 +438,10 @@ public class GaussianRandomizer extends Randomizer {
      * @param distribution distribution followed by the generated value.
      * @return next random long value.
      * @throws NullPointerException if {@code distribution} is {@code null}.
+     * @throws IllegalArgumentException if the standard deviation of the distribution is negative or zero.
      */
     public long nextLong(final NormalDist distribution) {
-        Objects.requireNonNull(distribution);
+        requireValid(distribution);
         return (long) generate(distribution);
     }
 
@@ -448,10 +452,11 @@ public class GaussianRandomizer extends Randomizer {
      * @param distribution distribution followed by the generated values.
      * @return array of random long values following the provided distribution.
      * @throws NullPointerException if {@code distribution} is {@code null}.
+     * @throws IllegalArgumentException if the standard deviation of the distribution is negative or zero.
      * @throws IllegalArgumentException if {@code length} is zero or negative.
      */
     public long[] nextLongs(final int length, final NormalDist distribution) {
-        Objects.requireNonNull(distribution);
+        requireValid(distribution);
         if (length <= 0) {
             throw new IllegalArgumentException();
         }
@@ -478,9 +483,10 @@ public class GaussianRandomizer extends Randomizer {
      * @param distribution distribution followed by the generated value.
      * @return next random floating-point value.
      * @throws NullPointerException if {@code distribution} is {@code null}.
+     * @throws IllegalArgumentException if the standard deviation of the distribution is negative or zero.
      */
     public float nextFloat(final NormalDist distribution) {
-        Objects.requireNonNull(distribution);
+        requireValid(distribution);
         return (float) generate(distribution);
     }
 
@@ -491,10 +497,11 @@ public class GaussianRandomizer extends Randomizer {
      * @param distribution distribution followed by the generated values.
      * @return array of random floating-point values following the provided distribution.
      * @throws NullPointerException if {@code distribution} is {@code null}.
+     * @throws IllegalArgumentException if the standard deviation of the distribution is negative or zero.
      * @throws IllegalArgumentException if {@code length} is zero or negative.
      */
     public float[] nextFloats(final int length, final NormalDist distribution) {
-        Objects.requireNonNull(distribution);
+        requireValid(distribution);
         if (length <= 0) {
             throw new IllegalArgumentException();
         }
@@ -521,9 +528,10 @@ public class GaussianRandomizer extends Randomizer {
      * @param distribution distribution followed by the generated value.
      * @return next random double precision floating-point value.
      * @throws NullPointerException if {@code distribution} is {@code null}.
+     * @throws IllegalArgumentException if the standard deviation of the distribution is negative or zero.
      */
     public double nextDouble(final NormalDist distribution) {
-        Objects.requireNonNull(distribution);
+        requireValid(distribution);
         return generate(distribution);
     }
 
@@ -534,10 +542,11 @@ public class GaussianRandomizer extends Randomizer {
      * @param distribution distribution followed by the generated values.
      * @return array of random double precision floating-point values following the provided distribution.
      * @throws NullPointerException if {@code distribution} is {@code null}.
+     * @throws IllegalArgumentException if the standard deviation of the distribution is negative or zero.
      * @throws IllegalArgumentException if {@code length} is zero or negative.
      */
     public double[] nextDoubles(final int length, final NormalDist distribution) {
-        Objects.requireNonNull(distribution);
+        requireValid(distribution);
         if (length <= 0) {
             throw new IllegalArgumentException();
         }
@@ -569,6 +578,18 @@ public class GaussianRandomizer extends Randomizer {
             throw new IllegalArgumentException();
         }
         return standardDeviation;
+    }
+
+    /**
+     * Checks a distribution received by a sample request. A subclass of {@link NormalDist} may return a standard
+     * deviation that this randomizer does not accept.
+     *
+     * @param distribution distribution to be checked.
+     * @throws NullPointerException     if {@code distribution} is {@code null}.
+     * @throws IllegalArgumentException if the standard deviation of the distribution is negative or zero.
+     */
+    private static void requireValid(final NormalDist distribution) {
+        requirePositive(distribution.getStandardDeviation());
     }
 
     /**
