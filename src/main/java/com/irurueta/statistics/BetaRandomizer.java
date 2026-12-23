@@ -32,7 +32,7 @@ import java.util.Random;
  * double, the limit of the distribution is used: 1 with probability {@code alpha / (alpha + beta)} and 0 otherwise.
  * </p>
  */
-public final class BetaRandomizer extends DistributionRandomizer {
+public final class BetaRandomizer extends ParametricRandomizer<BetaDist> {
 
     /**
      * Default first shape parameter.
@@ -68,6 +68,16 @@ public final class BetaRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Constructor using the parameters of a distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    public BetaRandomizer(final BetaDist distribution) {
+        this(new Random(), distribution);
+    }
+
+    /**
      * Constructor using default parameters.
      *
      * @param internalRandom instance in charge of generating pseudo-random values.
@@ -89,6 +99,18 @@ public final class BetaRandomizer extends DistributionRandomizer {
     public BetaRandomizer(final Random internalRandom, final double alpha, final double beta) {
         super(internalRandom);
         distribution = new BetaDist(alpha, beta);
+    }
+
+    /**
+     * Constructor using the parameters of a distribution, which are copied.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose parameters are copied.
+     * @throws NullPointerException if {@code internalRandom} or {@code distribution} is {@code null}.
+     */
+    public BetaRandomizer(final Random internalRandom, final BetaDist distribution) {
+        super(internalRandom);
+        this.distribution = new BetaDist(distribution);
     }
 
     /**
@@ -130,21 +152,34 @@ public final class BetaRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Returns the distribution followed by the generated values.
+     *
+     * @return a new instance on each call, holding the parameters of this randomizer.
+     */
+    @Override
+    public BetaDist getDistribution() {
+        return new BetaDist(distribution);
+    }
+
+    /**
+     * Sets the parameters of this randomizer to those of the provided distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    @Override
+    public void setDistribution(final BetaDist distribution) {
+        this.distribution.copyFrom(distribution);
+    }
+
+    /**
      * Returns next random value following the distribution.
      *
      * @return next random value, between 0 and 1, both included.
      */
     @Override
     public double nextDouble() {
-        final var random = getInternalRandom();
-        final var alpha = distribution.getAlpha();
-        final var beta = distribution.getBeta();
-        final var logA = GammaSampler.nextLog(random, alpha);
-        final var logB = GammaSampler.nextLog(random, beta);
-        if (logA == Double.NEGATIVE_INFINITY && logB == Double.NEGATIVE_INFINITY) {
-            return nextOpenUniform() < alpha / (alpha + beta) ? 1.0 : 0.0;
-        }
-        return 1.0 / (1.0 + Math.exp(logB - logA));
+        return generate(distribution);
     }
 
     /**
@@ -155,5 +190,24 @@ public final class BetaRandomizer extends DistributionRandomizer {
     @Override
     public RandomizerType getType() {
         return RandomizerType.BETA_RANDOMIZER;
+    }
+
+    /**
+     * Generates a value following the provided distribution, using the internal random.
+     *
+     * @param sampled distribution followed by the generated value, already validated.
+     * @return generated value, in the same range as the values of {@link #nextDouble()}.
+     */
+    @Override
+    protected double generate(final BetaDist sampled) {
+        final var random = getInternalRandom();
+        final var alpha = sampled.getAlpha();
+        final var beta = sampled.getBeta();
+        final var logA = GammaSampler.nextLog(random, alpha);
+        final var logB = GammaSampler.nextLog(random, beta);
+        if (logA == Double.NEGATIVE_INFINITY && logB == Double.NEGATIVE_INFINITY) {
+            return nextOpenUniform() < alpha / (alpha + beta) ? 1.0 : 0.0;
+        }
+        return 1.0 / (1.0 + Math.exp(logB - logA));
     }
 }

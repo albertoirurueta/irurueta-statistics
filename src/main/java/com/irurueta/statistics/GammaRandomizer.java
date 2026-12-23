@@ -32,7 +32,7 @@ import java.util.Random;
  * returned as 0.
  * </p>
  */
-public final class GammaRandomizer extends DistributionRandomizer {
+public final class GammaRandomizer extends ParametricRandomizer<GammaDist> {
 
     /**
      * Default shape parameter.
@@ -68,6 +68,16 @@ public final class GammaRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Constructor using the parameters of a distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    public GammaRandomizer(final GammaDist distribution) {
+        this(new Random(), distribution);
+    }
+
+    /**
      * Constructor using default parameters.
      *
      * @param internalRandom instance in charge of generating pseudo-random values.
@@ -89,6 +99,18 @@ public final class GammaRandomizer extends DistributionRandomizer {
     public GammaRandomizer(final Random internalRandom, final double alpha, final double beta) {
         super(internalRandom);
         distribution = new GammaDist(alpha, beta);
+    }
+
+    /**
+     * Constructor using the parameters of a distribution, which are copied.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose parameters are copied.
+     * @throws NullPointerException if {@code internalRandom} or {@code distribution} is {@code null}.
+     */
+    public GammaRandomizer(final Random internalRandom, final GammaDist distribution) {
+        super(internalRandom);
+        this.distribution = new GammaDist(distribution);
     }
 
     /**
@@ -130,13 +152,34 @@ public final class GammaRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Returns the distribution followed by the generated values.
+     *
+     * @return a new instance on each call, holding the parameters of this randomizer.
+     */
+    @Override
+    public GammaDist getDistribution() {
+        return new GammaDist(distribution);
+    }
+
+    /**
+     * Sets the parameters of this randomizer to those of the provided distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    @Override
+    public void setDistribution(final GammaDist distribution) {
+        this.distribution.copyFrom(distribution);
+    }
+
+    /**
      * Returns next random value following the distribution.
      *
      * @return next random value, greater than or equal to zero, possibly {@link Double#POSITIVE_INFINITY}.
      */
     @Override
     public double nextDouble() {
-        return GammaSampler.next(getInternalRandom(), distribution.getAlpha()) / distribution.getBeta();
+        return generate(distribution);
     }
 
     /**
@@ -147,5 +190,16 @@ public final class GammaRandomizer extends DistributionRandomizer {
     @Override
     public RandomizerType getType() {
         return RandomizerType.GAMMA_RANDOMIZER;
+    }
+
+    /**
+     * Generates a value following the provided distribution, using the internal random.
+     *
+     * @param sampled distribution followed by the generated value, already validated.
+     * @return generated value, in the same range as the values of {@link #nextDouble()}.
+     */
+    @Override
+    protected double generate(final GammaDist sampled) {
+        return GammaSampler.next(getInternalRandom(), sampled.getAlpha()) / sampled.getBeta();
     }
 }

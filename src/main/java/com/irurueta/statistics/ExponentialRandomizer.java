@@ -30,7 +30,7 @@ import java.util.Random;
  * value is infinite.
  * </p>
  */
-public final class ExponentialRandomizer extends DistributionRandomizer {
+public final class ExponentialRandomizer extends ParametricRandomizer<ExponentialDist> {
 
     /**
      * Rate used if none is provided.
@@ -83,6 +83,28 @@ public final class ExponentialRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Constructor using a default {@link Random} instance and the parameters of the provided distribution.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    public ExponentialRandomizer(final ExponentialDist distribution) {
+        this(new Random(), distribution);
+    }
+
+    /**
+     * Constructor using the parameters of the provided distribution.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose parameters are copied.
+     * @throws NullPointerException if {@code internalRandom} or {@code distribution} is {@code null}.
+     */
+    public ExponentialRandomizer(final Random internalRandom, final ExponentialDist distribution) {
+        super(internalRandom);
+        this.distribution = new ExponentialDist(distribution);
+    }
+
+    /**
      * Gets the rate of the distribution.
      *
      * @return rate of the distribution.
@@ -103,13 +125,34 @@ public final class ExponentialRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Gets the distribution followed by the generated values.
+     *
+     * @return a new instance on each call, holding the parameters of this randomizer.
+     */
+    @Override
+    public ExponentialDist getDistribution() {
+        return new ExponentialDist(distribution);
+    }
+
+    /**
+     * Sets the parameters of this randomizer to those of the provided distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null} (this instance is left unmodified).
+     */
+    @Override
+    public void setDistribution(final ExponentialDist distribution) {
+        this.distribution.copyFrom(distribution);
+    }
+
+    /**
      * Returns next random value following the exponential distribution.
      *
      * @return next random value, greater than or equal to zero.
      */
     @Override
     public double nextDouble() {
-        return distribution.invcdf(nextOpenUniform());
+        return generate(distribution);
     }
 
     /**
@@ -120,5 +163,16 @@ public final class ExponentialRandomizer extends DistributionRandomizer {
     @Override
     public RandomizerType getType() {
         return RandomizerType.EXPONENTIAL_RANDOMIZER;
+    }
+
+    /**
+     * Generates a value following the provided distribution, using the internal random.
+     *
+     * @param sampled distribution followed by the generated value, already validated.
+     * @return generated value.
+     */
+    @Override
+    protected double generate(final ExponentialDist sampled) {
+        return sampled.invcdf(nextOpenUniform());
     }
 }

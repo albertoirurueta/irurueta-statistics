@@ -44,6 +44,41 @@ class UniformRandomizerTest {
     private static final int LENGTH = 100;
 
     /**
+     * Seed of the randomizers used to test requests receiving a distribution.
+     */
+    private static final long DISTRIBUTION_SEED = 42L;
+
+    /**
+     * Lower limit of the distribution used in requests.
+     */
+    private static final double LOWER_LIMIT = -1.5;
+
+    /**
+     * Upper limit of the distribution used in requests.
+     */
+    private static final double UPPER_LIMIT = 3.5;
+
+    /**
+     * Median of the distribution used in requests, used as threshold of boolean values.
+     */
+    private static final double THRESHOLD = 1.0;
+
+    /**
+     * Number of single values requested with a distribution.
+     */
+    private static final int DISTRIBUTION_SAMPLES = 1000;
+
+    /**
+     * An invalid negative array length.
+     */
+    private static final int NEGATIVE_LENGTH = -1;
+
+    /**
+     * A missing distribution.
+     */
+    private static final UniformDist NO_DISTRIBUTION = null;
+
+    /**
      * Checks that the default constructor creates an instance.
      */
     @Test
@@ -1296,6 +1331,598 @@ class UniformRandomizerTest {
 
         final var seed = 0;
         randomizer.setSeed(seed);
+    }
+
+    /**
+     * Checks that nextDouble with a distribution returns the value for its limits.
+     */
+    @Test
+    void nextDouble_whenDistribution_returnsValueForLimits() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var expected = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        for (var i = 0; i < DISTRIBUTION_SAMPLES; i++) {
+            assertEquals(expected.nextDouble(LOWER_LIMIT, UPPER_LIMIT),
+                    randomizer.nextDouble(distribution), 0.0);
+        }
+    }
+
+    /**
+     * Checks that nextInt with a distribution returns the truncated value for its limits.
+     */
+    @Test
+    void nextInt_whenDistribution_returnsTruncatedValue() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var expected = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        for (var i = 0; i < DISTRIBUTION_SAMPLES; i++) {
+            assertEquals((int) expected.nextDouble(LOWER_LIMIT, UPPER_LIMIT),
+                    randomizer.nextInt(distribution));
+        }
+    }
+
+    /**
+     * Checks that nextLong with a distribution returns the truncated value for its limits.
+     */
+    @Test
+    void nextLong_whenDistribution_returnsTruncatedValue() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var expected = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        for (var i = 0; i < DISTRIBUTION_SAMPLES; i++) {
+            assertEquals((long) expected.nextDouble(LOWER_LIMIT, UPPER_LIMIT),
+                    randomizer.nextLong(distribution));
+        }
+    }
+
+    /**
+     * Checks that nextFloat with a distribution returns the value for its limits cast to float.
+     */
+    @Test
+    void nextFloat_whenDistribution_returnsCastValue() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var expected = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        for (var i = 0; i < DISTRIBUTION_SAMPLES; i++) {
+            assertEquals((float) expected.nextDouble(LOWER_LIMIT, UPPER_LIMIT),
+                    randomizer.nextFloat(distribution), 0.0f);
+        }
+    }
+
+    /**
+     * Checks that nextBoolean with a distribution returns whether the value for its limits is below the threshold.
+     */
+    @Test
+    void nextBoolean_whenDistribution_comparesValueWithThreshold() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var expected = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        for (var i = 0; i < DISTRIBUTION_SAMPLES; i++) {
+            assertEquals(expected.nextDouble(LOWER_LIMIT, UPPER_LIMIT) < THRESHOLD,
+                    randomizer.nextBoolean(THRESHOLD, distribution));
+        }
+    }
+
+    /**
+     * Checks that filling a double array with a distribution gives the values derived from those for its limits.
+     */
+    @Test
+    void fill_whenDoubleArrayAndDistribution_returnsDerivedValues() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var expected = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        final var array = new double[LENGTH];
+        randomizer.fill(array, distribution);
+
+        for (final var value : array) {
+            assertEquals(expected.nextDouble(LOWER_LIMIT, UPPER_LIMIT), value, 0.0);
+        }
+    }
+
+    /**
+     * Checks that nextDoubles with a distribution returns the values derived from those for its limits.
+     */
+    @Test
+    void nextDoubles_whenDistribution_returnsDerivedValues() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var expected = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        final var array = randomizer.nextDoubles(LENGTH, distribution);
+
+        assertEquals(LENGTH, array.length);
+        for (final var value : array) {
+            assertEquals(expected.nextDouble(LOWER_LIMIT, UPPER_LIMIT), value, 0.0);
+        }
+    }
+
+    /**
+     * Checks that filling a int array with a distribution gives the values derived from those for its limits.
+     */
+    @Test
+    void fill_whenIntArrayAndDistribution_returnsDerivedValues() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var expected = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        final var array = new int[LENGTH];
+        randomizer.fill(array, distribution);
+
+        for (final var value : array) {
+            assertEquals((int) expected.nextDouble(LOWER_LIMIT, UPPER_LIMIT), value);
+        }
+    }
+
+    /**
+     * Checks that nextInts with a distribution returns the values derived from those for its limits.
+     */
+    @Test
+    void nextInts_whenDistribution_returnsDerivedValues() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var expected = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        final var array = randomizer.nextInts(LENGTH, distribution);
+
+        assertEquals(LENGTH, array.length);
+        for (final var value : array) {
+            assertEquals((int) expected.nextDouble(LOWER_LIMIT, UPPER_LIMIT), value);
+        }
+    }
+
+    /**
+     * Checks that filling a long array with a distribution gives the values derived from those for its limits.
+     */
+    @Test
+    void fill_whenLongArrayAndDistribution_returnsDerivedValues() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var expected = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        final var array = new long[LENGTH];
+        randomizer.fill(array, distribution);
+
+        for (final var value : array) {
+            assertEquals((long) expected.nextDouble(LOWER_LIMIT, UPPER_LIMIT), value);
+        }
+    }
+
+    /**
+     * Checks that nextLongs with a distribution returns the values derived from those for its limits.
+     */
+    @Test
+    void nextLongs_whenDistribution_returnsDerivedValues() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var expected = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        final var array = randomizer.nextLongs(LENGTH, distribution);
+
+        assertEquals(LENGTH, array.length);
+        for (final var value : array) {
+            assertEquals((long) expected.nextDouble(LOWER_LIMIT, UPPER_LIMIT), value);
+        }
+    }
+
+    /**
+     * Checks that filling a float array with a distribution gives the values derived from those for its limits.
+     */
+    @Test
+    void fill_whenFloatArrayAndDistribution_returnsDerivedValues() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var expected = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        final var array = new float[LENGTH];
+        randomizer.fill(array, distribution);
+
+        for (final var value : array) {
+            assertEquals((float) expected.nextDouble(LOWER_LIMIT, UPPER_LIMIT), value, 0.0f);
+        }
+    }
+
+    /**
+     * Checks that nextFloats with a distribution returns the values derived from those for its limits.
+     */
+    @Test
+    void nextFloats_whenDistribution_returnsDerivedValues() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var expected = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        final var array = randomizer.nextFloats(LENGTH, distribution);
+
+        assertEquals(LENGTH, array.length);
+        for (final var value : array) {
+            assertEquals((float) expected.nextDouble(LOWER_LIMIT, UPPER_LIMIT), value, 0.0f);
+        }
+    }
+
+    /**
+     * Checks that filling a boolean array with a distribution gives the values derived from those for its limits.
+     */
+    @Test
+    void fill_whenBooleanArrayAndDistribution_returnsDerivedValues() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var expected = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        final var array = new boolean[LENGTH];
+        randomizer.fill(array, THRESHOLD, distribution);
+
+        for (final var value : array) {
+            assertEquals(expected.nextDouble(LOWER_LIMIT, UPPER_LIMIT) < THRESHOLD, value);
+        }
+    }
+
+    /**
+     * Checks that nextBooleans with a distribution returns the values derived from those for its limits.
+     */
+    @Test
+    void nextBooleans_whenDistribution_returnsDerivedValues() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var expected = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        final var array = randomizer.nextBooleans(LENGTH, THRESHOLD, distribution);
+
+        assertEquals(LENGTH, array.length);
+        for (final var value : array) {
+            assertEquals(expected.nextDouble(LOWER_LIMIT, UPPER_LIMIT) < THRESHOLD, value);
+        }
+    }
+
+    /**
+     * Checks that values generated with a distribution belong to its range.
+     */
+    @Test
+    void nextDouble_whenManySamplesOfDistribution_returnsValuesInRange() {
+        final var randomizer = new UniformRandomizer(new Random(DISTRIBUTION_SEED));
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        for (var i = 0; i < DISTRIBUTION_SAMPLES; i++) {
+            final var value = randomizer.nextDouble(distribution);
+
+            assertTrue(value >= LOWER_LIMIT);
+            assertTrue(value < UPPER_LIMIT);
+        }
+    }
+
+    /**
+     * Checks that nextDouble rejects a null distribution.
+     */
+    @Test
+    void nextDouble_whenNullDistribution_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextDouble(NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that nextInt rejects a null distribution.
+     */
+    @Test
+    void nextInt_whenNullDistribution_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextInt(NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that nextLong rejects a null distribution.
+     */
+    @Test
+    void nextLong_whenNullDistribution_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextLong(NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that nextFloat rejects a null distribution.
+     */
+    @Test
+    void nextFloat_whenNullDistribution_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextFloat(NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that nextBoolean rejects a null distribution.
+     */
+    @Test
+    void nextBoolean_whenNullDistribution_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextBoolean(THRESHOLD, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that nextDoubles rejects a null distribution.
+     */
+    @Test
+    void nextDoubles_whenNullDistribution_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextDoubles(LENGTH, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that nextInts rejects a null distribution.
+     */
+    @Test
+    void nextInts_whenNullDistribution_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextInts(LENGTH, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that nextLongs rejects a null distribution.
+     */
+    @Test
+    void nextLongs_whenNullDistribution_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextLongs(LENGTH, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that nextFloats rejects a null distribution.
+     */
+    @Test
+    void nextFloats_whenNullDistribution_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextFloats(LENGTH, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that nextBooleans rejects a null distribution.
+     */
+    @Test
+    void nextBooleans_whenNullDistribution_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextBooleans(LENGTH, THRESHOLD, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that filling an empty double array rejects a null distribution.
+     */
+    @Test
+    void fill_whenEmptyDoubleArrayAndNullDistribution_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var array = new double[0];
+
+        assertThrows(NullPointerException.class, () -> randomizer.fill(array, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that filling an empty int array rejects a null distribution.
+     */
+    @Test
+    void fill_whenEmptyIntArrayAndNullDistribution_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var array = new int[0];
+
+        assertThrows(NullPointerException.class, () -> randomizer.fill(array, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that filling an empty long array rejects a null distribution.
+     */
+    @Test
+    void fill_whenEmptyLongArrayAndNullDistribution_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var array = new long[0];
+
+        assertThrows(NullPointerException.class, () -> randomizer.fill(array, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that filling an empty float array rejects a null distribution.
+     */
+    @Test
+    void fill_whenEmptyFloatArrayAndNullDistribution_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var array = new float[0];
+
+        assertThrows(NullPointerException.class, () -> randomizer.fill(array, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that filling an empty boolean array rejects a null distribution.
+     */
+    @Test
+    void fill_whenEmptyBooleanArrayAndNullDistribution_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var array = new boolean[0];
+
+        assertThrows(NullPointerException.class, () -> randomizer.fill(array, THRESHOLD, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that nextDoubles checks the distribution before the length.
+     */
+    @Test
+    void nextDoubles_whenNullDistributionAndZeroLength_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextDoubles(0, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that nextDoubles with a distribution rejects a zero length.
+     */
+    @Test
+    void nextDoubles_whenZeroLengthAndDistribution_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextDoubles(0, distribution));
+    }
+
+    /**
+     * Checks that nextDoubles with a distribution rejects a negative length.
+     */
+    @Test
+    void nextDoubles_whenNegativeLengthAndDistribution_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextDoubles(NEGATIVE_LENGTH, distribution));
+    }
+
+    /**
+     * Checks that nextInts checks the distribution before the length.
+     */
+    @Test
+    void nextInts_whenNullDistributionAndZeroLength_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextInts(0, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that nextInts with a distribution rejects a zero length.
+     */
+    @Test
+    void nextInts_whenZeroLengthAndDistribution_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextInts(0, distribution));
+    }
+
+    /**
+     * Checks that nextInts with a distribution rejects a negative length.
+     */
+    @Test
+    void nextInts_whenNegativeLengthAndDistribution_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextInts(NEGATIVE_LENGTH, distribution));
+    }
+
+    /**
+     * Checks that nextLongs checks the distribution before the length.
+     */
+    @Test
+    void nextLongs_whenNullDistributionAndZeroLength_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextLongs(0, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that nextLongs with a distribution rejects a zero length.
+     */
+    @Test
+    void nextLongs_whenZeroLengthAndDistribution_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextLongs(0, distribution));
+    }
+
+    /**
+     * Checks that nextLongs with a distribution rejects a negative length.
+     */
+    @Test
+    void nextLongs_whenNegativeLengthAndDistribution_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextLongs(NEGATIVE_LENGTH, distribution));
+    }
+
+    /**
+     * Checks that nextFloats checks the distribution before the length.
+     */
+    @Test
+    void nextFloats_whenNullDistributionAndZeroLength_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextFloats(0, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that nextFloats with a distribution rejects a zero length.
+     */
+    @Test
+    void nextFloats_whenZeroLengthAndDistribution_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextFloats(0, distribution));
+    }
+
+    /**
+     * Checks that nextFloats with a distribution rejects a negative length.
+     */
+    @Test
+    void nextFloats_whenNegativeLengthAndDistribution_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextFloats(NEGATIVE_LENGTH, distribution));
+    }
+
+    /**
+     * Checks that nextBooleans checks the distribution before the length.
+     */
+    @Test
+    void nextBooleans_whenNullDistributionAndZeroLength_throwsNullPointerException() {
+        final var randomizer = new UniformRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextBooleans(0, THRESHOLD, NO_DISTRIBUTION));
+    }
+
+    /**
+     * Checks that nextBooleans with a distribution rejects a zero length.
+     */
+    @Test
+    void nextBooleans_whenZeroLengthAndDistribution_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextBooleans(0, THRESHOLD, distribution));
+    }
+
+    /**
+     * Checks that nextBooleans with a distribution rejects a negative length.
+     */
+    @Test
+    void nextBooleans_whenNegativeLengthAndDistribution_throwsIllegalArgumentException() {
+        final var randomizer = new UniformRandomizer();
+
+        final var distribution = new UniformDist(LOWER_LIMIT, UPPER_LIMIT);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> randomizer.nextBooleans(NEGATIVE_LENGTH, THRESHOLD, distribution));
     }
 
     private static void assertUniformStatistics(final double sum, final double sqrSum, final int count,

@@ -16,6 +16,8 @@
 package com.irurueta.statistics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -44,6 +46,21 @@ class BinomialRandomizerTest {
      * Non default success probability.
      */
     private static final double P = 0.3;
+
+    /**
+     * Number of trials large enough to use the rejection method.
+     */
+    private static final int LARGE_N = 100;
+
+    /**
+     * Number of trials used to modify parameters.
+     */
+    private static final int OTHER_N = 7;
+
+    /**
+     * Success probability used to modify parameters.
+     */
+    private static final double OTHER_P = 0.8;
 
     /**
      * Number of values drawn by the tests.
@@ -293,6 +310,215 @@ class BinomialRandomizerTest {
                 ROUNDING_N, ROUNDING_P);
 
         assertEquals(0.0, randomizer.nextDouble());
+    }
+
+    /**
+     * The constructor with a distribution copies its parameters.
+     */
+    @Test
+    void constructor_whenDistribution_setsParameters() {
+        final var randomizer = new BinomialRandomizer(new BinomialDist(N, P));
+
+        assertEquals(N, randomizer.getN());
+        assertEquals(P, randomizer.getSuccessProbability());
+    }
+
+    /**
+     * The constructor with a random and a distribution keeps both.
+     */
+    @Test
+    void constructor_whenRandomAndDistribution_keepsRandomAndParameters() {
+        final var random = new Random(SEED);
+        final var randomizer = new BinomialRandomizer(random, new BinomialDist(N, P));
+
+        assertSame(random, randomizer.getInternalRandom());
+        assertEquals(N, randomizer.getN());
+        assertEquals(P, randomizer.getSuccessProbability());
+    }
+
+    /**
+     * A null distribution is rejected by the constructors.
+     */
+    @Test
+    void constructor_whenDistributionIsNull_throwsNullPointerException() {
+        assertThrows(NullPointerException.class, () -> new BinomialRandomizer((BinomialDist) null));
+        assertThrows(NullPointerException.class, () -> new BinomialRandomizer(new Random(SEED), (BinomialDist) null));
+    }
+
+    /**
+     * A null random is rejected along with a valid distribution.
+     */
+    @Test
+    void constructor_whenRandomIsNullAndDistributionIsValid_throwsNullPointerException() {
+        final var distribution = new BinomialDist(N, P);
+
+        assertThrows(NullPointerException.class, () -> new BinomialRandomizer(null, distribution));
+    }
+
+    /**
+     * Changing the distribution provided to the constructor does not change the randomizer, nor the reverse.
+     */
+    @Test
+    void constructor_whenDistributionChanges_keepsParametersIndependent() {
+        final var distribution = new BinomialDist(N, P);
+        final var randomizer = new BinomialRandomizer(distribution);
+
+        distribution.setN(OTHER_N);
+        distribution.setSuccessProbability(OTHER_P);
+        assertEquals(N, randomizer.getN());
+        assertEquals(P, randomizer.getSuccessProbability());
+
+        final var distribution2 = new BinomialDist(N, P);
+        final var randomizer2 = new BinomialRandomizer(distribution2);
+        randomizer2.setN(OTHER_N);
+        randomizer2.setSuccessProbability(OTHER_P);
+        assertEquals(N, distribution2.getN());
+        assertEquals(P, distribution2.getSuccessProbability());
+    }
+
+    /**
+     * Setting a distribution replaces the parameters, which the getter returns.
+     */
+    @Test
+    void setDistribution_whenValid_setsParameters() {
+        final var randomizer = new BinomialRandomizer();
+
+        randomizer.setDistribution(new BinomialDist(N, P));
+
+        assertEquals(N, randomizer.getN());
+        assertEquals(P, randomizer.getSuccessProbability());
+        final var result = randomizer.getDistribution();
+        assertEquals(N, result.getN());
+        assertEquals(P, result.getSuccessProbability());
+    }
+
+    /**
+     * Changing the distribution provided to the setter does not change the randomizer, nor the reverse.
+     */
+    @Test
+    void setDistribution_whenDistributionChanges_keepsParametersIndependent() {
+        final var distribution = new BinomialDist(N, P);
+        final var randomizer = new BinomialRandomizer();
+        randomizer.setDistribution(distribution);
+
+        distribution.setN(OTHER_N);
+        distribution.setSuccessProbability(OTHER_P);
+        assertEquals(N, randomizer.getN());
+        assertEquals(P, randomizer.getSuccessProbability());
+
+        final var distribution2 = new BinomialDist(N, P);
+        randomizer.setDistribution(distribution2);
+        randomizer.setN(OTHER_N);
+        randomizer.setSuccessProbability(OTHER_P);
+        assertEquals(N, distribution2.getN());
+        assertEquals(P, distribution2.getSuccessProbability());
+    }
+
+    /**
+     * A null distribution is rejected by the setter, keeping the previous parameters.
+     */
+    @Test
+    void setDistribution_whenNull_throwsNullPointerException() {
+        final var randomizer = new BinomialRandomizer(new BinomialDist(N, P));
+
+        assertThrows(NullPointerException.class, () -> randomizer.setDistribution(null));
+        assertEquals(N, randomizer.getN());
+        assertEquals(P, randomizer.getSuccessProbability());
+    }
+
+    /**
+     * The getter returns a new independent instance on each call.
+     */
+    @Test
+    void getDistribution_whenCalled_returnsIndependentCopy() {
+        final var randomizer = new BinomialRandomizer(new BinomialDist(N, P));
+
+        final var first = randomizer.getDistribution();
+        assertNotSame(first, randomizer.getDistribution());
+
+        first.setN(OTHER_N);
+        first.setSuccessProbability(OTHER_P);
+        assertEquals(N, randomizer.getN());
+        assertEquals(P, randomizer.getSuccessProbability());
+
+        final var second = randomizer.getDistribution();
+        randomizer.setN(OTHER_N);
+        randomizer.setSuccessProbability(OTHER_P);
+        assertEquals(N, second.getN());
+        assertEquals(P, second.getSuccessProbability());
+    }
+
+    /**
+     * Requests with a distribution generated by inversion generate the values of a randomizer configured with it.
+     *
+     * @throws MaxIterationsExceededException if the median cannot be computed.
+     */
+    @Test
+    void nextDouble_whenDistributionProvidedUsingInversion_returnsSameValuesAsConfiguredRandomizer()
+            throws MaxIterationsExceededException {
+        final var distribution = new BinomialDist(N, P);
+
+        RandomizerTestHelper.assertSameValues(new BinomialRandomizer(new Random(SEED)), distribution,
+                new BinomialRandomizer(new Random(SEED), N, P), distribution.invcdf(0.5));
+    }
+
+    /**
+     * Requests with a distribution generated by rejection generate the values of a randomizer configured with it.
+     *
+     * @throws MaxIterationsExceededException if the median cannot be computed.
+     */
+    @Test
+    void nextDouble_whenDistributionProvidedUsingRejection_returnsSameValuesAsConfiguredRandomizer()
+            throws MaxIterationsExceededException {
+        final var distribution = new BinomialDist(LARGE_N, P);
+
+        RandomizerTestHelper.assertSameValues(new BinomialRandomizer(new Random(SEED)), distribution,
+                new BinomialRandomizer(new Random(SEED), LARGE_N, P), distribution.invcdf(0.5));
+    }
+
+    /**
+     * Requesting values with a distribution leaves the stored parameters unchanged.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_keepsStoredParameters() {
+        final var randomizer = new BinomialRandomizer(new Random(SEED));
+        final var distribution = new BinomialDist(N, P);
+
+        randomizer.nextDouble(distribution);
+
+        assertEquals(BinomialRandomizer.DEFAULT_N, randomizer.getN());
+        assertEquals(BinomialRandomizer.DEFAULT_SUCCESS_PROBABILITY, randomizer.getSuccessProbability());
+    }
+
+    /**
+     * Requesting values with a distribution leaves the stored parameters unchanged.
+     */
+    @Test
+    void fill_whenDistributionProvided_keepsStoredParameters() {
+        final var randomizer = new BinomialRandomizer(new Random(SEED));
+        final var distribution = new BinomialDist(N, P);
+
+        randomizer.fill(new double[LENGTH], distribution);
+
+        assertEquals(BinomialRandomizer.DEFAULT_N, randomizer.getN());
+        assertEquals(BinomialRandomizer.DEFAULT_SUCCESS_PROBABILITY, randomizer.getSuccessProbability());
+    }
+
+    /**
+     * Every request rejects a null distribution.
+     */
+    @Test
+    void nextDouble_whenDistributionIsNull_throwsNullPointerException() {
+        RandomizerTestHelper.assertRejectsNullDistribution(new BinomialRandomizer(new Random(SEED)));
+    }
+
+    /**
+     * Array requests with a distribution reject invalid lengths.
+     */
+    @Test
+    void nextDoubles_whenLengthIsInvalid_throwsIllegalArgumentException() {
+        RandomizerTestHelper.assertRejectsInvalidLength(new BinomialRandomizer(new Random(SEED)),
+                new BinomialDist(N, P));
     }
 
     /**

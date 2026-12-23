@@ -125,6 +125,17 @@ double waitingTime = new GammaRandomizer(2.0, 0.5).nextDouble(); // shape, rate
 int events = new PoissonRandomizer(4.5).nextInt();
 ```
 
+Randomizers also accept the matching distribution object, to configure them or on a single request:
+
+```java
+import com.irurueta.statistics.NormalDist;
+import com.irurueta.statistics.GaussianRandomizer;
+
+GaussianRandomizer randomizer = new GaussianRandomizer(new NormalDist(10.0, 2.5));
+double sample = randomizer.nextDouble();
+double other = randomizer.nextDouble(new NormalDist(0.0, 1.0)); // the stored parameters do not change
+```
+
 ### Evaluate a normal distribution
 
 ```java

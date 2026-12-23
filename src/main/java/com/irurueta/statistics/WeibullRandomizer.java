@@ -30,7 +30,7 @@ import java.util.Random;
  * as {@link Double#POSITIVE_INFINITY}, and a value too close to zero is returned as 0.
  * </p>
  */
-public final class WeibullRandomizer extends DistributionRandomizer {
+public final class WeibullRandomizer extends ParametricRandomizer<WeibullDist> {
 
     /**
      * Default scale parameter.
@@ -90,6 +90,28 @@ public final class WeibullRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Constructor using a default {@link Random} instance and the parameters of the provided distribution.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    public WeibullRandomizer(final WeibullDist distribution) {
+        this(new Random(), distribution);
+    }
+
+    /**
+     * Constructor using the parameters of the provided distribution.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose parameters are copied.
+     * @throws NullPointerException if {@code internalRandom} or {@code distribution} is {@code null}.
+     */
+    public WeibullRandomizer(final Random internalRandom, final WeibullDist distribution) {
+        super(internalRandom);
+        this.distribution = new WeibullDist(distribution);
+    }
+
+    /**
      * Gets the scale parameter.
      *
      * @return scale parameter.
@@ -128,15 +150,34 @@ public final class WeibullRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Gets the distribution followed by the generated values.
+     *
+     * @return a new instance on each call, holding the parameters of this randomizer.
+     */
+    @Override
+    public WeibullDist getDistribution() {
+        return new WeibullDist(distribution);
+    }
+
+    /**
+     * Sets the parameters of this randomizer to those of the provided distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null} (this instance is left unmodified).
+     */
+    @Override
+    public void setDistribution(final WeibullDist distribution) {
+        this.distribution.copyFrom(distribution);
+    }
+
+    /**
      * Returns next random value following the Weibull distribution.
      *
      * @return next random value, greater than or equal to zero, possibly {@link Double#POSITIVE_INFINITY}.
      */
     @Override
     public double nextDouble() {
-        final var value = distribution.invcdf(nextOpenUniform());
-        // when 1 / k overflows, raising exactly 1 to it gives NaN instead of 1
-        return Double.isNaN(value) ? distribution.getLambda() : value;
+        return generate(distribution);
     }
 
     /**
@@ -147,5 +188,18 @@ public final class WeibullRandomizer extends DistributionRandomizer {
     @Override
     public RandomizerType getType() {
         return RandomizerType.WEIBULL_RANDOMIZER;
+    }
+
+    /**
+     * Generates a value following the provided distribution, using the internal random.
+     *
+     * @param sampled distribution followed by the generated value, already validated.
+     * @return generated value.
+     */
+    @Override
+    protected double generate(final WeibullDist sampled) {
+        final var value = sampled.invcdf(nextOpenUniform());
+        // when 1 / k overflows, raising exactly 1 to it gives NaN instead of 1
+        return Double.isNaN(value) ? sampled.getLambda() : value;
     }
 }

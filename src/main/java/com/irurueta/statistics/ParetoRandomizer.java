@@ -34,7 +34,7 @@ import java.util.Random;
  * Instances are not thread-safe.
  * </p>
  */
-public final class ParetoRandomizer extends DistributionRandomizer {
+public final class ParetoRandomizer extends ParametricRandomizer<ParetoDist> {
 
     /**
      * Scale parameter used if none is provided.
@@ -94,6 +94,28 @@ public final class ParetoRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Constructor using a default {@link Random} instance and the parameters of the provided distribution.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    public ParetoRandomizer(final ParetoDist distribution) {
+        this(new Random(), distribution);
+    }
+
+    /**
+     * Constructor using the parameters of the provided distribution.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose parameters are copied.
+     * @throws NullPointerException if {@code internalRandom} or {@code distribution} is {@code null}.
+     */
+    public ParetoRandomizer(final Random internalRandom, final ParetoDist distribution) {
+        super(internalRandom);
+        this.distribution = new ParetoDist(distribution);
+    }
+
+    /**
      * Gets the scale parameter.
      *
      * @return the minimum value of the generated values.
@@ -132,6 +154,27 @@ public final class ParetoRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Gets the distribution followed by the generated values.
+     *
+     * @return a new instance on each call, holding the parameters of this randomizer.
+     */
+    @Override
+    public ParetoDist getDistribution() {
+        return new ParetoDist(distribution);
+    }
+
+    /**
+     * Sets the parameters of this randomizer to those of the provided distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null} (this instance is left unmodified).
+     */
+    @Override
+    public void setDistribution(final ParetoDist distribution) {
+        this.distribution.copyFrom(distribution);
+    }
+
+    /**
      * Returns next random value following the Pareto distribution of this instance.
      *
      * @return next random value, not lower than {@code xm}, or {@link Double#POSITIVE_INFINITY} if it does not fit
@@ -139,7 +182,7 @@ public final class ParetoRandomizer extends DistributionRandomizer {
      */
     @Override
     public double nextDouble() {
-        return distribution.invcdf(nextOpenUniform());
+        return generate(distribution);
     }
 
     /**
@@ -150,5 +193,16 @@ public final class ParetoRandomizer extends DistributionRandomizer {
     @Override
     public RandomizerType getType() {
         return RandomizerType.PARETO_RANDOMIZER;
+    }
+
+    /**
+     * Generates a value following the provided distribution, using the internal random.
+     *
+     * @param sampled distribution followed by the generated value, already validated.
+     * @return generated value.
+     */
+    @Override
+    protected double generate(final ParetoDist sampled) {
+        return sampled.invcdf(nextOpenUniform());
     }
 }

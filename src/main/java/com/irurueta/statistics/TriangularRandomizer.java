@@ -32,7 +32,7 @@ import java.util.Random;
  * By default, {@code a} is {@link #DEFAULT_A}, {@code b} is {@link #DEFAULT_B} and {@code c} is {@link #DEFAULT_C}.
  * </p>
  */
-public final class TriangularRandomizer extends DistributionRandomizer {
+public final class TriangularRandomizer extends ParametricRandomizer<TriangularDist> {
 
     /**
      * Minimum of the support used if none is provided.
@@ -101,6 +101,28 @@ public final class TriangularRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Constructor using a default {@link Random} instance and the parameters of the provided distribution.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    public TriangularRandomizer(final TriangularDist distribution) {
+        this(new Random(), distribution);
+    }
+
+    /**
+     * Constructor using the parameters of the provided distribution.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose parameters are copied.
+     * @throws NullPointerException if {@code internalRandom} or {@code distribution} is {@code null}.
+     */
+    public TriangularRandomizer(final Random internalRandom, final TriangularDist distribution) {
+        super(internalRandom);
+        this.distribution = new TriangularDist(distribution);
+    }
+
+    /**
      * Gets the minimum of the support.
      *
      * @return the minimum.
@@ -141,13 +163,34 @@ public final class TriangularRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Gets the distribution followed by the generated values.
+     *
+     * @return a new instance on each call, holding the parameters of this randomizer.
+     */
+    @Override
+    public TriangularDist getDistribution() {
+        return new TriangularDist(distribution);
+    }
+
+    /**
+     * Sets the parameters of this randomizer to those of the provided distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null} (this instance is left unmodified).
+     */
+    @Override
+    public void setDistribution(final TriangularDist distribution) {
+        this.distribution.copyFrom(distribution);
+    }
+
+    /**
      * Returns next random value following the triangular distribution.
      *
      * @return next random value.
      */
     @Override
     public double nextDouble() {
-        return distribution.invcdf(nextOpenUniform());
+        return generate(distribution);
     }
 
     /**
@@ -158,5 +201,16 @@ public final class TriangularRandomizer extends DistributionRandomizer {
     @Override
     public RandomizerType getType() {
         return RandomizerType.TRIANGULAR_RANDOMIZER;
+    }
+
+    /**
+     * Generates a value following the provided distribution, using the internal random.
+     *
+     * @param sampled distribution followed by the generated value, already validated.
+     * @return generated value.
+     */
+    @Override
+    protected double generate(final TriangularDist sampled) {
+        return sampled.invcdf(nextOpenUniform());
     }
 }

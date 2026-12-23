@@ -33,7 +33,7 @@ import java.util.Random;
  * {@link Double#POSITIVE_INFINITY} or {@link Double#NEGATIVE_INFINITY}.
  * </p>
  */
-public final class StudentTRandomizer extends DistributionRandomizer {
+public final class StudentTRandomizer extends ParametricRandomizer<StudentTDist> {
 
     /**
      * Default degrees of freedom.
@@ -75,6 +75,16 @@ public final class StudentTRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Constructor using the parameters of a distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    public StudentTRandomizer(final StudentTDist distribution) {
+        this(new Random(), distribution);
+    }
+
+    /**
      * Constructor using default parameters.
      *
      * @param internalRandom instance in charge of generating pseudo-random values.
@@ -97,6 +107,18 @@ public final class StudentTRandomizer extends DistributionRandomizer {
     public StudentTRandomizer(final Random internalRandom, final double nu, final double mu, final double sig) {
         super(internalRandom);
         distribution = new StudentTDist(nu, mu, sig);
+    }
+
+    /**
+     * Constructor using the parameters of a distribution, which are copied.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose parameters are copied.
+     * @throws NullPointerException if {@code internalRandom} or {@code distribution} is {@code null}.
+     */
+    public StudentTRandomizer(final Random internalRandom, final StudentTDist distribution) {
+        super(internalRandom);
+        this.distribution = new StudentTDist(distribution);
     }
 
     /**
@@ -157,22 +179,34 @@ public final class StudentTRandomizer extends DistributionRandomizer {
     }
 
     /**
+     * Returns the distribution followed by the generated values.
+     *
+     * @return a new instance on each call, holding the parameters of this randomizer.
+     */
+    @Override
+    public StudentTDist getDistribution() {
+        return new StudentTDist(distribution);
+    }
+
+    /**
+     * Sets the parameters of this randomizer to those of the provided distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    @Override
+    public void setDistribution(final StudentTDist distribution) {
+        this.distribution.copyFrom(distribution);
+    }
+
+    /**
      * Returns next random value following the distribution.
      *
      * @return next random value, possibly infinite.
      */
     @Override
     public double nextDouble() {
-        final var random = getInternalRandom();
-        final var halfNu = 0.5 * distribution.getNu();
-        final var z = random.nextGaussian();
-        final var logG = GammaSampler.nextLog(random, halfNu);
-        final var mu = distribution.getMu();
-        // avoids multiplying zero by an infinite factor
-        if (z == 0.0) {
-            return mu;
-        }
-        return mu + z * Math.exp(Math.log(distribution.getSig()) + 0.5 * (Math.log(halfNu) - logG));
+        return generate(distribution);
     }
 
     /**
@@ -183,5 +217,25 @@ public final class StudentTRandomizer extends DistributionRandomizer {
     @Override
     public RandomizerType getType() {
         return RandomizerType.STUDENT_T_RANDOMIZER;
+    }
+
+    /**
+     * Generates a value following the provided distribution, using the internal random.
+     *
+     * @param sampled distribution followed by the generated value, already validated.
+     * @return generated value, in the same range as the values of {@link #nextDouble()}.
+     */
+    @Override
+    protected double generate(final StudentTDist sampled) {
+        final var random = getInternalRandom();
+        final var halfNu = 0.5 * sampled.getNu();
+        final var z = random.nextGaussian();
+        final var logG = GammaSampler.nextLog(random, halfNu);
+        final var mu = sampled.getMu();
+        // avoids multiplying zero by an infinite factor
+        if (z == 0.0) {
+            return mu;
+        }
+        return mu + z * Math.exp(Math.log(sampled.getSig()) + 0.5 * (Math.log(halfNu) - logG));
     }
 }

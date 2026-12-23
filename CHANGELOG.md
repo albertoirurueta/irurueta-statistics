@@ -25,6 +25,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   serializable too.
 - `Beta`, with the regularized incomplete beta function `betai` and its inverse `invbetai`.
 - `ChiSqDist.getMean` and `ChiSqDist.getVariance`.
+- Randomizers with parameters accept the matching distribution object in constructors, in `setDistribution` (with
+  `getDistribution`) and in every sample request. `UniformRandomizer` accepts a `UniformDist` in sample requests.
+- `ParametricRandomizer`, the abstract base class of the randomizers whose parameters are kept in a distribution.
+
+### Changed
+
+- `new GaussianRandomizer(null)` no longer compiles, because the constructor that receives a `NormalDist` makes a
+  literal `null` ambiguous. Write `new GaussianRandomizer((Random) null)`, which still throws `NullPointerException`.
 
 ### Fixed
 

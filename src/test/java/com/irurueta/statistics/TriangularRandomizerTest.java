@@ -16,6 +16,8 @@
 package com.irurueta.statistics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -53,6 +55,21 @@ class TriangularRandomizerTest {
      * Number of values drawn by the tests.
      */
     private static final int LENGTH = 1000;
+
+    /**
+     * Seed used to compare requests receiving a distribution.
+     */
+    private static final long DISTRIBUTION_SEED = 42L;
+
+    /**
+     * Probability of the median.
+     */
+    private static final double MEDIAN = 0.5;
+
+    /**
+     * Maximum of the distribution objects used by the tests.
+     */
+    private static final double DISTRIBUTION_B = 4.0;
 
     /**
      * The default constructor uses the default parameters.
@@ -206,6 +223,226 @@ class TriangularRandomizerTest {
     }
 
     /**
+     * The parameters of the provided distribution are used.
+     */
+    @Test
+    void constructor_whenDistributionProvided_usesItsParameters() {
+        final var randomizer = new TriangularRandomizer(new TriangularDist(A, DISTRIBUTION_B, C));
+
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * The provided random and the parameters of the distribution are used.
+     */
+    @Test
+    void constructor_whenRandomAndDistributionProvided_usesBoth() {
+        final var random = new Random(DISTRIBUTION_SEED);
+
+        final var randomizer = new TriangularRandomizer(random, new TriangularDist(A, DISTRIBUTION_B, C));
+
+        assertSame(random, randomizer.getInternalRandom());
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the distribution after the constructor does not change the randomizer.
+     */
+    @Test
+    void constructor_whenDistributionModifiedAfterwards_keepsParameters() {
+        final var distribution = new TriangularDist(A, DISTRIBUTION_B, C);
+        final var randomizer = new TriangularRandomizer(distribution);
+
+        distribution.setParameters(
+                TriangularRandomizer.DEFAULT_A, TriangularRandomizer.DEFAULT_B, TriangularRandomizer.DEFAULT_C);
+
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the randomizer after the constructor does not change the distribution.
+     */
+    @Test
+    void constructor_whenRandomizerModifiedAfterwards_keepsDistribution() {
+        final var distribution = new TriangularDist(A, DISTRIBUTION_B, C);
+        final var randomizer = new TriangularRandomizer(distribution);
+
+        randomizer.setParameters(
+                TriangularRandomizer.DEFAULT_A, TriangularRandomizer.DEFAULT_B, TriangularRandomizer.DEFAULT_C);
+
+        assertDistributionParameters(distribution);
+    }
+
+    /**
+     * Every parameter is replaced by those of the distribution, and returned by the getter.
+     */
+    @Test
+    void setDistribution_whenValid_setsEveryParameter() {
+        final var randomizer = new TriangularRandomizer();
+
+        randomizer.setDistribution(new TriangularDist(A, DISTRIBUTION_B, C));
+
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the distribution after the setter does not change the randomizer.
+     */
+    @Test
+    void setDistribution_whenDistributionModifiedAfterwards_keepsParameters() {
+        final var distribution = new TriangularDist(A, DISTRIBUTION_B, C);
+        final var randomizer = new TriangularRandomizer();
+        randomizer.setDistribution(distribution);
+
+        distribution.setParameters(
+                TriangularRandomizer.DEFAULT_A, TriangularRandomizer.DEFAULT_B, TriangularRandomizer.DEFAULT_C);
+
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the randomizer after the setter does not change the distribution.
+     */
+    @Test
+    void setDistribution_whenRandomizerModifiedAfterwards_keepsDistribution() {
+        final var distribution = new TriangularDist(A, DISTRIBUTION_B, C);
+        final var randomizer = new TriangularRandomizer();
+        randomizer.setDistribution(distribution);
+
+        randomizer.setParameters(
+                TriangularRandomizer.DEFAULT_A, TriangularRandomizer.DEFAULT_B, TriangularRandomizer.DEFAULT_C);
+
+        assertDistributionParameters(distribution);
+    }
+
+    /**
+     * A null distribution is rejected by the setter and the previous parameters are kept.
+     */
+    @Test
+    void setDistribution_whenNull_throwsNullPointerExceptionAndKeepsParameters() {
+        final var randomizer = new TriangularRandomizer(new TriangularDist(A, DISTRIBUTION_B, C));
+
+        assertThrows(NullPointerException.class, () -> randomizer.setDistribution(null));
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Each call returns a new instance.
+     */
+    @Test
+    void getDistribution_whenCalledTwice_returnsNewInstances() {
+        final var randomizer = new TriangularRandomizer(new TriangularDist(A, DISTRIBUTION_B, C));
+
+        assertNotSame(randomizer.getDistribution(), randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the returned distribution does not change the randomizer.
+     */
+    @Test
+    void getDistribution_whenResultModified_keepsParameters() {
+        final var randomizer = new TriangularRandomizer(new TriangularDist(A, DISTRIBUTION_B, C));
+        final var distribution = randomizer.getDistribution();
+
+        distribution.setParameters(
+                TriangularRandomizer.DEFAULT_A, TriangularRandomizer.DEFAULT_B, TriangularRandomizer.DEFAULT_C);
+
+        assertDistributionParameters(randomizer.getDistribution());
+    }
+
+    /**
+     * Changing the randomizer does not change a previously returned distribution.
+     */
+    @Test
+    void getDistribution_whenRandomizerModifiedAfterwards_keepsResult() {
+        final var randomizer = new TriangularRandomizer(new TriangularDist(A, DISTRIBUTION_B, C));
+        final var distribution = randomizer.getDistribution();
+
+        randomizer.setParameters(
+                TriangularRandomizer.DEFAULT_A, TriangularRandomizer.DEFAULT_B, TriangularRandomizer.DEFAULT_C);
+
+        assertDistributionParameters(distribution);
+    }
+
+    /**
+     * Requests with a distribution give the values of a randomizer configured with it.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_matchesConfiguredRandomizer() {
+        final var distribution = new TriangularDist(A, DISTRIBUTION_B, C);
+        final var randomizer = new TriangularRandomizer(new Random(DISTRIBUTION_SEED));
+        final var configured = new TriangularRandomizer(new Random(DISTRIBUTION_SEED), A, DISTRIBUTION_B, C);
+
+        RandomizerTestHelper.assertSameValues(randomizer, distribution, configured, distribution.invcdf(MEDIAN));
+    }
+
+    /**
+     * A single request with a distribution does not change the stored parameters.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_keepsStoredParameters() {
+        final var randomizer = new TriangularRandomizer();
+
+        randomizer.nextDouble(new TriangularDist(A, DISTRIBUTION_B, C));
+
+        assertEquals(TriangularRandomizer.DEFAULT_A, randomizer.getA());
+        assertEquals(TriangularRandomizer.DEFAULT_B, randomizer.getB());
+        assertEquals(TriangularRandomizer.DEFAULT_C, randomizer.getC());
+    }
+
+    /**
+     * Filling an array with a distribution does not change the stored parameters.
+     */
+    @Test
+    void fill_whenDistributionProvided_keepsStoredParameters() {
+        final var randomizer = new TriangularRandomizer();
+
+        randomizer.fill(new double[LENGTH], new TriangularDist(A, DISTRIBUTION_B, C));
+
+        assertEquals(TriangularRandomizer.DEFAULT_A, randomizer.getA());
+        assertEquals(TriangularRandomizer.DEFAULT_B, randomizer.getB());
+        assertEquals(TriangularRandomizer.DEFAULT_C, randomizer.getC());
+    }
+
+    /**
+     * A null distribution is rejected by both constructors.
+     */
+    @Test
+    void constructor_whenDistributionIsNull_throwsNullPointerException() {
+        final var random = new Random(DISTRIBUTION_SEED);
+
+        assertThrows(NullPointerException.class, () -> new TriangularRandomizer((TriangularDist) null));
+        assertThrows(NullPointerException.class, () -> new TriangularRandomizer(random, (TriangularDist) null));
+    }
+
+    /**
+     * A null random is rejected even if the distribution is valid.
+     */
+    @Test
+    void constructor_whenRandomIsNullAndDistributionValid_throwsNullPointerException() {
+        final var distribution = new TriangularDist(A, DISTRIBUTION_B, C);
+
+        assertThrows(NullPointerException.class, () -> new TriangularRandomizer(null, distribution));
+    }
+
+    /**
+     * Every request rejects a null distribution.
+     */
+    @Test
+    void nextDouble_whenDistributionIsNull_throwsNullPointerException() {
+        RandomizerTestHelper.assertRejectsNullDistribution(new TriangularRandomizer());
+    }
+
+    /**
+     * Array requests with a distribution reject invalid lengths.
+     */
+    @Test
+    void nextDoubles_whenLengthIsInvalid_throwsIllegalArgumentException() {
+        RandomizerTestHelper.assertRejectsInvalidLength(new TriangularRandomizer(),
+                new TriangularDist(A, DISTRIBUTION_B, C));
+    }
+
+    /**
      * Asserts the parameters of a randomizer.
      *
      * @param randomizer randomizer to be checked.
@@ -218,5 +455,16 @@ class TriangularRandomizerTest {
         assertEquals(a, randomizer.getA());
         assertEquals(b, randomizer.getB());
         assertEquals(c, randomizer.getC());
+    }
+
+    /**
+     * Asserts that a distribution holds the parameters used by the tests.
+     *
+     * @param distribution distribution to be checked.
+     */
+    private static void assertDistributionParameters(final TriangularDist distribution) {
+        assertEquals(A, distribution.getA());
+        assertEquals(DISTRIBUTION_B, distribution.getB());
+        assertEquals(C, distribution.getC());
     }
 }
