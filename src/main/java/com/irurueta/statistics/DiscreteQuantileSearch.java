@@ -43,10 +43,11 @@ final class DiscreteQuantileSearch {
      * @param max   largest value of the support, which must not be negative.
      * @param cdf   non-decreasing cumulative distribution function, only evaluated within {@code [0, max]}.
      * @return the smallest {@code k} for which {@code cdf(k) >= p}, or {@code max} if no smaller value qualifies.
-     * @throws MaxIterationsExceededException if the evaluation of {@code cdf} does not converge.
+     * @param <E>   type of the exception thrown by {@code cdf}.
+     * @throws E if the evaluation of {@code cdf} fails.
      */
-    static int search(final double p, final int guess, final int max, final IntCdf cdf)
-            throws MaxIterationsExceededException {
+    static <E extends Exception> int search(final double p, final int guess, final int max, final IntCdf<E> cdf)
+            throws E {
         final var start = Math.clamp(guess, 0, max);
 
         // low never qualifies, while high either qualifies or is equal to max
@@ -86,17 +87,19 @@ final class DiscreteQuantileSearch {
 
     /**
      * Cumulative distribution function of a discrete random variable.
+     *
+     * @param <E> type of the exception thrown by the function.
      */
     @FunctionalInterface
-    interface IntCdf {
+    interface IntCdf<E extends Exception> {
 
         /**
          * Evaluates the cumulative distribution function.
          *
          * @param k value where the function is evaluated.
          * @return probability of the random variable being lower than or equal to {@code k}.
-         * @throws MaxIterationsExceededException if the numerical computation does not converge.
+         * @throws E if the evaluation fails, for instance because a numerical computation does not converge.
          */
-        double cdf(int k) throws MaxIterationsExceededException;
+        double cdf(int k) throws E;
     }
 }

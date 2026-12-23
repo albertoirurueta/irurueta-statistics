@@ -30,6 +30,11 @@ package com.irurueta.statistics;
  * </p>
  */
 public final class StudentTDist implements ContinuousDistribution, Copyable<StudentTDist> {
+    /**
+     * Smallest degrees of freedom supported. The incomplete beta function underflows for smaller values, and the
+     * distribution could not be evaluated.
+     */
+    public static final double MIN_NU = 1.0e-300;
 
     /**
      * Version of the serialized form of this class.
@@ -164,13 +169,13 @@ public final class StudentTDist implements ContinuousDistribution, Copyable<Stud
     /**
      * Constructor with degrees of freedom, location and scale.
      *
-     * @param nu  degrees of freedom, must be finite and greater than zero.
+     * @param nu  degrees of freedom, must be finite and not smaller than {@link #MIN_NU}.
      * @param mu  location of the distribution, must be finite.
      * @param sig scale of the distribution, must be finite and greater than zero.
      * @throws IllegalArgumentException if any parameter is not valid.
      */
     public StudentTDist(final double nu, final double mu, final double sig) {
-        this.nu = DistributionValidator.requirePositive(nu, NU_NAME);
+        this.nu = requireNu(nu);
         this.mu = DistributionValidator.requireFinite(mu, MU_NAME);
         this.sig = DistributionValidator.requirePositive(sig, SIG_NAME);
     }
@@ -199,12 +204,12 @@ public final class StudentTDist implements ContinuousDistribution, Copyable<Stud
     /**
      * Sets the degrees of freedom of this distribution.
      *
-     * @param nu degrees of freedom of the distribution, must be finite and greater than zero.
-     * @throws IllegalArgumentException if {@code nu} is not finite and greater than zero (this instance is left
+     * @param nu degrees of freedom of the distribution, must be finite and not smaller than {@link #MIN_NU}.
+     * @throws IllegalArgumentException if {@code nu} is not finite or is smaller than {@link #MIN_NU} (this instance is left
      *                                  unmodified).
      */
     public void setNu(final double nu) {
-        this.nu = DistributionValidator.requirePositive(nu, NU_NAME);
+        this.nu = requireNu(nu);
     }
 
     /**
@@ -251,7 +256,7 @@ public final class StudentTDist implements ContinuousDistribution, Copyable<Stud
      * Evaluates the probability density function (p.d.f.) of a Student's t distribution.
      *
      * @param x   value where the p.d.f. is evaluated.
-     * @param nu  degrees of freedom, must be finite and greater than zero.
+     * @param nu  degrees of freedom, must be finite and not smaller than {@link #MIN_NU}.
      * @param mu  location of the distribution, must be finite.
      * @param sig scale of the distribution, must be finite and greater than zero.
      * @return density at {@code x}, 0 at infinity, or {@code NaN} if {@code x} is {@code NaN}.
@@ -279,7 +284,7 @@ public final class StudentTDist implements ContinuousDistribution, Copyable<Stud
      * {@code 0.5 - I_{t^2 / (nu + t^2)}(1 / 2, nu / 2) / 2} is used to keep precision.
      *
      * @param x   value where the c.d.f. is evaluated.
-     * @param nu  degrees of freedom, must be finite and greater than zero.
+     * @param nu  degrees of freedom, must be finite and not smaller than {@link #MIN_NU}.
      * @param mu  location of the distribution, must be finite.
      * @param sig scale of the distribution, must be finite and greater than zero.
      * @return probability of being lower than or equal to {@code x}, or {@code NaN} if {@code x} is {@code NaN}.
@@ -314,7 +319,7 @@ public final class StudentTDist implements ContinuousDistribution, Copyable<Stud
      * </p>
      *
      * @param p   probability, between 0 and 1 (both excluded).
-     * @param nu  degrees of freedom, must be finite and greater than zero.
+     * @param nu  degrees of freedom, must be finite and not smaller than {@link #MIN_NU}.
      * @param mu  location of the distribution, must be finite.
      * @param sig scale of the distribution, must be finite and greater than zero.
      * @return value for which the c.d.f. is equal to {@code p}.
@@ -392,6 +397,21 @@ public final class StudentTDist implements ContinuousDistribution, Copyable<Stud
     }
 
     /**
+     * Checks the degrees of freedom of the distribution.
+     *
+     * @param nu degrees of freedom.
+     * @return provided degrees of freedom.
+     * @throws IllegalArgumentException if {@code nu} is not finite or is smaller than {@link #MIN_NU}.
+     */
+    private static double requireNu(final double nu) {
+        DistributionValidator.requirePositive(nu, NU_NAME);
+        if (nu < MIN_NU) {
+            throw new IllegalArgumentException(NU_NAME + " must not be smaller than " + MIN_NU);
+        }
+        return nu;
+    }
+
+    /**
      * Checks the parameters of the distribution.
      *
      * @param nu  degrees of freedom.
@@ -400,7 +420,7 @@ public final class StudentTDist implements ContinuousDistribution, Copyable<Stud
      * @throws IllegalArgumentException if any parameter is not valid.
      */
     private static void checkParameters(final double nu, final double mu, final double sig) {
-        DistributionValidator.requirePositive(nu, NU_NAME);
+        requireNu(nu);
         DistributionValidator.requireFinite(mu, MU_NAME);
         DistributionValidator.requirePositive(sig, SIG_NAME);
     }

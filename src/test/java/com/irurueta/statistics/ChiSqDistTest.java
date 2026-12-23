@@ -321,6 +321,19 @@ class ChiSqDistTest {
     }
 
     /**
+     * Checks the inverse in the far lower tail, where the c.d.f. for two degrees of freedom is half of x.
+     */
+    @Test
+    void invcdf_whenFarLowerTail_returnsKnownValues() throws MaxIterationsExceededException {
+        for (final var p : new double[]{1e-300, 1e-100, 1e-20}) {
+            assertEquals(2.0 * p, ChiSqDist.invcdf(p, 2.0), 1e-12 * p);
+
+            final var x = ChiSqDist.invcdf(p, 5.0);
+            assertEquals(p, ChiSqDist.cdf(x, 5.0), 1e-9 * p);
+        }
+    }
+
+    /**
      * Checks that the inverse c.d.f. inverts the c.d.f. for large degrees of freedom.
      *
      * @throws MaxIterationsExceededException if convergence is not reached.

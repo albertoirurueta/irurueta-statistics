@@ -147,11 +147,10 @@ public final class GeometricDist implements DiscreteDistribution, Copyable<Geome
      * Evaluates the inverse cumulative distribution function of a geometric distribution, that is the smallest
      * {@code k} for which {@code cdf(k) >= p}.
      * <p>
-     * The value is obtained from the closed form {@code ceil(log(1 - p) / log(1 - s)) - 1} and corrected by at most one
-     * step against the cumulative distribution function to absorb rounding errors. Results larger than
-     * {@link Integer#MAX_VALUE} are limited to that value. Where {@code p} is so close to 1 that many consecutive
-     * values of the cumulative distribution function round to the same number, the result follows the closed form and
-     * might not be the first of those values.
+     * The search starts at the closed form {@code ceil(log(1 - p) / log(1 - s)) - 1} and is then refined against the
+     * cumulative distribution function, so the result is the smallest such value even where rounding makes many
+     * consecutive values of that function equal. Results larger than {@link Integer#MAX_VALUE} are limited to that
+     * value, where the cumulative distribution function may still be below {@code p}.
      * </p>
      *
      * @param p                  probability, between 0 and 1 (both excluded).
@@ -166,14 +165,8 @@ public final class GeometricDist implements DiscreteDistribution, Copyable<Geome
 
         final var estimate = Math.ceil(Math.log1p(-p) / Math.log1p(-successProbability)) - 1.0;
         // the conversion to int saturates at Integer.MAX_VALUE
-        final var k = Math.max((int) estimate, 0);
-        if (k > 0 && cdf(k - 1, successProbability) >= p) {
-            return k - 1;
-        }
-        if (k < Integer.MAX_VALUE && cdf(k, successProbability) < p) {
-            return k + 1;
-        }
-        return k;
+        final var guess = Math.max((int) estimate, 0);
+        return DiscreteQuantileSearch.search(p, guess, Integer.MAX_VALUE, k -> cdf(k, successProbability));
     }
 
     /**

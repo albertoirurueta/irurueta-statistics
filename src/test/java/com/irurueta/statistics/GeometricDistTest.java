@@ -281,6 +281,22 @@ class GeometricDistTest {
     }
 
     /**
+     * Checks that the smallest value is returned where many consecutive values of the c.d.f. are equal.
+     */
+    @Test
+    void invcdf_whenCdfSaturates_returnsSmallestValue() {
+        final var s = 1e-6;
+        final var p = 1.0 - 1e-15;
+
+        final var k = GeometricDist.invcdf(p, s);
+
+        assertTrue(GeometricDist.cdf(k, s) >= p);
+        assertTrue(GeometricDist.cdf(k - 1, s) < p);
+        // the closed form alone overshoots, because later values have the same c.d.f.
+        assertTrue(k < Math.ceil(Math.log1p(-p) / Math.log1p(-s)) - 1.0);
+    }
+
+    /**
      * Checks that the smallest probability gives the first value of the support.
      */
     @Test

@@ -12,6 +12,8 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
 
 ✨ All distributions, including `NormalDist` and `ChiSqDist`, are now serializable and deep copyable through the new `Copyable` interface; `Gamma` is serializable, and `ChiSqDist` gained `getMean` and `getVariance`.
 
+🐛 Fixed `Gamma.invgammp` and `ChiSqDist.invcdf` returning wrong values, or `NaN`, for probabilities below about 1e-19, and made the factorial tables of `Gamma` safe to use from several threads.
+
 🐛 Fixed `ChiSqDist.cdf` throwing `MaxIterationsExceededException` for ordinary inputs below 200 degrees of freedom, because the series used by `Gamma` compared the shape parameter, instead of the number of iterations, with the limit of 100 iterations. `ChiSqDist.invcdf`, `Gamma.gammp`, `Gamma.gammq` and `Gamma.invgammp` were affected too.
 
 🐛 Fixed `ChiSqDist.cdf` returning `-0.0` instead of `1.0` for large `x` from 200 degrees of freedom, and `Gamma.gammq` returning `-0.0` instead of `1.0` for very small `x` when `a >= 100`, because the wrong tail was chosen when the quadrature underflowed to zero.

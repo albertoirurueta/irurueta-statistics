@@ -224,6 +224,20 @@ class GammaDistTest {
     }
 
     /**
+     * Checks the inverse in the far lower tail, where the c.d.f. for shape 1 is beta times x.
+     */
+    @Test
+    void invcdf_whenFarLowerTail_returnsKnownValues() throws MaxIterationsExceededException {
+        for (final var p : new double[]{1e-300, 1e-100, 1e-20}) {
+            assertEquals(p / 4.0, GammaDist.invcdf(p, 1.0, 4.0), 1e-12 * p);
+
+            final var x = GammaDist.invcdf(p, 250.0, 2.0);
+            assertTrue(x > 0.0 && Double.isFinite(x));
+            assertEquals(p, GammaDist.cdf(x, 250.0, 2.0), 1e-9 * p);
+        }
+    }
+
+    /**
      * Checks the inverse c.d.f. of a distribution of shape 3.0 and rate 1.5.
      */
     @Test

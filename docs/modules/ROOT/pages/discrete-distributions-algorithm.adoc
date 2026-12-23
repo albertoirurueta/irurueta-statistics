@@ -55,8 +55,8 @@ p(k) &= q(1-q)^k \\
 \end{aligned}
 ++++
 
-The closed form of `invcdf` is limited to `Integer.MAX_VALUE` and corrected by at most one step against `cdf`.
-When `p` is so close to 1 that many consecutive values of the c.d.f. round to the same `double`, the result may not be the smallest `k`.
+`invcdf` starts at the closed form and refines it against `cdf` with the same search used by the other discrete distributions, so it returns the smallest `k` even where many consecutive values of the c.d.f. round to the same `double`.
+Results are limited to `Integer.MAX_VALUE`.
 
 == Quantile search
 

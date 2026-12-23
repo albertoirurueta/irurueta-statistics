@@ -21,6 +21,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- `Gamma.invgammp`, and therefore `ChiSqDist.invcdf`, returned wrong values for probabilities below about 1e-19 and
+  could return `NaN`. The iteration now keeps the solution inside a bracket and runs until it converges.
+- `Gamma.factln` and `Gamma.factrl` could return wrong values when first called from several threads at once.
 - `ChiSqDist.cdf` threw `MaxIterationsExceededException` for ordinary inputs below 200 degrees of freedom, because
   the series used by `Gamma` compared the shape parameter, instead of the number of iterations, with the limit of
   100 iterations. `ChiSqDist.invcdf`, `Gamma.gammp`, `Gamma.gammq` and `Gamma.invgammp` were affected too.

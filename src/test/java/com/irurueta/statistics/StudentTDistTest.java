@@ -111,6 +111,34 @@ class StudentTDistTest {
     }
 
     /**
+     * Checks that degrees of freedom below the supported minimum are rejected everywhere.
+     */
+    @Test
+    void constructor_whenNuBelowMinimum_throwsIllegalArgumentException() {
+        final var nu = Math.nextDown(StudentTDist.MIN_NU);
+        final var dist = new StudentTDist(1.0, MU, SIG);
+
+        assertThrows(IllegalArgumentException.class, () -> new StudentTDist(nu, MU, SIG));
+        assertThrows(IllegalArgumentException.class, () -> new StudentTDist(Double.MIN_VALUE, MU, SIG));
+        assertThrows(IllegalArgumentException.class, () -> dist.setNu(nu));
+        assertThrows(IllegalArgumentException.class, () -> StudentTDist.cdf(1.0, nu, MU, SIG));
+        assertEquals(1.0, dist.getNu(), 0.0);
+    }
+
+    /**
+     * Checks that the smallest supported degrees of freedom can be evaluated.
+     */
+    @Test
+    void cdf_whenMinimumNu_returnsValuesAroundOneHalf() throws MaxIterationsExceededException {
+        final var dist = new StudentTDist(StudentTDist.MIN_NU, 0.0, 1.0);
+
+        assertEquals(0.5, dist.cdf(1.0), 1e-12);
+        assertEquals(0.5, dist.cdf(-1.0), 1e-12);
+        assertEquals(0.0, dist.invcdf(0.5), 0.0);
+        assertTrue(dist.p(1.0) > 0.0);
+    }
+
+    /**
      * Checks that a non-finite location is rejected.
      */
     @ParameterizedTest

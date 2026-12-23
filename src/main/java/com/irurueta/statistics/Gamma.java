@@ -167,9 +167,15 @@ public class Gamma extends GaussLegendreQuadrature implements Serializable {
     private static final double SMALL_A_COEFFICIENT_2 = 0.12;
 
     /**
-     * Maximum number of Halley iterations to refine the inverse incomplete gamma function.
+     * Maximum number of iterations to refine the inverse incomplete gamma function.
      */
-    private static final int INVERSE_MAX_ITERATIONS = 12;
+    private static final int INVERSE_MAX_ITERATIONS = 500;
+
+    /**
+     * Factor used to move away from a bound of the inverse incomplete gamma function when the other bound is
+     * not known yet.
+     */
+    private static final double BRACKET_FACTOR = 16.0;
 
     /**
      * Coefficients for computation of logarithm of gamma function.
@@ -181,28 +187,6 @@ public class Gamma extends GaussLegendreQuadrature implements Serializable {
         -.210264441724104883e-3, .217439618115212643e-3, -.164318106536763890e-3,
         .844182239838527433e-4, -.261908384015814087e-4, .368991826595316234e-5
     };
-
-    /**
-     * Indicates whether factorials have been initialized and stored in a table
-     * for future faster access.
-     */
-    private static boolean factorialsInitialized;
-
-    /**
-     * Table where factorials are cached for faster future access.
-     */
-    private static double[] factorialsTable;
-
-    /**
-     * Indicates whether logarithm of factorials has been initialized and
-     * stored in a table for future faster access.
-     */
-    private static boolean logarithmOfFactorialsInitialized;
-
-    /**
-     * Table where logarithms of factorials are cached for faster future access.
-     */
-    private static double[] logarithmOfFactorialsTable;
 
     /**
      * Logarithm of gamma function.
@@ -263,16 +247,7 @@ public class Gamma extends GaussLegendreQuadrature implements Serializable {
             throw new IllegalArgumentException("factrl out of range");
         }
 
-        if (!factorialsInitialized) {
-            factorialsInitialized = true;
-            factorialsTable = new double[FACTORIALS_TABLE_SIZE];
-            factorialsTable[0] = 1.;
-            for (var i = 1; i < FACTORIALS_TABLE_SIZE; i++) {
-                factorialsTable[i] = i * factorialsTable[i - 1];
-            }
-        }
-
-        return factorialsTable[n];
+        return FactorialsHolder.TABLE[n];
     }
 
     /**
@@ -287,15 +262,8 @@ public class Gamma extends GaussLegendreQuadrature implements Serializable {
             throw new IllegalArgumentException("negative arg in factln");
         }
 
-        if (!logarithmOfFactorialsInitialized) {
-            logarithmOfFactorialsInitialized = true;
-            logarithmOfFactorialsTable = new double[MAX_CACHED_LOG_FACTORIALS];
-            for (var i = 0; i < MAX_CACHED_LOG_FACTORIALS; i++) {
-                logarithmOfFactorialsTable[i] = gammln(i + 1.);
-            }
-        }
         if (n < MAX_CACHED_LOG_FACTORIALS) {
-            return logarithmOfFactorialsTable[n];
+            return LogarithmOfFactorialsHolder.TABLE[n];
         }
         return gammln(n + 1.);
     }
@@ -437,11 +405,23 @@ public class Gamma extends GaussLegendreQuadrature implements Serializable {
                 x = 1. - Math.log(1. - (p - t) / (1. - t));
             }
         }
+        if (!(x > MIN_INITIAL_GUESS)) {
+            // far lower tail: leading term of the series, P(a, x) = x^a / gamma(a + 1)
+            x = Math.exp((Math.log(p) + gammln(a + 1.)) / a);
+        }
+        // the solution is kept between lo and hi, so that a wrong Halley step can be replaced by a bisection
+        var lo = 0.0;
+        var hi = Double.POSITIVE_INFINITY;
         for (j = 0; j < INVERSE_MAX_ITERATIONS; j++) {
             if (x <= 0.0) {
                 return 0.0;
             }
             err = gammp(a, x) - p;
+            if (err < 0.0) {
+                lo = x;
+            } else {
+                hi = x;
+            }
             if (a > 1.) {
                 t = afac * Math.exp(-(x - a1) + a1 * (Math.log(x) - lna1));
             } else {
@@ -449,6 +429,7 @@ public class Gamma extends GaussLegendreQuadrature implements Serializable {
             }
             u = err / t;
             t = u / (1. - 0.5 * Math.min(1., u * ((a - 1.) / x - 1)));
+            final var previous = x;
             x -= t;
             if (x <= 0.) {
                 x = 0.5 * (x + t);
@@ -456,8 +437,33 @@ public class Gamma extends GaussLegendreQuadrature implements Serializable {
             if (Math.abs(t) < EPS * x) {
                 break;
             }
+            if (!(x > lo && x < hi)) {
+                x = insideBracket(lo, hi);
+                if (!(x > lo && x < hi)) {
+                    // there is no representable value left between the bounds
+                    return previous;
+                }
+            }
         }
         return x;
+    }
+
+    /**
+     * Returns a value between provided bounds of the inverse incomplete gamma function. The geometric mean is
+     * used when both bounds are known, because the solution may be many orders of magnitude below the upper one.
+     *
+     * @param lo lower bound, zero when it is not known yet.
+     * @param hi upper bound, infinity when it is not known yet.
+     * @return a value between both bounds.
+     */
+    private static double insideBracket(final double lo, final double hi) {
+        if (Double.isInfinite(hi)) {
+            return lo * BRACKET_FACTOR;
+        }
+        if (lo <= 0.0) {
+            return hi / BRACKET_FACTOR;
+        }
+        return Math.sqrt(lo) * Math.sqrt(hi);
     }
 
     /**
@@ -612,4 +618,67 @@ public class Gamma extends GaussLegendreQuadrature implements Serializable {
         }
     }
 
+
+    /**
+     * Holds the table of factorials. The table is built when this class is first used, which the class loader
+     * guarantees to happen only once and to be visible to every thread.
+     */
+    private static final class FactorialsHolder {
+
+        /**
+         * Table where factorials are cached for faster access.
+         */
+        private static final double[] TABLE = build();
+
+        /**
+         * Constructor.
+         */
+        private FactorialsHolder() {
+        }
+
+        /**
+         * Builds the table of factorials from 0! to 170!.
+         *
+         * @return table of factorials.
+         */
+        private static double[] build() {
+            final var table = new double[FACTORIALS_TABLE_SIZE];
+            table[0] = 1.;
+            for (var i = 1; i < FACTORIALS_TABLE_SIZE; i++) {
+                table[i] = i * table[i - 1];
+            }
+            return table;
+        }
+    }
+
+    /**
+     * Holds the table of logarithms of factorials. The table is built when this class is first used, which the
+     * class loader guarantees to happen only once and to be visible to every thread.
+     */
+    private static final class LogarithmOfFactorialsHolder {
+
+        /**
+         * Table where logarithms of factorials are cached for faster access.
+         */
+        private static final double[] TABLE = build();
+
+        /**
+         * Constructor.
+         */
+        private LogarithmOfFactorialsHolder() {
+        }
+
+        /**
+         * Builds the table of logarithms of factorials.
+         *
+         * @return table of logarithms of factorials.
+         */
+        private static double[] build() {
+            final var table = new double[MAX_CACHED_LOG_FACTORIALS];
+            for (var i = 0; i < MAX_CACHED_LOG_FACTORIALS; i++) {
+                table[i] = gammln(i + 1.);
+            }
+            return table;
+        }
+    }
 }

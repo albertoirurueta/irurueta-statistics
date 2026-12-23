@@ -38,7 +38,7 @@ Conventions: outside the support `p` is 0 and `cdf` is 0 or 1 (no exception); `i
 
 **Special functions**: `Erf` (error function and inverse), `Gamma` (log gamma, factorials, incomplete gamma `gammp`/`gammq`/`invgammp`) and `Beta` (incomplete beta `betai`/`invbetai`). `Gamma extends GaussLegendreQuadrature`, inheriting the quadrature tables (`Y`, `W`, `N_GAU`) used for large arguments (`ASWITCH` threshold); `Beta` uses the same tables when both parameters exceed 3000. `Gamma` caches `gln` and factorial tables, and `ChiSqDist` holds a per-instance `Gamma` to reuse across calls. Discrete `invcdf` for Poisson and binomial uses `DiscreteQuantileSearch`.
 
-Known accuracy limits: `Beta.betai` loses precision when one parameter is very large and the other is 3000 or less (about 4e-7 relative at 1e8), inherited by `BetaDist`, `FDist`, `BinomialDist`; the `BinomialDist` mass has about 2e-6 relative error at n = 1e9; `GeometricDist.invcdf` may not return the smallest `k` where many `k` share the same double cdf value near p = 1.
+Known accuracy limits: `Beta.betai` loses precision when one parameter is very large and the other is 3000 or less (about 4e-7 relative at 1e8), inherited by `BetaDist`, `FDist`, `BinomialDist`; the `BinomialDist` mass has about 2e-6 relative error at n = 1e9. `StudentTDist` rejects degrees of freedom below `StudentTDist.MIN_NU` (1e-300).
 
 Most of this traces back to *Numerical Recipes, 3rd Edition* (class Javadocs cite the section, e.g. §6.14.1 for `NormalDist`, §6.4 for `Beta`, §6.2.2 for `Erf`) — when modifying the numerical algorithms, cross-check against that reference rather than re-deriving from scratch.
 

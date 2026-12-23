@@ -337,7 +337,6 @@ try {
 
 * `Beta.betai`, and therefore `BetaDist`, `FDist` and `BinomialDist`, loses precision when one parameter is very large and the other is 3000 or less: the relative error is about 4e-7 when the large parameter is 1e8.
 * The relative error of the `BinomialDist` probability mass is about 2e-6 for `n = 1e9`.
-* `GeometricDist.invcdf` may not return the smallest `k` when `p` is so close to 1 that many consecutive values of `k` share the same `double` value of the c.d.f.
 
 == Special functions
 
