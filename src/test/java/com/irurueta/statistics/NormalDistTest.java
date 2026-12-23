@@ -414,7 +414,7 @@ class NormalDistTest {
     void propagate_whenSinusoidalAndMeanStdWithResult_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
         final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
 
         final var dist = new NormalDist(mean, standardDeviation);
         final var evaluator = new SinusoidalEvaluator();
@@ -433,7 +433,7 @@ class NormalDistTest {
     void propagate_whenSinusoidalAndMeanStd_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
         final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
 
         final var dist = new NormalDist(mean, standardDeviation);
         final var evaluator = new SinusoidalEvaluator();
@@ -451,7 +451,7 @@ class NormalDistTest {
     void propagate_whenSinusoidalAndDistributionWithResult_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
         final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
 
         final var dist = new NormalDist(mean, standardDeviation);
         final var evaluator = new SinusoidalEvaluator();
@@ -492,7 +492,7 @@ class NormalDistTest {
     void propagateThisDistribution_whenSinusoidalAndResultParameter_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
         final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
 
         final var dist = new NormalDist(mean, standardDeviation);
         final var evaluator = new SinusoidalEvaluator();
@@ -533,7 +533,7 @@ class NormalDistTest {
     void propagate_whenPolynomialAndMeanStdWithResult_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
         final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
 
         final var dist = new NormalDist(mean, standardDeviation);
         final var evaluator = new PolynomialEvaluator();
@@ -552,7 +552,7 @@ class NormalDistTest {
     void propagate_whenPolynomialAndMeanStd_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
         final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
 
         final var dist = new NormalDist(mean, standardDeviation);
         final var evaluator = new PolynomialEvaluator();
@@ -570,7 +570,7 @@ class NormalDistTest {
     void propagate_whenPolynomialAndDistributionWithResult_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
         final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
 
         final var dist = new NormalDist(mean, standardDeviation);
         final var evaluator = new PolynomialEvaluator();
