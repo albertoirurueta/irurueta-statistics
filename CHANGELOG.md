@@ -7,6 +7,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- 19 probability distributions: `UniformDist`, `ExponentialDist`, `CauchyDist`, `LogisticDist`, `LognormalDist`,
+  `RayleighDist`, `WeibullDist`, `LaplaceDist`, `TriangularDist`, `ParetoDist`, `GumbelDist`, `GammaDist`,
+  `BetaDist`, `StudentTDist`, `FDist`, `KSDist`, `PoissonDist`, `BinomialDist` and `GeometricDist`.
+- `ContinuousDistribution` and `DiscreteDistribution` interfaces, implemented by all distributions, including
+  `NormalDist` and `ChiSqDist`.
+- `Copyable` interface and copy constructors on all distributions, which are now serializable; `Gamma` is
+  serializable too.
+- `Beta`, with the regularized incomplete beta function `betai` and its inverse `invbetai`.
+- `ChiSqDist.getMean` and `ChiSqDist.getVariance`.
+
 ### Fixed
 
 - `ChiSqDist.cdf` threw `MaxIterationsExceededException` for ordinary inputs below 200 degrees of freedom, because

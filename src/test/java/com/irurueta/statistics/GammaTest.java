@@ -17,6 +17,8 @@ package com.irurueta.statistics;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -267,6 +269,27 @@ class GammaTest {
         assertEquals(2.0, g.invgammp(g.gammp(1.0, 2.0), 1.0), ABSOLUTE_ERROR);
         assertEquals(3.0, g.invgammp(g.gammp(2.0, 3.0), 2.0), ABSOLUTE_ERROR);
         assertEquals(4.0, g.invgammp(g.gammp(3.0, 4.0), 3.0), ABSOLUTE_ERROR);
+    }
+
+    /**
+     * Checks that a deserialized instance keeps the cached logarithm of the gamma function and gives the same results.
+     *
+     * @throws IOException                    if serialization fails.
+     * @throws ClassNotFoundException         if deserialization fails.
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
+    @Test
+    void serialization_whenRoundTrip_preservesStateAndResults()
+            throws IOException, ClassNotFoundException, MaxIterationsExceededException {
+        final var g = new Gamma();
+        g.gammp(MEDIUM_SHAPE, LARGE_SHAPE);
+
+        final var bytes = SerializationHelper.serialize(g);
+        final var result = SerializationHelper.<Gamma>deserialize(bytes);
+
+        assertNotSame(g, result);
+        assertEquals(g.getGln(), result.getGln(), 0.0);
+        assertEquals(g.gammp(MEDIUM_SHAPE, LARGE_SHAPE), result.gammp(MEDIUM_SHAPE, LARGE_SHAPE), 0.0);
     }
 
     /**

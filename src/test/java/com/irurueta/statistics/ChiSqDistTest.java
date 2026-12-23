@@ -17,7 +17,11 @@ package com.irurueta.statistics;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.io.Serial;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -42,6 +46,26 @@ class ChiSqDistTest {
 
     private static final double SMALL_VALUE = 1e-9;
     private static final double RELATIVE_ERROR = 1e-10;
+
+    /**
+     * Degrees of freedom of the distribution under test.
+     */
+    private static final double NU = 5.0;
+
+    /**
+     * Degrees of freedom of a second distribution.
+     */
+    private static final double OTHER_NU = 8.0;
+
+    /**
+     * Value where functions are evaluated.
+     */
+    private static final double VALUE = 3.0;
+
+    /**
+     * Probability where the inverse c.d.f. is evaluated.
+     */
+    private static final double PROBABILITY = 0.25;
 
     /**
      * Reference values computed with 250-digit decimal arithmetic, as {nu, x, cdf}.
@@ -346,7 +370,223 @@ class ChiSqDistTest {
         assertThrows(IllegalArgumentException.class, () -> dist.invcdf(1.0));
     }
 
+    /**
+     * Checks that the mean equals the degrees of freedom.
+     */
+    @Test
+    void getMean_whenInitialized_returnsNu() {
+        assertEquals(NU, new ChiSqDist(NU).getMean(), 0.0);
+    }
+
+    /**
+     * Checks that the variance is twice the degrees of freedom.
+     */
+    @Test
+    void getVariance_whenInitialized_returnsTwiceNu() {
+        assertEquals(2.0 * NU, new ChiSqDist(NU).getVariance(), 0.0);
+    }
+
+    /**
+     * Checks that the distribution gives the same results when used through {@link ContinuousDistribution}.
+     *
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
+    @Test
+    void cdf_whenUsedAsContinuousDistribution_returnsSameValuesAsStaticMethods()
+            throws MaxIterationsExceededException {
+        final ContinuousDistribution dist = new ChiSqDist(NU);
+
+        assertEquals(ChiSqDist.p(VALUE, NU), dist.p(VALUE), 0.0);
+        assertEquals(ChiSqDist.cdf(VALUE, NU), dist.cdf(VALUE), 0.0);
+        assertEquals(ChiSqDist.invcdf(PROBABILITY, NU), dist.invcdf(PROBABILITY), 0.0);
+        assertEquals(NU, dist.getMean(), 0.0);
+        assertEquals(2.0 * NU, dist.getVariance(), 0.0);
+    }
+
+    /**
+     * Checks that a deserialized instance has the same state and gives the same results.
+     *
+     * @throws IOException                    if serialization fails.
+     * @throws ClassNotFoundException         if deserialization fails.
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
+    @Test
+    void serialization_whenRoundTrip_preservesStateAndResults()
+            throws IOException, ClassNotFoundException, MaxIterationsExceededException {
+        final var dist = new ChiSqDist(NU);
+
+        final var bytes = SerializationHelper.serialize(dist);
+        final var result = SerializationHelper.<ChiSqDist>deserialize(bytes);
+
+        assertNotSame(dist, result);
+        assertSameDistribution(dist, result);
+    }
+
+    /**
+     * Checks that the copy constructor creates an independent instance with the same state.
+     *
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
+    @Test
+    void constructor_whenCopying_createsIndependentInstance() throws MaxIterationsExceededException {
+        final var dist = new ChiSqDist(NU);
+
+        final var result = new ChiSqDist(dist);
+
+        assertNotSame(dist, result);
+        assertSameDistribution(dist, result);
+        result.setNu(OTHER_NU);
+        assertEquals(NU, dist.getNu(), 0.0);
+    }
+
+    /**
+     * Checks that copying a {@code null} instance in the constructor throws {@link NullPointerException}.
+     */
+    @Test
+    void constructor_whenOtherIsNull_throwsNullPointerException() {
+        assertThrows(NullPointerException.class, () -> new ChiSqDist((ChiSqDist) null));
+    }
+
+    /**
+     * Checks that a copy is an independent instance with the same state.
+     *
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
+    @Test
+    void copy_whenCalled_returnsIndependentInstance() throws MaxIterationsExceededException {
+        final var dist = new ChiSqDist(NU);
+
+        final var result = dist.copy();
+
+        assertNotSame(dist, result);
+        assertSameDistribution(dist, result);
+        dist.setNu(OTHER_NU);
+        assertEquals(NU, result.getNu(), 0.0);
+    }
+
+    /**
+     * Checks that the state of another instance replaces the current one.
+     *
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
+    @Test
+    void copyFrom_whenSameClass_copiesState() throws MaxIterationsExceededException {
+        final var source = new ChiSqDist(NU);
+        final var dist = new ChiSqDist(OTHER_NU);
+
+        dist.copyFrom(source);
+
+        assertSameDistribution(source, dist);
+    }
+
+    /**
+     * Checks that copying an instance into itself has no effect.
+     */
+    @Test
+    void copyFrom_whenSelf_keepsState() {
+        final var dist = new ChiSqDist(NU);
+
+        dist.copyFrom(dist);
+
+        assertEquals(NU, dist.getNu(), 0.0);
+    }
+
+    /**
+     * Checks that a {@code null} source throws {@link NullPointerException}.
+     */
+    @Test
+    void copyFrom_whenNull_throwsNullPointerException() {
+        final var dist = new ChiSqDist(NU);
+
+        assertThrows(NullPointerException.class, () -> dist.copyFrom(null));
+    }
+
+    /**
+     * Checks that a source of a different concrete class throws and leaves the destination unmodified.
+     */
+    @Test
+    void copyFrom_whenDifferentClass_throwsIllegalArgumentException() {
+        final var dist = new ChiSqDist(NU);
+        final var other = new OtherChiSqDist(OTHER_NU);
+
+        assertThrows(IllegalArgumentException.class, () -> dist.copyFrom(other));
+        assertEquals(NU, dist.getNu(), 0.0);
+    }
+
+    /**
+     * Checks that the state is copied into the destination.
+     *
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
+    @Test
+    void copyTo_whenSameClass_copiesState() throws MaxIterationsExceededException {
+        final var dist = new ChiSqDist(NU);
+        final var result = new ChiSqDist(OTHER_NU);
+
+        dist.copyTo(result);
+
+        assertSameDistribution(dist, result);
+    }
+
+    /**
+     * Checks that a {@code null} destination throws {@link NullPointerException}.
+     */
+    @Test
+    void copyTo_whenNull_throwsNullPointerException() {
+        final var dist = new ChiSqDist(NU);
+
+        assertThrows(NullPointerException.class, () -> dist.copyTo(null));
+    }
+
+    /**
+     * Checks that a destination of a different concrete class throws and is left unmodified.
+     */
+    @Test
+    void copyTo_whenDifferentClass_throwsIllegalArgumentException() {
+        final var dist = new ChiSqDist(NU);
+        final var result = new OtherChiSqDist(OTHER_NU);
+
+        assertThrows(IllegalArgumentException.class, () -> dist.copyTo(result));
+        assertEquals(OTHER_NU, result.getNu(), 0.0);
+    }
+
     private static double randomNu() {
         return new UniformRandomizer().nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
+    }
+
+    /**
+     * Asserts that two distributions have the same state and give the same results.
+     *
+     * @param expected expected distribution.
+     * @param actual   distribution to be checked.
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
+    private static void assertSameDistribution(final ChiSqDist expected, final ChiSqDist actual)
+            throws MaxIterationsExceededException {
+        assertEquals(expected.getNu(), actual.getNu(), 0.0);
+        assertEquals(expected.p(VALUE), actual.p(VALUE), 0.0);
+        assertEquals(expected.cdf(VALUE), actual.cdf(VALUE), 0.0);
+        assertEquals(expected.invcdf(PROBABILITY), actual.invcdf(PROBABILITY), 0.0);
+    }
+
+    /**
+     * Subclass used to check copies between different concrete classes.
+     */
+    private static final class OtherChiSqDist extends ChiSqDist {
+
+        /**
+         * Serialization version identifier.
+         */
+        @Serial
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * Constructor.
+         *
+         * @param nu degrees of freedom.
+         */
+        private OtherChiSqDist(final double nu) {
+            super(nu);
+        }
     }
 }

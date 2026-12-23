@@ -1,13 +1,13 @@
 = Irurueta Statistics
 :description: Java library for pseudo-random number generation and statistical distributions.
-:keywords: Java statistics library, pseudo-random number generator, normal distribution, Gaussian distribution, chi-squared distribution, UniformRandomizer, GaussianRandomizer, NormalDist, ChiSqDist, uncertainty propagation
+:keywords: ContinuousDistribution, DiscreteDistribution, Poisson distribution, binomial distribution, Student t distribution, Java statistics library, pseudo-random number generator, normal distribution, Gaussian distribution, chi-squared distribution, UniformRandomizer, GaussianRandomizer, NormalDist, ChiSqDist, uncertainty propagation
 
 NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
 
 Irurueta Statistics is a lightweight Java library for generating pseudo-random values and for working with common statistical distributions.
 It provides randomizers that produce uniformly or Gaussian distributed values, distribution classes that evaluate probability density, cumulative distribution, and inverse cumulative distribution functions, and low level special functions used to implement them.
 
-The library is useful when an application needs repeatable pseudo-random data for testing or simulation, needs to evaluate how likely a value is under a normal or chi-squared distribution, or needs to propagate Gaussian uncertainty through a non-linear function.
+The library is useful when an application needs repeatable pseudo-random data for testing or simulation, needs to evaluate how likely a value is under a continuous or discrete statistical distribution, or needs to propagate Gaussian uncertainty through a non-linear function.
 
 == What the library contains
 
@@ -19,21 +19,18 @@ graph TD
     Randomizer["Randomizer base class"]
     Uniform["UniformRandomizer"]
     Gaussian["GaussianRandomizer"]
-    Dist["Distribution classes"]
-    Normal["NormalDist"]
-    ChiSq["ChiSqDist"]
-    Special["Special functions"]
-    Erf["Erf"]
-    Gamma["Gamma"]
+    Cont["ContinuousDistribution"]
+    Disc["DiscreteDistribution"]
+    ContImpl["NormalDist, ChiSqDist and 16 more"]
+    DiscImpl["PoissonDist, BinomialDist, GeometricDist"]
+    Special["Special functions: Erf, Gamma, Beta"]
 
     Randomizer --> Uniform
     Randomizer --> Gaussian
-    Dist --> Normal
-    Dist --> ChiSq
-    Special --> Erf
-    Special --> Gamma
-    Normal --> Erf
-    ChiSq --> Gamma
+    Cont --> ContImpl
+    Disc --> DiscImpl
+    ContImpl --> Special
+    DiscImpl --> Special
 ----
 
 `link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Randomizer.html[Randomizer]`::
@@ -46,8 +43,12 @@ Evaluates the probability density function, cumulative distribution function, an
 `link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ChiSqDist.html[ChiSqDist]`::
 Evaluates the probability density function, cumulative distribution function, and inverse cumulative distribution function of a chi-squared distribution with a given number of degrees of freedom (link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ChiSqDist.java[source]).
 
-`link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Erf.html[Erf]` and `link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Gamma.html[Gamma]`::
-Static utility classes implementing the error function and the gamma function, used internally by `NormalDist` and `ChiSqDist` and available for direct use in other numerical computations (link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Erf.java[Erf source], link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Gamma.java[Gamma source]).
+`link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistribution.html[ContinuousDistribution]` and `link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DiscreteDistribution.html[DiscreteDistribution]`::
+Common interfaces of the distributions, which are all serializable and deep copyable through `link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Copyable.html[Copyable]`.
+Besides the normal and chi-squared distributions, the library provides the uniform, exponential, Cauchy, logistic, log-normal, Rayleigh, Weibull, Laplace, triangular, Pareto, Gumbel, gamma, beta, Student's t, F and Kolmogorov-Smirnov continuous distributions, and the Poisson, binomial and geometric discrete distributions (see xref:distributions.adoc[]).
+
+`link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Erf.html[Erf]`, `link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Gamma.html[Gamma]` and `link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Beta.html[Beta]`::
+Special functions (error function, gamma function and incomplete beta function), used internally by the distributions and available for direct use in other numerical computations (link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Erf.java[Erf source], link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Gamma.java[Gamma source], link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Beta.java[Beta source]).
 
 == Quick example
 

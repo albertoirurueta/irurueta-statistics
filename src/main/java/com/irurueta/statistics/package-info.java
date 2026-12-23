@@ -21,5 +21,7 @@
  * range, mean, standard deviation, etc.
  * Classes on this package can also work with some popular random variable
  * distributions.
+ * Distributions are described by common interfaces for continuous and discrete
+ * random variables, and entities holding data can be deep copied.
  */
 package com.irurueta.statistics;

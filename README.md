@@ -2,7 +2,7 @@
 
 📊 **Irurueta Statistics** is a lightweight Java library for pseudo-random number generation and for working with common statistical distributions.
 
-It provides randomizers that produce uniformly or Gaussian distributed values, distribution classes that evaluate probability density, cumulative distribution, and inverse cumulative distribution functions, and the low-level special functions (gamma, error function) used to implement them.
+It provides randomizers that produce uniformly or Gaussian distributed values, distribution classes that evaluate probability density, cumulative distribution, and inverse cumulative distribution functions, and the low-level special functions (gamma, beta, error function) used to implement them.
 
 [![Build Status](https://github.com/albertoirurueta/irurueta-statistics/actions/workflows/master.yml/badge.svg)](https://github.com/albertoirurueta/irurueta-statistics/actions)
 [![Build Status](https://github.com/albertoirurueta/irurueta-statistics/actions/workflows/develop.yml/badge.svg)](https://github.com/albertoirurueta/irurueta-statistics/actions)
@@ -25,9 +25,12 @@ It provides randomizers that produce uniformly or Gaussian distributed values, d
 ## ✨ Features
 
 - `UniformRandomizer` and `GaussianRandomizer` for generating pseudo-random booleans, ints, longs, floats, and doubles.
-- `NormalDist` and `ChiSqDist` distribution classes exposing p.d.f., c.d.f., and inverse c.d.f. (both as static and instance methods).
+- Distribution classes exposing p.d.f. (or p.m.f.), c.d.f., and inverse c.d.f., both as static and instance methods:
+  - Continuous: normal, chi-squared, uniform, exponential, Cauchy, logistic, log-normal, Rayleigh, Weibull, Laplace, triangular, Pareto, Gumbel, gamma, beta, Student's t, F and Kolmogorov-Smirnov.
+  - Discrete: Poisson, binomial and geometric.
+- Common `ContinuousDistribution` and `DiscreteDistribution` interfaces; all distributions are serializable and deep copyable (`Copyable`).
 - Non-linear propagation of Gaussian uncertainty through arbitrary differentiable functions.
-- `Gamma` and `Erf` special functions (factorials, beta function, incomplete gamma, error function and its inverse) used internally and available for direct use.
+- `Gamma`, `Beta` and `Erf` special functions (factorials, beta function, incomplete gamma and beta functions, error function and its inverse) used internally and available for direct use.
 - Implementation based on the algorithms in _Numerical Recipes, 3rd Edition_.
 - No runtime third-party dependencies.
 
@@ -35,10 +38,11 @@ It provides randomizers that produce uniformly or Gaussian distributed values, d
 graph LR
     Randomizer["Randomizer"] --> Uniform["UniformRandomizer"]
     Randomizer --> Gaussian["GaussianRandomizer"]
-    Special["Gamma / Erf"] --> Dist["Distribution classes"]
-    Dist --> Normal["NormalDist"]
-    Dist --> ChiSq["ChiSqDist"]
-    Normal --> Propagate["Gaussian uncertainty propagation"]
+    Special["Gamma / Beta / Erf"] --> Cont["ContinuousDistribution"]
+    Special --> Disc["DiscreteDistribution"]
+    Cont --> ContImpl["NormalDist, ChiSqDist and 16 more"]
+    Disc --> DiscImpl["PoissonDist, BinomialDist, GeometricDist"]
+    ContImpl --> Propagate["Gaussian uncertainty propagation (NormalDist)"]
 ```
 
 ## 🚦 Project status
@@ -133,6 +137,16 @@ double probability = ChiSqDist.cdf(3.2, degreesOfFreedom);
 
 Classes used: [`ChiSqDist`](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ChiSqDist.html) ([source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ChiSqDist.java)).
 
+### Evaluate other distributions
+
+```java
+import com.irurueta.statistics.PoissonDist;
+import com.irurueta.statistics.WeibullDist;
+
+double quantile = new WeibullDist(2.0, 1.5).invcdf(0.9);
+double atMostThree = PoissonDist.cdf(3, 2.5); // throws the checked MaxIterationsExceededException
+```
+
 ### Propagate Gaussian uncertainty through a function
 
 ```java
@@ -190,6 +204,29 @@ npx antora antora-playbook.yml
 | `GaussianRandomizer` | Generates pseudo-random values following a normal distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GaussianRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GaussianRandomizer.java) |
 | `NormalDist` | p.d.f., c.d.f., inverse c.d.f., and Gaussian uncertainty propagation. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/NormalDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/NormalDist.java) |
 | `ChiSqDist` | p.d.f., c.d.f., and inverse c.d.f. of the chi-squared distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ChiSqDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ChiSqDist.java) |
+| `ContinuousDistribution` | Common interface of continuous distributions. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistribution.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistribution.java) |
+| `DiscreteDistribution` | Common interface of discrete distributions. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DiscreteDistribution.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DiscreteDistribution.java) |
+| `Copyable` | Deep copy contract. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Copyable.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Copyable.java) |
+| `Beta` | Regularized incomplete beta function and its inverse. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Beta.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Beta.java) |
+| `UniformDist` | Uniform distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/UniformDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/UniformDist.java) |
+| `ExponentialDist` | Exponential distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ExponentialDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ExponentialDist.java) |
+| `CauchyDist` | Cauchy distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/CauchyDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/CauchyDist.java) |
+| `LogisticDist` | Logistic distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LogisticDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LogisticDist.java) |
+| `LognormalDist` | Log-normal distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LognormalDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LognormalDist.java) |
+| `RayleighDist` | Rayleigh distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/RayleighDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/RayleighDist.java) |
+| `WeibullDist` | Weibull distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/WeibullDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/WeibullDist.java) |
+| `LaplaceDist` | Laplace distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LaplaceDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LaplaceDist.java) |
+| `TriangularDist` | Triangular distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/TriangularDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/TriangularDist.java) |
+| `ParetoDist` | Pareto distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ParetoDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ParetoDist.java) |
+| `GumbelDist` | Gumbel distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GumbelDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GumbelDist.java) |
+| `GammaDist` | Gamma distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GammaDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GammaDist.java) |
+| `BetaDist` | Beta distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BetaDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BetaDist.java) |
+| `StudentTDist` | Student's t distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/StudentTDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/StudentTDist.java) |
+| `FDist` | F (Fisher-Snedecor) distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/FDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/FDist.java) |
+| `KSDist` | Kolmogorov-Smirnov distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/KSDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/KSDist.java) |
+| `PoissonDist` | Poisson distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/PoissonDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/PoissonDist.java) |
+| `BinomialDist` | Binomial distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BinomialDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BinomialDist.java) |
+| `GeometricDist` | Geometric distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GeometricDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GeometricDist.java) |
 | `Gamma` | Gamma function, factorials, beta function, incomplete gamma function. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Gamma.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Gamma.java) |
 | `Erf` | Error function, complementary error function, and their inverses. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Erf.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Erf.java) |
 

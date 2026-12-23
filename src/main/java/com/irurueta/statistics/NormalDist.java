@@ -19,8 +19,16 @@ package com.irurueta.statistics;
  * Contains methods to work with normal (i.e. Gaussian) distributions.
  * Methods of this class use methods of the Erf class.
  * This class is based in code of Numerical Recipes 3rd ed. section 6.14.1.
+ * <p>
+ * Instances are serializable and can be deep copied following the contract of {@link Copyable}.
+ * </p>
  */
-public class NormalDist {
+public class NormalDist implements ContinuousDistribution, Copyable<NormalDist> {
+    /**
+     * Version of the serialized form of this class.
+     */
+    private static final long serialVersionUID = 1L;
+
     /**
      * Square root of 2.
      */
@@ -73,6 +81,16 @@ public class NormalDist {
     }
 
     /**
+     * Copy constructor. Initializes a Gaussian distribution with the state of provided instance.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+    public NormalDist(final NormalDist other) {
+        this(other.mu, other.sig, null);
+    }
+
+    /**
      * Internal constructor that only assigns fields.
      *
      * @param mu     mean value of Gaussian distribution.
@@ -89,6 +107,7 @@ public class NormalDist {
      *
      * @return mean value of Gaussian distribution.
      */
+    @Override
     public double getMean() {
         return mu;
     }
@@ -127,6 +146,7 @@ public class NormalDist {
      *
      * @return variance of Gaussian distribution.
      */
+    @Override
     public double getVariance() {
         return sig * sig;
     }
@@ -174,6 +194,7 @@ public class NormalDist {
      * @param x point where p.d.f. is evaluated.
      * @return evaluation of p.d.f.
      */
+    @Override
     public double p(final double x) {
         return internalP(x, mu, sig);
     }
@@ -214,6 +235,7 @@ public class NormalDist {
      * @param x point where c.d.f. is evaluated.
      * @return evaluation of c.d.f.
      */
+    @Override
     public double cdf(final double x) {
         return internalCdf(x, mu, sig);
     }
@@ -256,6 +278,7 @@ public class NormalDist {
      * @throws IllegalArgumentException if provided probability value is not
      *                                  between 0.0 and 1.0.
      */
+    @Override
     public double invcdf(final double p) {
         return internalInvcdf(p, mu, sig);
     }
@@ -395,6 +418,48 @@ public class NormalDist {
         final var result = new NormalDist();
         propagateThisDistribution(evaluator, result);
         return result;
+    }
+
+    /**
+     * Creates a deep copy of this instance. Subclasses must override this method to return an instance of their own
+     * class.
+     *
+     * @return a new instance with the same mean and standard deviation.
+     */
+    @Override
+    public NormalDist copy() {
+        return new NormalDist(this);
+    }
+
+    /**
+     * Replaces the state of this instance with the state of provided instance. Subclasses adding state must override
+     * this method and call it before copying the new state.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException     if {@code other} is {@code null}.
+     * @throws IllegalArgumentException if {@code other} is not of the same concrete class as this instance (this
+     *                                  instance is left unmodified).
+     */
+    @Override
+    public void copyFrom(final NormalDist other) {
+        if (getClass() != other.getClass()) {
+            throw new IllegalArgumentException("source and destination must be of the same class");
+        }
+        mu = other.mu;
+        sig = other.sig;
+    }
+
+    /**
+     * Copies the state of this instance into provided instance. It is equivalent to {@code result.copyFrom(this)}.
+     *
+     * @param result instance where the copy is stored.
+     * @throws NullPointerException     if {@code result} is {@code null}.
+     * @throws IllegalArgumentException if {@code result} is not of the same concrete class as this instance
+     *                                  ({@code result} is left unmodified).
+     */
+    @Override
+    public void copyTo(final NormalDist result) {
+        result.copyFrom(this);
     }
 
     /**

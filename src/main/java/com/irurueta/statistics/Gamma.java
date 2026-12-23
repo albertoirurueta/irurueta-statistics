@@ -16,6 +16,9 @@
 
 package com.irurueta.statistics;
 
+import java.io.Serial;
+import java.io.Serializable;
+
 /**
  * Defines the gamma function, which is a function that extends the concept of
  * factorials from natural to real and complex numbers (except zero and negative
@@ -23,12 +26,18 @@ package com.irurueta.statistics;
  * If argument of gamma function is natural and positive, then it relates to
  * factorials as: Gamma(n) = (n - 1)!
  */
-public class Gamma extends GaussLegendreQuadrature {
+public class Gamma extends GaussLegendreQuadrature implements Serializable {
 
     /**
      * Maximum number of logarithm of factorials cached.
      */
     protected static final int MAX_CACHED_LOG_FACTORIALS = 2000;
+
+    /**
+     * Serialization version identifier.
+     */
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     /**
      * Defines when to switch to quadrature method.

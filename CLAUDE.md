@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-`irurueta-statistics` is a small, dependency-free Java 21 library (Maven, `com.irurueta:irurueta-statistics`) providing pseudo-random number generation and common statistical distributions. All production code lives under the single package `com.irurueta.statistics` in `src/main/java`; tests mirror it 1:1 in `src/test/java` (one `*Test.java` per class, JUnit 5).
+`irurueta-statistics` is a small, dependency-free Java 21 library (Maven, `com.irurueta:irurueta-statistics`) providing pseudo-random number generation and common statistical distributions. All production code lives under the single package `com.irurueta.statistics` in `src/main/java`; tests mirror it in `src/test/java` (one `*Test.java` per class with executable code, plus the `SerializationHelper` test utility, JUnit 5).
 
 ## Common commands
 
@@ -28,20 +28,23 @@ cd docs && npx antora antora-playbook.yml
 
 ## Architecture
 
-The library is organized around two independent concerns that share the same special-function building blocks:
+The library is organized around two independent concerns: randomizers, and distributions built on shared special functions.
 
 **Randomizers** (`Randomizer` abstract class → `UniformRandomizer`, `GaussianRandomizer`): wrap a `java.util.Random` (or `SecureRandom`) instance and expose typed `next*`/`fill`/`next*s` generation methods. `Randomizer.create(...)` is a factory that dispatches on `RandomizerType` to build either subclass; `GaussianRandomizer` layers mean/standard-deviation parameters on top of `Random.nextGaussian()`, while `UniformRandomizer` delegates directly to the underlying `Random`/`SecureRandom` methods.
 
-**Distributions and special functions**: `NormalDist` and `ChiSqDist` each expose the same trio of operations — `p` (p.d.f.), `cdf`, `invcdf` — both as static methods (stateless, parameters passed explicitly) and as instance methods (state = distribution parameters set in the constructor/setters). Both distributions are implemented in terms of lower-level special functions rather than computing series directly:
-- `NormalDist` delegates to `Erf` (error function / inverse error function) for `cdf`/`invcdf`.
-- `ChiSqDist` delegates to `Gamma` (incomplete gamma function `gammp`/inverse `invgammp`) for `cdf`/`invcdf`, and holds a per-instance `Gamma` object to reuse across calls (`Gamma` caches `gln` and factorial tables internally, so reuse matters for performance).
-- `Gamma extends GaussLegendreQuadrature`, inheriting the quadrature node/weight tables (`Y`, `W`, `N_GAU`) used to approximate the incomplete gamma function for large arguments (`ASWITCH` threshold).
+**Distributions**: every distribution implements `ContinuousDistribution` or `DiscreteDistribution` (both `Serializable`, with `p`, `cdf`, `invcdf`, `getMean`, `getVariance`) and `Copyable<T>` (`copy`, `copyFrom`, `copyTo`, plus a copy constructor; contract in the `Copyable` Javadoc). Continuous: `NormalDist`, `ChiSqDist`, `UniformDist`, `ExponentialDist`, `CauchyDist`, `LogisticDist`, `LognormalDist`, `RayleighDist`, `WeibullDist`, `LaplaceDist`, `TriangularDist`, `ParetoDist`, `GumbelDist`, `GammaDist`, `BetaDist`, `StudentTDist`, `FDist`, `KSDist`. Discrete: `PoissonDist`, `BinomialDist`, `GeometricDist`. Each offers the evaluations both as static methods (evaluation point first, then parameters in constructor order) and as instance methods that delegate to them; `KSDist` has no parameters, so its static methods are `pdfks`, `pks`, `qks`, `invpks`, `invqks`. The multivariate normal distribution lives in irurueta-algebra (same package, `MultivariateNormalDist`), because it needs matrices and irurueta-algebra depends on this library — never add a class with that name here.
 
-All of this traces back to algorithms in *Numerical Recipes, 3rd Edition* (each class's Javadoc cites the specific section, e.g. §6.14.1 for `NormalDist`, §6.14.8 for `ChiSqDist`, §6.2.2 for `Erf`) — when modifying the numerical algorithms, cross-check against that reference rather than re-deriving from scratch.
+Conventions: outside the support `p` is 0 and `cdf` is 0 or 1 (no exception); `invcdf` accepts only `0 < p < 1`; moments are `NaN` when undefined and `+Infinity` when divergent; discrete `cdf(k)` is `P(X <= k)` (*Numerical Recipes* uses `P(X < k)`). `ChiSqDist` keeps its older behaviour (throws for negative values, accepts `p = 0`). New distribution classes are `final` and validate parameters with the package-private `DistributionValidator`.
+
+**Special functions**: `Erf` (error function and inverse), `Gamma` (log gamma, factorials, incomplete gamma `gammp`/`gammq`/`invgammp`) and `Beta` (incomplete beta `betai`/`invbetai`). `Gamma extends GaussLegendreQuadrature`, inheriting the quadrature tables (`Y`, `W`, `N_GAU`) used for large arguments (`ASWITCH` threshold); `Beta` uses the same tables when both parameters exceed 3000. `Gamma` caches `gln` and factorial tables, and `ChiSqDist` holds a per-instance `Gamma` to reuse across calls. Discrete `invcdf` for Poisson and binomial uses `DiscreteQuantileSearch`.
+
+Known accuracy limits: `Beta.betai` loses precision when one parameter is very large and the other is 3000 or less (about 4e-7 relative at 1e8), inherited by `BetaDist`, `FDist`, `BinomialDist`; the `BinomialDist` mass has about 2e-6 relative error at n = 1e9; `GeometricDist.invcdf` may not return the smallest `k` where many `k` share the same double cdf value near p = 1.
+
+Most of this traces back to *Numerical Recipes, 3rd Edition* (class Javadocs cite the section, e.g. §6.14.1 for `NormalDist`, §6.4 for `Beta`, §6.2.2 for `Erf`) — when modifying the numerical algorithms, cross-check against that reference rather than re-deriving from scratch.
 
 `NormalDist.propagate(...)` implements non-linear propagation of Gaussian uncertainty through an arbitrary differentiable 1D function via a `DerivativeEvaluator` callback interface (evaluate value + derivative at the mean), following a first-order Taylor/Jacobian approximation (ported from `propagateUncertainty.m`, referenced in the Javadoc).
 
-Numerically unstable inputs to the gamma/incomplete-gamma routines can fail to converge; this surfaces as a checked `MaxIterationsExceededException` (extends `StatisticsException`, the package's base checked exception) from `ChiSqDist.cdf`/`invcdf` and `Gamma.gammp`/`gammq`/`invgammp` — callers of chi-squared distribution methods must handle or propagate it.
+Numerically unstable inputs to the incomplete gamma and beta routines can fail to converge; this surfaces as a checked `MaxIterationsExceededException` (extends `StatisticsException`, the package's base checked exception) from `Gamma.gammp`/`gammq`/`invgammp`, `Beta.betai`/`invbetai` and the `cdf`/`invcdf` of `ChiSqDist`, `GammaDist`, `BetaDist`, `StudentTDist`, `FDist`, `PoissonDist` and `BinomialDist`. The interfaces declare it, so callers using them must handle or propagate it.
 
 `BuildInfo` is a singleton (soft-referenced) that reads `build-info.properties`, a resource generated at build time by the `groovy-maven-plugin` execution in `pom.xml` (captures version/commit/branch from CI env vars); it has no bearing on the statistical/randomizer logic.
 
