@@ -37,6 +37,22 @@ class NormalDistTest {
     private static final int TIMES = 10;
 
     /**
+     * Smallest standard deviation used to propagate distributions.
+     */
+    private static final double MIN_STANDARD_DEVIATION = 1e-6;
+
+    /**
+     * Largest standard deviation used to propagate distributions.
+     */
+    private static final double MAX_STANDARD_DEVIATION = 1e-3;
+
+    /**
+     * Minimum ratio between the absolute derivative at the mean and the standard deviation for the first-order
+     * approximation to be compared with random samples.
+     */
+    private static final double MIN_DERIVATIVE_FACTOR = 10.0;
+
+    /**
      * Checks that the empty constructor sets a standard normal distribution.
      */
     @Test
@@ -398,7 +414,7 @@ class NormalDistTest {
     void propagate_whenSinusoidalAndMeanStdWithResult_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
         final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
 
         final var dist = new NormalDist(mean, standardDeviation);
         final var evaluator = new SinusoidalEvaluator();
@@ -417,7 +433,7 @@ class NormalDistTest {
     void propagate_whenSinusoidalAndMeanStd_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
         final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
 
         final var dist = new NormalDist(mean, standardDeviation);
         final var evaluator = new SinusoidalEvaluator();
@@ -435,7 +451,7 @@ class NormalDistTest {
     void propagate_whenSinusoidalAndDistributionWithResult_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
         final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
 
         final var dist = new NormalDist(mean, standardDeviation);
         final var evaluator = new SinusoidalEvaluator();
@@ -453,11 +469,11 @@ class NormalDistTest {
     @Test
     void propagate_whenSinusoidalAndDistribution_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
-        final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
+        final var evaluator = new SinusoidalEvaluator();
+        final var mean = nextMeanAwayFromExtrema(randomizer, evaluator, standardDeviation);
 
         final var dist = new NormalDist(mean, standardDeviation);
-        final var evaluator = new SinusoidalEvaluator();
 
         final var result = NormalDist.propagate(evaluator, dist);
 
@@ -476,7 +492,7 @@ class NormalDistTest {
     void propagateThisDistribution_whenSinusoidalAndResultParameter_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
         final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
 
         final var dist = new NormalDist(mean, standardDeviation);
         final var evaluator = new SinusoidalEvaluator();
@@ -494,11 +510,11 @@ class NormalDistTest {
     @Test
     void propagateThisDistribution_whenSinusoidal_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
-        final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
+        final var evaluator = new SinusoidalEvaluator();
+        final var mean = nextMeanAwayFromExtrema(randomizer, evaluator, standardDeviation);
 
         final var dist = new NormalDist(mean, standardDeviation);
-        final var evaluator = new SinusoidalEvaluator();
 
         final var result = dist.propagateThisDistribution(evaluator);
 
@@ -517,7 +533,7 @@ class NormalDistTest {
     void propagate_whenPolynomialAndMeanStdWithResult_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
         final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
 
         final var dist = new NormalDist(mean, standardDeviation);
         final var evaluator = new PolynomialEvaluator();
@@ -536,7 +552,7 @@ class NormalDistTest {
     void propagate_whenPolynomialAndMeanStd_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
         final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
 
         final var dist = new NormalDist(mean, standardDeviation);
         final var evaluator = new PolynomialEvaluator();
@@ -554,7 +570,7 @@ class NormalDistTest {
     void propagate_whenPolynomialAndDistributionWithResult_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
         final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
 
         final var dist = new NormalDist(mean, standardDeviation);
         final var evaluator = new PolynomialEvaluator();
@@ -572,11 +588,11 @@ class NormalDistTest {
     @Test
     void propagate_whenPolynomialAndDistribution_returnsPropagatedDistribution() {
         final var randomizer = new UniformRandomizer();
-        final var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
-        final var standardDeviation = randomizer.nextDouble(1e-6, 1e-3);
+        final var standardDeviation = randomizer.nextDouble(MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION);
+        final var evaluator = new PolynomialEvaluator();
+        final var mean = nextMeanAwayFromExtrema(randomizer, evaluator, standardDeviation);
 
         final var dist = new NormalDist(mean, standardDeviation);
-        final var evaluator = new PolynomialEvaluator();
 
         final var result = NormalDist.propagate(evaluator, dist);
 
@@ -588,6 +604,24 @@ class NormalDistTest {
         assertGaussianSamplesPropagation(evaluator, mean, standardDeviation, result);
     }
 
+    /**
+     * Checks that propagation matches random samples for the means and standard deviations at the ends of the ranges,
+     * where the sample variance is hardest to estimate.
+     */
+    @Test
+    void propagate_whenExtremeMeanAndStandardDeviation_matchesRandomSamples() {
+        final var evaluator = new PolynomialEvaluator();
+
+        for (final var mean : new double[]{MIN_RANDOM_VALUE, MAX_RANDOM_VALUE}) {
+            for (final var standardDeviation : new double[]{MIN_STANDARD_DEVIATION, MAX_STANDARD_DEVIATION}) {
+                final var result = NormalDist.propagate(evaluator, mean, standardDeviation);
+
+                assertPropagation(evaluator, mean, standardDeviation, result);
+                assertGaussianSamplesPropagation(evaluator, mean, standardDeviation, result);
+            }
+        }
+    }
+
     private static void assertPropagation(
             final NormalDist.DerivativeEvaluator evaluator, final double mean, final double standardDeviation,
             final NormalDist result) {
@@ -596,25 +630,56 @@ class NormalDistTest {
                 ABSOLUTE_ERROR);
     }
 
+    /**
+     * Propagates random Gaussian samples through a function and checks that their mean and standard deviation match
+     * the propagated distribution within {@code RELATIVE_ERROR}.
+     *
+     * @param evaluator         function the samples are propagated through.
+     * @param mean              mean of the sampled distribution.
+     * @param standardDeviation standard deviation of the sampled distribution.
+     * @param result            propagated distribution to be checked.
+     */
     private static void assertGaussianSamplesPropagation(
             final NormalDist.DerivativeEvaluator evaluator, final double mean, final double standardDeviation,
             final NormalDist result) {
         final var gaussRandomizer = new GaussianRandomizer(mean, standardDeviation);
+        // Welford's algorithm: computing the variance as E[y^2] - E[y]^2 cancels almost all significant digits when
+        // the mean is large compared with the standard deviation
         var resultMean = 0.0;
-        var sqrSum = 0.0;
-        for (var i = 0; i < N_SAMPLES; i++) {
-            final var x = gaussRandomizer.nextDouble();
-            final var y = evaluator.evaluate(x);
+        var sqrDeviationSum = 0.0;
+        for (var i = 1; i <= N_SAMPLES; i++) {
+            final var y = evaluator.evaluate(gaussRandomizer.nextDouble());
 
-            resultMean += y / (double) N_SAMPLES;
-            sqrSum += y * y / (double) N_SAMPLES;
+            final var deviation = y - resultMean;
+            resultMean += deviation / i;
+            sqrDeviationSum += deviation * (y - resultMean);
         }
 
-        final var resultStandardDeviation = Math.sqrt(sqrSum - resultMean * resultMean);
+        final var resultStandardDeviation = Math.sqrt(sqrDeviationSum / N_SAMPLES);
 
         assertEquals(resultMean, result.getMean(), RELATIVE_ERROR * Math.abs(resultMean));
         assertEquals(resultStandardDeviation, result.getStandardDeviation(),
                 RELATIVE_ERROR * resultStandardDeviation);
+    }
+
+    /**
+     * Draws a random mean where the first-order approximation of the propagation can be compared with random samples.
+     * That approximation is not accurate next to an extremum of the function, where the derivative is close to zero
+     * compared with the standard deviation and higher order terms dominate, so such means are drawn again.
+     *
+     * @param randomizer        randomizer used to draw means.
+     * @param evaluator         function the distribution is propagated through.
+     * @param standardDeviation standard deviation of the distribution being propagated.
+     * @return a mean between {@code MIN_RANDOM_VALUE} and {@code MAX_RANDOM_VALUE} away from the extrema.
+     */
+    private static double nextMeanAwayFromExtrema(
+            final UniformRandomizer randomizer, final NormalDist.DerivativeEvaluator evaluator,
+            final double standardDeviation) {
+        var mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
+        while (Math.abs(evaluator.evaluateDerivative(mean)) < MIN_DERIVATIVE_FACTOR * standardDeviation) {
+            mean = randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE);
+        }
+        return mean;
     }
 
     private static class SinusoidalEvaluator implements NormalDist.DerivativeEvaluator {
