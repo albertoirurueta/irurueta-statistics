@@ -38,3 +38,11 @@ Press, W.H., Teukolsky, S.A., Vetterling, W.T., and Flannery, B.P. 2007, _Numeri
 `StudentTDist` additionally uses, for large degrees of freedom:
 
 Hill, G.W. 1970, "Algorithm 395: Student's t-distribution", _Communications of the ACM_, 13(10), 617-619.
+
+The randomizers (see xref:random-sampling-algorithms.adoc[]) use section 7.3, "Deviates from Other Distributions", of _Numerical Recipes_ and:
+
+Marsaglia, G. and Tsang, W.W. 2000, "A simple method for generating gamma variables", _ACM Transactions on Mathematical Software_, 26(3), 363-372.
+
+Hörmann, W. 1993, "The transformed rejection method for generating Poisson random variables", _Insurance: Mathematics and Economics_, 12(1), 39-45.
+
+Hörmann, W. 1993, "The generation of binomial random variates", _Journal of Statistical Computation and Simulation_, 46(1-2), 101-110.

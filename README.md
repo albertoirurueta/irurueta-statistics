@@ -2,7 +2,7 @@
 
 📊 **Irurueta Statistics** is a lightweight Java library for pseudo-random number generation and for working with common statistical distributions.
 
-It provides randomizers that produce uniformly or Gaussian distributed values, distribution classes that evaluate probability density, cumulative distribution, and inverse cumulative distribution functions, and the low-level special functions (gamma, beta, error function) used to implement them.
+It provides randomizers that produce values following uniform, Gaussian and other distributions, distribution classes that evaluate probability density, cumulative distribution, and inverse cumulative distribution functions, and the low-level special functions (gamma, beta, error function) used to implement them.
 
 [![Build Status](https://github.com/albertoirurueta/irurueta-statistics/actions/workflows/master.yml/badge.svg)](https://github.com/albertoirurueta/irurueta-statistics/actions)
 [![Build Status](https://github.com/albertoirurueta/irurueta-statistics/actions/workflows/develop.yml/badge.svg)](https://github.com/albertoirurueta/irurueta-statistics/actions)
@@ -25,6 +25,7 @@ It provides randomizers that produce uniformly or Gaussian distributed values, d
 ## ✨ Features
 
 - `UniformRandomizer` and `GaussianRandomizer` for generating pseudo-random booleans, ints, longs, floats, and doubles.
+- A randomizer for each of the other distributions (from `ExponentialRandomizer` to `GeometricRandomizer`), all of them available through `Randomizer.create`.
 - Distribution classes exposing p.d.f. (or p.m.f.), c.d.f., and inverse c.d.f., both as static and instance methods:
   - Continuous: normal, chi-squared, uniform, exponential, Cauchy, logistic, log-normal, Rayleigh, Weibull, Laplace, triangular, Pareto, Gumbel, gamma, beta, Student's t, F and Kolmogorov-Smirnov.
   - Discrete: Poisson, binomial and geometric.
@@ -38,6 +39,7 @@ It provides randomizers that produce uniformly or Gaussian distributed values, d
 graph LR
     Randomizer["Randomizer"] --> Uniform["UniformRandomizer"]
     Randomizer --> Gaussian["GaussianRandomizer"]
+    Randomizer --> Others["DistributionRandomizer and 19 subclasses"]
     Special["Gamma / Beta / Erf"] --> Cont["ContinuousDistribution"]
     Special --> Disc["DiscreteDistribution"]
     Cont --> ContImpl["NormalDist, ChiSqDist and 16 more"]
@@ -112,6 +114,16 @@ double gaussianValue = gaussianRandomizer.nextDouble();
 ```
 
 Classes used: [`UniformRandomizer`](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/UniformRandomizer.html) ([source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/UniformRandomizer.java)), [`GaussianRandomizer`](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GaussianRandomizer.html) ([source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GaussianRandomizer.java)).
+
+Values of the other distributions are generated with their own randomizers:
+
+```java
+import com.irurueta.statistics.GammaRandomizer;
+import com.irurueta.statistics.PoissonRandomizer;
+
+double waitingTime = new GammaRandomizer(2.0, 0.5).nextDouble(); // shape, rate
+int events = new PoissonRandomizer(4.5).nextInt();
+```
 
 ### Evaluate a normal distribution
 
@@ -202,6 +214,26 @@ npx antora antora-playbook.yml
 | --- | --- | --- | --- |
 | `UniformRandomizer` | Generates pseudo-random values uniformly distributed. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/UniformRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/UniformRandomizer.java) |
 | `GaussianRandomizer` | Generates pseudo-random values following a normal distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GaussianRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GaussianRandomizer.java) |
+| `DistributionRandomizer` | Base class of the randomizers of other distributions. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionRandomizer.java) |
+| `ExponentialRandomizer` | Generates exponential distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ExponentialRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ExponentialRandomizer.java) |
+| `CauchyRandomizer` | Generates Cauchy distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/CauchyRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/CauchyRandomizer.java) |
+| `LogisticRandomizer` | Generates logistic distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LogisticRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LogisticRandomizer.java) |
+| `LognormalRandomizer` | Generates log-normal distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LognormalRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LognormalRandomizer.java) |
+| `RayleighRandomizer` | Generates Rayleigh distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/RayleighRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/RayleighRandomizer.java) |
+| `WeibullRandomizer` | Generates Weibull distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/WeibullRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/WeibullRandomizer.java) |
+| `LaplaceRandomizer` | Generates Laplace distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LaplaceRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LaplaceRandomizer.java) |
+| `TriangularRandomizer` | Generates triangular distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/TriangularRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/TriangularRandomizer.java) |
+| `ParetoRandomizer` | Generates Pareto distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ParetoRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ParetoRandomizer.java) |
+| `GumbelRandomizer` | Generates Gumbel distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GumbelRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GumbelRandomizer.java) |
+| `GammaRandomizer` | Generates gamma distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GammaRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GammaRandomizer.java) |
+| `ChiSqRandomizer` | Generates chi-squared distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ChiSqRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ChiSqRandomizer.java) |
+| `BetaRandomizer` | Generates beta distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BetaRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BetaRandomizer.java) |
+| `StudentTRandomizer` | Generates Student's t distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/StudentTRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/StudentTRandomizer.java) |
+| `FRandomizer` | Generates F distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/FRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/FRandomizer.java) |
+| `KSRandomizer` | Generates Kolmogorov-Smirnov distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/KSRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/KSRandomizer.java) |
+| `PoissonRandomizer` | Generates Poisson distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/PoissonRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/PoissonRandomizer.java) |
+| `BinomialRandomizer` | Generates binomial distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BinomialRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BinomialRandomizer.java) |
+| `GeometricRandomizer` | Generates geometric distributed values. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GeometricRandomizer.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GeometricRandomizer.java) |
 | `NormalDist` | p.d.f., c.d.f., inverse c.d.f., and Gaussian uncertainty propagation. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/NormalDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/NormalDist.java) |
 | `ChiSqDist` | p.d.f., c.d.f., and inverse c.d.f. of the chi-squared distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ChiSqDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ChiSqDist.java) |
 | `ContinuousDistribution` | Common interface of continuous distributions. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistribution.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistribution.java) |

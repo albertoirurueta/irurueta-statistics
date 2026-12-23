@@ -6,6 +6,8 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
 
 == Unreleased
 
+✨ Added a randomizer for every distribution other than the uniform and normal ones, which already had one: 19 new classes extending the new `DistributionRandomizer`, each with its own `RandomizerType` and available through `Randomizer.create` (see xref:random-generation.adoc[] and xref:random-sampling-algorithms.adoc[]).
+
 ✨ Added 19 probability distributions: uniform, exponential, Cauchy, logistic, log-normal, Rayleigh, Weibull, Laplace, triangular, Pareto, Gumbel, gamma, beta, Student's t, F, Kolmogorov-Smirnov, Poisson, binomial and geometric, with the common `ContinuousDistribution` and `DiscreteDistribution` interfaces (see xref:distributions.adoc[]).
 
 ✨ Added the `Beta` class with the regularized incomplete beta function and its inverse (see xref:incomplete-beta-function.adoc[]).

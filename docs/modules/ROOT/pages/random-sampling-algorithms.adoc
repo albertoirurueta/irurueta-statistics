@@ -1,0 +1,149 @@
+= Random Sampling Algorithms
+:description: Algorithms used by the randomizers to generate values of each probability distribution.
+:keywords: inverse transform sampling, Marsaglia Tsang, gamma sampling, PTRS, BTRS, Hörmann, transformed rejection, random variate generation
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+This page describes how the randomizers of xref:random-generation.adoc[] generate a value.
+Below, stem:[U] and stem:[V] are independent uniform values in the open interval stem:[(0, 1)] (zeros returned by the internal `Random` are discarded), and stem:[Z] is a standard Gaussian value from `Random.nextGaussian()`.
+
+== Inverse transform
+
+Distributions whose inverse c.d.f. has a closed form return stem:[\operatorname{invcdf}(U)], using the `invcdf` of the matching `*Dist` class:
+
+[stem]
+++++
+\begin{aligned}
+\text{Exponential}(\beta) &: & x &= -\ln(1-U)/\beta \\
+\text{Cauchy}(\mu, \sigma) &: & x &= \mu + \sigma \tan(\pi (U - 1/2)) \\
+\text{Logistic}(\mu, \sigma) &: & x &= \mu + \frac{\sqrt{3}}{\pi} \sigma \ln\frac{U}{1-U} \\
+\text{Rayleigh}(\sigma) &: & x &= \sigma \sqrt{-2 \ln(1-U)} \\
+\text{Weibull}(\lambda, k) &: & x &= \lambda (-\ln(1-U))^{1/k} \\
+\text{Laplace}(\mu, b) &: & x &= \begin{cases} \mu + b \ln(2U) & U \le 1/2 \\ \mu - b \ln(2(1-U)) & U > 1/2 \end{cases} \\
+\text{Pareto}(x_m, \alpha) &: & x &= x_m (1-U)^{-1/\alpha} \\
+\text{Gumbel}(\mu, \beta) &: & x &= \mu - \beta \ln(-\ln U) \\
+\text{Triangular}(a, b, c) &: & x &= \begin{cases} a + \sqrt{U (b-a)(c-a)} & U \le \frac{c-a}{b-a} \\ b - \sqrt{(1-U)(b-a)(b-c)} & U > \frac{c-a}{b-a} \end{cases}
+\end{aligned}
+++++
+
+The distribution classes evaluate some of these expressions in an algebraically equivalent form that is more accurate close to the tails or the mode.
+
+`KSRandomizer` also uses inversion, stem:[x = \operatorname{invpks}(U)], but `KSDist.invpks` has no closed form and solves the equation iteratively.
+
+== Log-normal
+
+[stem]
+++++
+x = e^{\mu + \sigma Z}
+++++
+
+== Gamma
+
+The standard gamma values (rate 1) use the rejection method of Marsaglia and Tsang (2000), as _Numerical Recipes_ section 7.3 does.
+For stem:[\alpha \ge 1], with
+
+[stem]
+++++
+d = \alpha - \frac{1}{3}, \qquad c = \frac{1}{3\sqrt{d}} = \frac{1}{\sqrt{9d}},
+++++
+
+draw stem:[Z] until stem:[v = (1 + cZ)^3 > 0], and accept stem:[g_\alpha = d v] when
+
+[stem]
+++++
+\ln U < \frac{Z^2}{2} + d (1 - v + \ln v).
+++++
+
+For stem:[\alpha < 1] the value is obtained from one of shape stem:[\alpha + 1], working with logarithms because the value itself underflows for small shapes:
+
+[stem]
+++++
+\ln g_\alpha = \ln g_{\alpha+1} + \frac{\ln U}{\alpha}
+++++
+
+== Distributions built on gamma values
+
+stem:[g_a] denotes an independent standard gamma value of shape stem:[a].
+
+[stem]
+++++
+\begin{aligned}
+\text{Gamma}(\alpha, \beta) &: & x &= g_\alpha / \beta \\
+\text{Chi-squared}(\nu) &: & x &= 2 g_{\nu/2} \\
+\text{Beta}(\alpha, \beta) &: & x &= \frac{g_\alpha}{g_\alpha + g_\beta} = \frac{1}{1 + e^{\ln g_\beta - \ln g_\alpha}} \\
+\text{F}(\nu_1, \nu_2) &: & x &= \frac{g_{\nu_1/2} / \nu_1}{g_{\nu_2/2} / \nu_2} = e^{\ln g_{\nu_1/2} - \ln g_{\nu_2/2} + \ln \nu_2 - \ln \nu_1} \\
+\text{Student t}(\nu, \mu, \sigma) &: & x &= \mu + \sigma Z \sqrt{\frac{\nu/2}{g_{\nu/2}}} = \mu + Z e^{\ln \sigma + (\ln(\nu/2) - \ln g_{\nu/2})/2}
+\end{aligned}
+++++
+
+The right hand forms are the ones computed, so that small shapes do not underflow.
+Student's t returns stem:[\mu] when stem:[Z = 0].
+
+== Poisson
+
+For stem:[\lambda < 10], uniform values are multiplied together until the product falls below stem:[e^{-\lambda}]; the result is the number of factors minus one.
+
+For stem:[\lambda \ge 10], the transformed rejection method with squeeze (PTRS) of Hörmann (1993) is used, with
+
+[stem]
+++++
+\begin{aligned}
+b &= 0.931 + 2.53 \sqrt{\lambda} & a &= -0.059 + 0.02483\, b \\
+\frac{1}{\alpha} &= 1.1239 + \frac{1.1328}{b - 3.4} & v_r &= 0.9277 - \frac{3.6224}{b - 2}
+\end{aligned}
+++++
+
+Each attempt takes stem:[u = U - 1/2], stem:[v = V], stem:[u_s = 1/2 - |u|] and the candidate stem:[k = \lfloor (2a/u_s + b) u + \lambda + 0.43 \rfloor].
+It is accepted at once if stem:[u_s \ge 0.07] and stem:[v \le v_r]; rejected if stem:[k < 0], or if stem:[u_s < 0.013] and stem:[v > u_s]; and otherwise accepted when
+
+[stem]
+++++
+\ln\frac{v / \alpha}{a/u_s^2 + b} \le k \ln\lambda - \lambda - \ln k!
+++++
+
+From stem:[\lambda = 2^{32}] every value exceeds `Integer.MAX_VALUE`, which is returned without iterating.
+
+== Binomial
+
+Values are generated for stem:[s = \min(p, 1-p)], returning stem:[n - k] instead of stem:[k] when stem:[p > 1/2].
+
+For stem:[n s < 10], the c.d.f. is inverted sequentially, starting at stem:[P(0) = e^{n \ln(1-s)}] with the recurrence
+
+[stem]
+++++
+P(k) = P(k-1) \frac{s}{1-s} \frac{n-k+1}{k}
+++++
+
+The search starts again with a new uniform value if rounding errors exhaust the support or the term underflows.
+
+For stem:[n s \ge 10], the method BTRS of Hörmann (1993) is used, with
+
+[stem]
+++++
+\begin{aligned}
+\sigma &= \sqrt{n s (1-s)} & b &= 1.15 + 2.53\, \sigma \\
+a &= -0.0873 + 0.0248\, b + 0.01\, s & c &= n s + 0.5 \\
+v_r &= 0.92 - 4.2 / b & \alpha &= (2.83 + 5.1 / b)\, \sigma \\
+m &= \lfloor (n+1) s \rfloor & h &= \ln m! + \ln (n-m)!
+\end{aligned}
+++++
+
+Each attempt takes stem:[u], stem:[v] and stem:[u_s] as above and the candidate stem:[k = \lfloor (2a/u_s + b) u + c \rfloor].
+It is rejected if stem:[k < 0] or stem:[k > n]; accepted at once if stem:[u_s \ge 0.07] and stem:[v \le v_r]; and otherwise accepted when
+
+[stem]
+++++
+\ln\frac{v \alpha}{a/u_s^2 + b} \le h - \ln k! - \ln (n-k)! + (k - m) \ln\frac{s}{1-s}
+++++
+
+== Geometric
+
+The value is the number of failures before the first success, saturated at `Integer.MAX_VALUE`:
+
+[stem]
+++++
+k = \left\lfloor \frac{\ln U}{\ln(1-p)} \right\rfloor
+++++
+
+See xref:reference.adoc[] for the bibliography.

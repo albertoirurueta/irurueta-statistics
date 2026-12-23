@@ -11,4 +11,5 @@
 ** xref:incomplete-beta-function.adoc[Incomplete beta function]
 ** xref:continuous-distributions-algorithm.adoc[Continuous distributions]
 ** xref:discrete-distributions-algorithm.adoc[Discrete distributions]
+** xref:random-sampling-algorithms.adoc[Random sampling]
 * xref:reference.adoc[Reference]

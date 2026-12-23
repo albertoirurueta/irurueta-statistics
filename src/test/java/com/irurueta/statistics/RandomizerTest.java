@@ -16,6 +16,8 @@
 package com.irurueta.statistics;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.security.SecureRandom;
 import java.util.Random;
@@ -617,6 +619,96 @@ class RandomizerTest {
         final var randomizer = Randomizer.create();
 
         assertThrows(IllegalArgumentException.class, () -> randomizer.nextDoubles(-1));
+    }
+
+    /**
+     * Checks that every type creates a randomizer of that type with a default internal random.
+     */
+    @ParameterizedTest
+    @EnumSource(RandomizerType.class)
+    void create_whenAnyType_returnsRandomizerOfThatType(final RandomizerType type) {
+        final var randomizer = Randomizer.create(type);
+
+        assertDefaultInternalRandom(randomizer);
+        assertEquals(type, randomizer.getType());
+    }
+
+    /**
+     * Checks that every type creates a randomizer of that type with a secure internal random.
+     */
+    @ParameterizedTest
+    @EnumSource(RandomizerType.class)
+    void create_whenAnyTypeAndSecure_returnsSecureRandomizerOfThatType(final RandomizerType type) {
+        final var randomizer = Randomizer.create(type, true);
+
+        assertInstanceOf(SecureRandom.class, randomizer.getInternalRandom());
+        assertEquals(type, randomizer.getType());
+    }
+
+    /**
+     * Checks that every type creates a randomizer of that type using the provided internal random.
+     */
+    @ParameterizedTest
+    @EnumSource(RandomizerType.class)
+    void create_whenAnyTypeAndRandomProvided_usesProvidedRandom(final RandomizerType type) {
+        final var random = new Random(SEED);
+
+        final var randomizer = Randomizer.create(type, random);
+
+        assertSame(random, randomizer.getInternalRandom());
+        assertEquals(type, randomizer.getType());
+    }
+
+    /**
+     * Checks that creating a randomizer of any type with a null random throws.
+     */
+    @ParameterizedTest
+    @EnumSource(RandomizerType.class)
+    void create_whenAnyTypeAndNullRandom_throwsNullPointerException(final RandomizerType type) {
+        assertThrows(NullPointerException.class, () -> Randomizer.create(type, null));
+    }
+
+    /**
+     * Checks that a null type creates a uniform randomizer with a default internal random.
+     */
+    @Test
+    void create_whenNullType_returnsUniformRandomizer() {
+        final var randomizer = Randomizer.create((RandomizerType) null);
+
+        assertDefaultInternalRandom(randomizer);
+        assertInstanceOf(UniformRandomizer.class, randomizer);
+    }
+
+    /**
+     * Checks that a null type creates a uniform randomizer with a secure internal random.
+     */
+    @Test
+    void create_whenNullTypeAndSecure_returnsSecureUniformRandomizer() {
+        final var randomizer = Randomizer.create(null, true);
+
+        assertInstanceOf(SecureRandom.class, randomizer.getInternalRandom());
+        assertInstanceOf(UniformRandomizer.class, randomizer);
+    }
+
+    /**
+     * Checks that a null type creates a uniform randomizer using the provided internal random.
+     */
+    @Test
+    void create_whenNullTypeAndRandomProvided_returnsUniformRandomizer() {
+        final var random = new Random(SEED);
+
+        final var randomizer = Randomizer.create((RandomizerType) null, random);
+
+        assertSame(random, randomizer.getInternalRandom());
+        assertInstanceOf(UniformRandomizer.class, randomizer);
+    }
+
+    /**
+     * Checks that creating a randomizer with a null type and a null random throws.
+     */
+    @Test
+    void create_whenNullTypeAndNullRandom_throwsNullPointerException() {
+        assertThrows(NullPointerException.class, () -> Randomizer.create((RandomizerType) null, (Random) null));
     }
 
     private static void assertDefaultInternalRandom(final Randomizer randomizer) {
