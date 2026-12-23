@@ -27,6 +27,16 @@ class GammaTest {
     private static final double ABSOLUTE_ERROR = 1e-8;
     private static final int NUMBER_OF_TRIALS = 10;
 
+    private static final double SHAPE_STEP = 0.5;
+    private static final int NUMBER_OF_SHAPE_STEPS = 199;
+    private static final double QUADRATURE_THRESHOLD = 100.0;
+    private static final int NUMBER_OF_SERIES_POINTS = 10;
+
+    private static final double LARGE_SHAPE = 200.0;
+    private static final double LARGE_X = 2000.0;
+    private static final double MEDIUM_SHAPE = 150.0;
+    private static final double SMALL_X = 0.1;
+
     /**
      * Checks that a new instance has a zero cached logarithm of the gamma function.
      */
@@ -186,6 +196,66 @@ class GammaTest {
     }
 
     /**
+     * Checks that the series converges for every shape parameter below the quadrature threshold and every x below
+     * a + 1.
+     *
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
+    @Test
+    void gammp_whenSeriesUsedBelowQuadratureThreshold_converges() throws MaxIterationsExceededException {
+        final var g = new Gamma();
+
+        for (var i = 1; i <= NUMBER_OF_SHAPE_STEPS; i++) {
+            assertSeriesConverges(g, i * SHAPE_STEP);
+        }
+        assertSeriesConverges(g, Math.nextDown(QUADRATURE_THRESHOLD));
+    }
+
+    /**
+     * Checks that P is one and Q is zero when the quadrature underflows in the upper tail, and that P is zero when
+     * it underflows in the lower tail.
+     *
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
+    @Test
+    void gammp_whenQuadratureUnderflows_returnsTailLimit() throws MaxIterationsExceededException {
+        final var g = new Gamma();
+
+        assertEquals(1.0, g.gammp(LARGE_SHAPE, LARGE_X), 0.0);
+        assertEquals(0.0, g.gammp(MEDIUM_SHAPE, SMALL_X), 0.0);
+    }
+
+    /**
+     * Checks that Q is zero when the quadrature underflows in the upper tail, and that Q is one when it underflows
+     * in the lower tail.
+     *
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
+    @Test
+    void gammq_whenQuadratureUnderflows_returnsTailLimit() throws MaxIterationsExceededException {
+        final var g = new Gamma();
+
+        assertEquals(0.0, g.gammq(LARGE_SHAPE, LARGE_X), 0.0);
+        assertEquals(1.0, g.gammq(MEDIUM_SHAPE, SMALL_X), 0.0);
+    }
+
+    /**
+     * Checks that the inverse incomplete gamma function inverts gammp for large shape parameters.
+     *
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
+    @Test
+    void invgammp_whenLargeA_returnsOriginalX() throws MaxIterationsExceededException {
+        final var g = new Gamma();
+
+        for (final var a : new double[]{60.0, 80.0, 99.5}) {
+            for (final var x : new double[]{a - 5.0, a, a + 5.0}) {
+                assertEquals(x, g.invgammp(g.gammp(a, x), a), ABSOLUTE_ERROR);
+            }
+        }
+    }
+
+    /**
      * Checks that the inverse incomplete gamma function inverts gammp.
      *
      * @throws MaxIterationsExceededException if convergence is not reached.
@@ -197,5 +267,22 @@ class GammaTest {
         assertEquals(2.0, g.invgammp(g.gammp(1.0, 2.0), 1.0), ABSOLUTE_ERROR);
         assertEquals(3.0, g.invgammp(g.gammp(2.0, 3.0), 2.0), ABSOLUTE_ERROR);
         assertEquals(4.0, g.invgammp(g.gammp(3.0, 4.0), 3.0), ABSOLUTE_ERROR);
+    }
+
+    /**
+     * Asserts that P and Q are computed and are complementary for several values of x in (0, a + 1).
+     *
+     * @param g instance to be evaluated.
+     * @param a shape parameter.
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
+    private static void assertSeriesConverges(final Gamma g, final double a) throws MaxIterationsExceededException {
+        final var limit = a + 1.0;
+        for (var i = 1; i < NUMBER_OF_SERIES_POINTS; i++) {
+            final var x = limit * i / NUMBER_OF_SERIES_POINTS;
+            assertEquals(1.0, g.gammp(a, x) + g.gammq(a, x), ABSOLUTE_ERROR);
+        }
+        final var x = Math.nextDown(limit);
+        assertEquals(1.0, g.gammp(a, x) + g.gammq(a, x), ABSOLUTE_ERROR);
     }
 }

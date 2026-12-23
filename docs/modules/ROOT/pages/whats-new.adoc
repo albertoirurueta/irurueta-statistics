@@ -4,6 +4,12 @@
 
 NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
 
+== Unreleased
+
+🐛 Fixed `ChiSqDist.cdf` throwing `MaxIterationsExceededException` for ordinary inputs below 200 degrees of freedom, because the series used by `Gamma` compared the shape parameter, instead of the number of iterations, with the limit of 100 iterations. `ChiSqDist.invcdf`, `Gamma.gammp`, `Gamma.gammq` and `Gamma.invgammp` were affected too.
+
+🐛 Fixed `ChiSqDist.cdf` returning `-0.0` instead of `1.0` for large `x` from 200 degrees of freedom, and `Gamma.gammq` returning `-0.0` instead of `1.0` for very small `x` when `a >= 100`, because the wrong tail was chosen when the quadrature underflowed to zero.
+
 == 1.4.2
 
 ♻️ Fixed all Checkstyle, PMD and SpotBugs findings in the library sources without changing numeric results, wired the Checkstyle and PMD plugins into the `pom.xml` build (with a `spotbugs-exclude.xml` filter), and renamed the parameters of `NormalDist.setMean` and `NormalDist.setStandardDeviation` to `mean` and `standardDeviation`.

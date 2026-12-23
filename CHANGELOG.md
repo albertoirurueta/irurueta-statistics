@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- `ChiSqDist.cdf` threw `MaxIterationsExceededException` for ordinary inputs below 200 degrees of freedom, because
+  the series used by `Gamma` compared the shape parameter, instead of the number of iterations, with the limit of
+  100 iterations. `ChiSqDist.invcdf`, `Gamma.gammp`, `Gamma.gammq` and `Gamma.invgammp` were affected too.
+- From 200 degrees of freedom, `ChiSqDist.cdf` returned `-0.0` instead of `1.0` for large `x`, and `Gamma.gammq`
+  returned `-0.0` instead of `1.0` for very small `x`, because the wrong tail was chosen when the quadrature
+  underflowed to zero.
+
 ## [1.4.2] - 2026-12-12
 
 ### Changed
