@@ -31,6 +31,10 @@ The Maven reports are generated during Maven site execution and are available af
 
 == Bibliography
 
-The algorithms implemented by the `Gamma`, `Erf`, `NormalDist`, and `ChiSqDist` classes (see xref:gamma-function.adoc[], xref:error-function.adoc[], xref:normal-distribution-algorithm.adoc[], and xref:chi-squared-distribution-algorithm.adoc[]) follow the descriptions and reference implementations given in Chapter 6, "Special Functions," of:
+The algorithms implemented by the `Gamma`, `Beta`, `Erf`, `NormalDist`, and `ChiSqDist` classes and by many of the other distributions (see xref:gamma-function.adoc[], xref:incomplete-beta-function.adoc[], xref:error-function.adoc[], xref:normal-distribution-algorithm.adoc[], xref:chi-squared-distribution-algorithm.adoc[], xref:continuous-distributions-algorithm.adoc[], and xref:discrete-distributions-algorithm.adoc[]) follow the descriptions and reference implementations given in Chapter 6, "Special Functions," of:
 
 Press, W.H., Teukolsky, S.A., Vetterling, W.T., and Flannery, B.P. 2007, _Numerical Recipes: The Art of Scientific Computing_, 3rd ed. (New York: Cambridge University Press), ISBN 978-0-521-88068-8. Available at: https://numerical.recipes[numerical.recipes].
+
+`StudentTDist` additionally uses, for large degrees of freedom:
+
+Hill, G.W. 1970, "Algorithm 395: Student's t-distribution", _Communications of the ACM_, 13(10), 617-619.

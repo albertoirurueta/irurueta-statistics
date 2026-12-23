@@ -17,6 +17,9 @@ package com.irurueta.statistics;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -240,6 +243,61 @@ class GammaTest {
     }
 
     /**
+     * Checks that the inverse is exact in the far lower tail, where P(1, x) is x and P(2, x) is x squared over 2.
+     */
+    @Test
+    void invgammp_whenFarLowerTail_returnsKnownValues() throws MaxIterationsExceededException {
+        final var gamma = new Gamma();
+
+        for (final var p : new double[]{1e-300, 1e-100, 1e-20}) {
+            assertEquals(p, gamma.invgammp(p, 1.0), 1e-12 * p);
+            final var expected = Math.sqrt(2.0 * p);
+            assertEquals(expected, gamma.invgammp(p, 2.0), 1e-9 * expected);
+        }
+    }
+
+    /**
+     * Checks that the inverse never returns NaN and inverts P(a, x) for very small probabilities.
+     */
+    @Test
+    void invgammp_whenVerySmallP_invertsGammp() throws MaxIterationsExceededException {
+        final var gamma = new Gamma();
+
+        for (final var a : new double[]{1.0, 2.5, 50.0, 99.9, 250.0, 5000.0}) {
+            for (final var p : new double[]{1e-300, 1e-200, 1e-100, 1e-50, 1e-20, 1e-10}) {
+                final var x = gamma.invgammp(p, a);
+
+                assertTrue(x > 0.0 && Double.isFinite(x));
+                assertEquals(p, gamma.gammp(a, x), 1e-9 * p);
+            }
+        }
+    }
+
+    /**
+     * Checks that the tables of factorials are complete when they are first read from several threads.
+     */
+    @Test
+    void factln_whenCalledFromSeveralThreads_returnsSameValues() throws InterruptedException {
+        final var threads = new Thread[8];
+        final var failures = new AtomicInteger();
+        for (var i = 0; i < threads.length; i++) {
+            threads[i] = new Thread(() -> {
+                for (var n = 0; n < Gamma.MAX_CACHED_LOG_FACTORIALS; n++) {
+                    if (Gamma.factln(n) != Gamma.gammln(n + 1.0) || n <= 170 && Gamma.factrl(n) < 1.0) {
+                        failures.incrementAndGet();
+                    }
+                }
+            });
+            threads[i].start();
+        }
+        for (final var thread : threads) {
+            thread.join();
+        }
+
+        assertEquals(0, failures.get());
+    }
+
+    /**
      * Checks that the inverse incomplete gamma function inverts gammp for large shape parameters.
      *
      * @throws MaxIterationsExceededException if convergence is not reached.
@@ -267,6 +325,27 @@ class GammaTest {
         assertEquals(2.0, g.invgammp(g.gammp(1.0, 2.0), 1.0), ABSOLUTE_ERROR);
         assertEquals(3.0, g.invgammp(g.gammp(2.0, 3.0), 2.0), ABSOLUTE_ERROR);
         assertEquals(4.0, g.invgammp(g.gammp(3.0, 4.0), 3.0), ABSOLUTE_ERROR);
+    }
+
+    /**
+     * Checks that a deserialized instance keeps the cached logarithm of the gamma function and gives the same results.
+     *
+     * @throws IOException                    if serialization fails.
+     * @throws ClassNotFoundException         if deserialization fails.
+     * @throws MaxIterationsExceededException if convergence is not reached.
+     */
+    @Test
+    void serialization_whenRoundTrip_preservesStateAndResults()
+            throws IOException, ClassNotFoundException, MaxIterationsExceededException {
+        final var g = new Gamma();
+        g.gammp(MEDIUM_SHAPE, LARGE_SHAPE);
+
+        final var bytes = SerializationHelper.serialize(g);
+        final var result = SerializationHelper.<Gamma>deserialize(bytes);
+
+        assertNotSame(g, result);
+        assertEquals(g.getGln(), result.getGln(), 0.0);
+        assertEquals(g.gammp(MEDIUM_SHAPE, LARGE_SHAPE), result.gammp(MEDIUM_SHAPE, LARGE_SHAPE), 0.0);
     }
 
     /**

@@ -6,6 +6,14 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
 
 == Unreleased
 
+✨ Added 19 probability distributions: uniform, exponential, Cauchy, logistic, log-normal, Rayleigh, Weibull, Laplace, triangular, Pareto, Gumbel, gamma, beta, Student's t, F, Kolmogorov-Smirnov, Poisson, binomial and geometric, with the common `ContinuousDistribution` and `DiscreteDistribution` interfaces (see xref:distributions.adoc[]).
+
+✨ Added the `Beta` class with the regularized incomplete beta function and its inverse (see xref:incomplete-beta-function.adoc[]).
+
+✨ All distributions, including `NormalDist` and `ChiSqDist`, are now serializable and deep copyable through the new `Copyable` interface; `Gamma` is serializable, and `ChiSqDist` gained `getMean` and `getVariance`.
+
+🐛 Fixed `Gamma.invgammp` and `ChiSqDist.invcdf` returning wrong values, or `NaN`, for probabilities below about 1e-19, and made the factorial tables of `Gamma` safe to use from several threads.
+
 🐛 Fixed `ChiSqDist.cdf` throwing `MaxIterationsExceededException` for ordinary inputs below 200 degrees of freedom, because the series used by `Gamma` compared the shape parameter, instead of the number of iterations, with the limit of 100 iterations. `ChiSqDist.invcdf`, `Gamma.gammp`, `Gamma.gammq` and `Gamma.invgammp` were affected too.
 
 🐛 Fixed `ChiSqDist.cdf` returning `-0.0` instead of `1.0` for large `x` from 200 degrees of freedom, and `Gamma.gammq` returning `-0.0` instead of `1.0` for very small `x` when `a >= 100`, because the wrong tail was chosen when the quadrature underflowed to zero.

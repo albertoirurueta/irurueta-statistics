@@ -174,7 +174,9 @@ P_a + (1 - P_a)\left(1 - e^{1-x}\right), & x \ge 1
 \end{cases}
 ++++
 
-Twelve Halley iterations at most are then applied to refine this guess to full accuracy.
+Halley iterations are then applied to refine this guess to full accuracy.
+The solution is kept inside a bracket that shrinks with the sign of stem:[P(a,x) - p]: a step that leaves the bracket is replaced by a bisection (geometric, because in the far lower tail the solution can be many orders of magnitude below the guess).
+For very small probabilities the initial guess is the leading term of the series, stem:[x = (p\,\Gamma(a+1))^{1/a}].
 
 [source,java]
 ----

@@ -8,4 +8,7 @@
 ** xref:error-function.adoc[Error function]
 ** xref:normal-distribution-algorithm.adoc[Normal distribution]
 ** xref:chi-squared-distribution-algorithm.adoc[Chi-squared distribution]
+** xref:incomplete-beta-function.adoc[Incomplete beta function]
+** xref:continuous-distributions-algorithm.adoc[Continuous distributions]
+** xref:discrete-distributions-algorithm.adoc[Discrete distributions]
 * xref:reference.adoc[Reference]

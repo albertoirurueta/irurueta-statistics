@@ -17,6 +17,8 @@ package com.irurueta.statistics;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -51,6 +53,36 @@ class NormalDistTest {
      * approximation to be compared with random samples.
      */
     private static final double MIN_DERIVATIVE_FACTOR = 10.0;
+
+    /**
+     * Mean of the distribution used in copy, serialization and interface tests.
+     */
+    private static final double MEAN = 2.5;
+
+    /**
+     * Standard deviation of the distribution used in copy, serialization and interface tests.
+     */
+    private static final double STANDARD_DEVIATION = 1.5;
+
+    /**
+     * Mean of the distribution overwritten in copy tests.
+     */
+    private static final double OTHER_MEAN = -7.0;
+
+    /**
+     * Standard deviation of the distribution overwritten in copy tests.
+     */
+    private static final double OTHER_STANDARD_DEVIATION = 4.0;
+
+    /**
+     * Point where the distribution is evaluated through its interface.
+     */
+    private static final double EVALUATION_POINT = 3.25;
+
+    /**
+     * Probability where the inverse c.d.f. is evaluated through the interface.
+     */
+    private static final double PROBABILITY = 0.3;
 
     /**
      * Checks that the empty constructor sets a standard normal distribution.
@@ -622,6 +654,179 @@ class NormalDistTest {
         }
     }
 
+    /**
+     * Checks that the copy constructor creates an independent instance with the same state.
+     */
+    @Test
+    void constructor_whenOtherInstance_copiesState() {
+        final var dist = new NormalDist(MEAN, STANDARD_DEVIATION);
+
+        final var result = new NormalDist(dist);
+        dist.setMean(OTHER_MEAN);
+        dist.setStandardDeviation(OTHER_STANDARD_DEVIATION);
+
+        assertState(MEAN, STANDARD_DEVIATION, result);
+    }
+
+    /**
+     * Checks that the copy constructor rejects a null instance.
+     */
+    @Test
+    void constructor_whenOtherInstanceIsNull_throwsNullPointerException() {
+        assertThrows(NullPointerException.class, () -> new NormalDist(null));
+    }
+
+    /**
+     * Checks that copy returns an independent instance of the same class with the same state.
+     */
+    @Test
+    void copy_whenCalled_returnsIndependentInstanceWithSameState() {
+        final var dist = new NormalDist(MEAN, STANDARD_DEVIATION);
+
+        final var result = dist.copy();
+
+        assertNotSame(dist, result);
+        assertSame(NormalDist.class, result.getClass());
+        assertState(MEAN, STANDARD_DEVIATION, result);
+
+        result.setMean(OTHER_MEAN);
+        result.setStandardDeviation(OTHER_STANDARD_DEVIATION);
+        assertState(MEAN, STANDARD_DEVIATION, dist);
+    }
+
+    /**
+     * Checks that copyFrom replaces the state with the one of the source, which remains independent.
+     */
+    @Test
+    void copyFrom_whenSameClass_copiesState() {
+        final var dist = new NormalDist(MEAN, STANDARD_DEVIATION);
+        final var other = new NormalDist(OTHER_MEAN, OTHER_STANDARD_DEVIATION);
+
+        other.copyFrom(dist);
+
+        assertState(MEAN, STANDARD_DEVIATION, other);
+
+        dist.setMean(OTHER_MEAN);
+        assertState(MEAN, STANDARD_DEVIATION, other);
+    }
+
+    /**
+     * Checks that copying an instance into itself keeps its state.
+     */
+    @Test
+    void copyFrom_whenSameInstance_keepsState() {
+        final var dist = new NormalDist(MEAN, STANDARD_DEVIATION);
+
+        dist.copyFrom(dist);
+
+        assertState(MEAN, STANDARD_DEVIATION, dist);
+    }
+
+    /**
+     * Checks that copyFrom rejects a null source and leaves the instance unmodified.
+     */
+    @Test
+    void copyFrom_whenNull_throwsNullPointerException() {
+        final var dist = new NormalDist(MEAN, STANDARD_DEVIATION);
+
+        assertThrows(NullPointerException.class, () -> dist.copyFrom(null));
+        assertState(MEAN, STANDARD_DEVIATION, dist);
+    }
+
+    /**
+     * Checks that copyFrom rejects a source of a different class and leaves the instance unmodified.
+     */
+    @Test
+    void copyFrom_whenDifferentClass_throwsIllegalArgumentException() {
+        final var dist = new NormalDist(MEAN, STANDARD_DEVIATION);
+        final var other = new OtherNormalDist(OTHER_MEAN, OTHER_STANDARD_DEVIATION);
+
+        assertThrows(IllegalArgumentException.class, () -> dist.copyFrom(other));
+        assertState(MEAN, STANDARD_DEVIATION, dist);
+
+        assertThrows(IllegalArgumentException.class, () -> other.copyFrom(dist));
+        assertState(OTHER_MEAN, OTHER_STANDARD_DEVIATION, other);
+    }
+
+    /**
+     * Checks that copyTo stores the state of the instance into the result.
+     */
+    @Test
+    void copyTo_whenSameClass_copiesState() {
+        final var dist = new NormalDist(MEAN, STANDARD_DEVIATION);
+        final var other = new NormalDist(OTHER_MEAN, OTHER_STANDARD_DEVIATION);
+
+        dist.copyTo(other);
+
+        assertState(MEAN, STANDARD_DEVIATION, other);
+        assertState(MEAN, STANDARD_DEVIATION, dist);
+    }
+
+    /**
+     * Checks that copyTo rejects a null result.
+     */
+    @Test
+    void copyTo_whenNull_throwsNullPointerException() {
+        final var dist = new NormalDist(MEAN, STANDARD_DEVIATION);
+
+        assertThrows(NullPointerException.class, () -> dist.copyTo(null));
+    }
+
+    /**
+     * Checks that copyTo rejects a result of a different class and leaves it unmodified.
+     */
+    @Test
+    void copyTo_whenDifferentClass_throwsIllegalArgumentException() {
+        final var dist = new NormalDist(MEAN, STANDARD_DEVIATION);
+        final var result = new OtherNormalDist(OTHER_MEAN, OTHER_STANDARD_DEVIATION);
+
+        assertThrows(IllegalArgumentException.class, () -> dist.copyTo(result));
+        assertState(OTHER_MEAN, OTHER_STANDARD_DEVIATION, result);
+    }
+
+    /**
+     * Checks that a serialized and deserialized distribution keeps its state.
+     */
+    @Test
+    void serialization_whenRoundTrip_keepsState() throws IOException, ClassNotFoundException {
+        final var dist = new NormalDist(MEAN, STANDARD_DEVIATION);
+
+        final var bytes = SerializationHelper.serialize(dist);
+        final var result = SerializationHelper.<NormalDist>deserialize(bytes);
+
+        assertNotSame(dist, result);
+        assertState(MEAN, STANDARD_DEVIATION, result);
+    }
+
+    /**
+     * Checks that using the distribution through its interface gives the same values as the static methods.
+     */
+    @Test
+    void cdf_whenUsedThroughContinuousDistribution_matchesStaticMethods() throws MaxIterationsExceededException {
+        final ContinuousDistribution dist = new NormalDist(MEAN, STANDARD_DEVIATION);
+
+        assertEquals(NormalDist.p(EVALUATION_POINT, MEAN, STANDARD_DEVIATION), dist.p(EVALUATION_POINT), 0.0);
+        assertEquals(NormalDist.cdf(EVALUATION_POINT, MEAN, STANDARD_DEVIATION), dist.cdf(EVALUATION_POINT), 0.0);
+        assertEquals(NormalDist.invcdf(PROBABILITY, MEAN, STANDARD_DEVIATION), dist.invcdf(PROBABILITY), 0.0);
+        assertEquals(MEAN, dist.getMean(), 0.0);
+        assertEquals(STANDARD_DEVIATION * STANDARD_DEVIATION, dist.getVariance(), 0.0);
+    }
+
+    /**
+     * Checks that infinities and NaN follow the conventions of the interface.
+     */
+    @Test
+    void cdf_whenNonFinitePointThroughContinuousDistribution_followsConventions() throws MaxIterationsExceededException {
+        final ContinuousDistribution dist = new NormalDist(MEAN, STANDARD_DEVIATION);
+
+        assertEquals(0.0, dist.cdf(Double.NEGATIVE_INFINITY), 0.0);
+        assertEquals(1.0, dist.cdf(Double.POSITIVE_INFINITY), 0.0);
+        assertEquals(0.0, dist.p(Double.NEGATIVE_INFINITY), 0.0);
+        assertEquals(0.0, dist.p(Double.POSITIVE_INFINITY), 0.0);
+        assertTrue(Double.isNaN(dist.cdf(Double.NaN)));
+        assertTrue(Double.isNaN(dist.p(Double.NaN)));
+    }
+
     private static void assertPropagation(
             final NormalDist.DerivativeEvaluator evaluator, final double mean, final double standardDeviation,
             final NormalDist result) {
@@ -682,6 +887,18 @@ class NormalDistTest {
         return mean;
     }
 
+    /**
+     * Checks the state of a distribution.
+     *
+     * @param mean              expected mean.
+     * @param standardDeviation expected standard deviation.
+     * @param dist              distribution to be checked.
+     */
+    private static void assertState(final double mean, final double standardDeviation, final NormalDist dist) {
+        assertEquals(mean, dist.getMean(), 0.0);
+        assertEquals(standardDeviation, dist.getStandardDeviation(), 0.0);
+    }
+
     private static class SinusoidalEvaluator implements NormalDist.DerivativeEvaluator {
         @Override
         public double evaluate(final double x) {
@@ -703,6 +920,26 @@ class NormalDistTest {
         @Override
         public double evaluateDerivative(final double x) {
             return 2.0 * x;
+        }
+    }
+
+    /**
+     * Subclass used to check that copies between different concrete classes are rejected.
+     */
+    private static final class OtherNormalDist extends NormalDist {
+        /**
+         * Version of the serialized form of this class.
+         */
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * Constructor with mean and standard deviation.
+         *
+         * @param mean              mean of the distribution.
+         * @param standardDeviation standard deviation of the distribution.
+         */
+        private OtherNormalDist(final double mean, final double standardDeviation) {
+            super(mean, standardDeviation);
         }
     }
 }

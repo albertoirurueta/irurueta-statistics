@@ -1,0 +1,81 @@
+= Incomplete Beta Function
+:description: Algorithm behind the Beta class: the regularized incomplete beta function and its inverse.
+:keywords: incomplete beta function, inverse incomplete beta function, continued fraction, Gauss-Legendre quadrature, Beta class, Numerical Recipes
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The `Beta` class implements the regularized incomplete beta function and its inverse, following section 6.4 of _Numerical Recipes, 3rd Edition_ (see xref:reference.adoc[]).
+It is stateless and thread-safe, and it is used by `BetaDist`, `StudentTDist`, `FDist` and `BinomialDist`.
+
+== Definition
+
+For stem:[a > 0], stem:[b > 0] and stem:[0 \le x \le 1],
+
+[stem]
+++++
+I_x(a,b) = \frac{B_x(a,b)}{B(a,b)} = \frac{1}{B(a,b)} \int_0^x t^{a-1} (1-t)^{b-1}\, dt, \qquad B(a,b) = \frac{\Gamma(a)\,\Gamma(b)}{\Gamma(a+b)}
+++++
+
+with stem:[I_0 = 0], stem:[I_1 = 1] and the symmetry relation
+
+[stem]
+++++
+I_x(a,b) = 1 - I_{1-x}(b,a)
+++++
+
+== Evaluation
+
+`Beta.betai(a, b, x)` selects a method from the parameters:
+
+[mermaid]
+----
+flowchart TD
+    Start["betai(a, b, x)"] --> Ends{"x is 0 or 1?"}
+    Ends -->|yes| Return["return x"]
+    Ends -->|no| Big{"a and b above 3000?"}
+    Big -->|yes| Quad["Gauss-Legendre quadrature"]
+    Big -->|no| Side{"x below (a+1)/(a+b+2)?"}
+    Side -->|yes| Cf["continued fraction"]
+    Side -->|no| Sym["continued fraction for 1 - I(1-x, b, a)"]
+----
+
+The continued fraction is evaluated with the modified Lentz method and converges quickly for stem:[x < (a+1)/(a+b+2)].
+It throws `MaxIterationsExceededException` if it reaches 10000 iterations.
+When both parameters are large, the integrand is sharply peaked around stem:[a/(a+b)] and is integrated numerically instead.
+
+== Inverse
+
+`Beta.invbetai(p, a, b)` solves stem:[I_x(a,b) = p] starting from the initial guess of _Numerical Recipes_ and refining it with Halley's method inside a bracket that shrinks at every step, falling back to bisection when a step leaves it.
+It returns 0 for stem:[p \le 0] and 1 for stem:[p \ge 1], and throws `MaxIterationsExceededException` when it does not converge.
+
+== Accuracy
+
+Precision is lost when one parameter is very large and the other is 3000 or less: the relative error is about stem:[4 \times 10^{-7}] when the large parameter is stem:[10^8].
+
+[source,java]
+----
+import com.irurueta.statistics.Beta;
+import com.irurueta.statistics.MaxIterationsExceededException;
+
+try {
+    double value = Beta.betai(2.0, 3.0, 0.25);
+    double x = Beta.invbetai(value, 2.0, 3.0);
+} catch (final MaxIterationsExceededException e) {
+    // convergence was not reached for these inputs
+}
+----
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `Beta`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Beta.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Beta.java[source]
+
+| `MaxIterationsExceededException`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/MaxIterationsExceededException.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/MaxIterationsExceededException.java[source]
+|===

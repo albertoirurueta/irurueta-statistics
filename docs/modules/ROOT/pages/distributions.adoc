@@ -1,10 +1,115 @@
 = Statistical Distributions
-:description: Evaluate normal and chi-squared distributions, propagate uncertainty, and use the underlying special functions.
-:keywords: NormalDist, ChiSqDist, probability density function, cumulative distribution function, inverse cdf, Gaussian uncertainty propagation, Mahalanobis distance, Erf, Gamma function, chi-squared distribution, normal distribution
+:description: Evaluate continuous and discrete statistical distributions, copy and serialize them, propagate uncertainty, and use the underlying special functions.
+:keywords: ContinuousDistribution, DiscreteDistribution, Copyable, beta distribution, Student t distribution, F distribution, gamma distribution, Poisson distribution, binomial distribution, NormalDist, ChiSqDist, probability density function, cumulative distribution function, inverse cdf, Gaussian uncertainty propagation, Mahalanobis distance, Erf, Gamma function, chi-squared distribution, normal distribution
 
-`NormalDist` and `ChiSqDist` evaluate the probability density function (p.d.f.), cumulative distribution function (c.d.f.), and inverse cumulative distribution function of the normal and chi-squared distributions.
-Each method is available both as a static call with explicit distribution parameters and as an instance call that reuses the mean, standard deviation, or degrees of freedom stored in the object.
-This page focuses on usage; for the underlying formulas and algorithms, see xref:normal-distribution-algorithm.adoc[], xref:chi-squared-distribution-algorithm.adoc[], xref:gamma-function.adoc[], and xref:error-function.adoc[].
+Every distribution in the library is a class that holds its parameters and evaluates the probability density (or mass) function `p`, the cumulative distribution function `cdf` and its inverse `invcdf`.
+Each evaluation is available both as a static call with explicit distribution parameters (evaluation point first, then the parameters in constructor order) and as an instance call that uses the parameters stored in the object.
+This page focuses on usage; for the underlying formulas and algorithms, see xref:continuous-distributions-algorithm.adoc[], xref:discrete-distributions-algorithm.adoc[], xref:normal-distribution-algorithm.adoc[], xref:chi-squared-distribution-algorithm.adoc[], xref:gamma-function.adoc[], xref:incomplete-beta-function.adoc[], and xref:error-function.adoc[].
+
+== Shared interfaces
+
+Continuous distributions implement `ContinuousDistribution` and discrete ones implement `DiscreteDistribution`.
+Both extend `java.io.Serializable` and declare `getMean` and `getVariance`.
+
+[mermaid]
+----
+classDiagram
+    class ContinuousDistribution {
+        &lt;&lt;interface&gt;&gt;
+        +p(double x) double
+        +cdf(double x) double
+        +invcdf(double p) double
+        +getMean() double
+        +getVariance() double
+    }
+    class DiscreteDistribution {
+        &lt;&lt;interface&gt;&gt;
+        +p(int k) double
+        +cdf(int k) double
+        +invcdf(double p) int
+        +getMean() double
+        +getVariance() double
+    }
+    ContinuousDistribution <|.. NormalDist
+    ContinuousDistribution <|.. ChiSqDist
+    ContinuousDistribution <|.. StudentTDist
+    DiscreteDistribution <|.. PoissonDist
+    DiscreteDistribution <|.. BinomialDist
+    DiscreteDistribution <|.. GeometricDist
+----
+
+The diagram shows only some of the implementations.
+
+[source,java]
+----
+import com.irurueta.statistics.ContinuousDistribution;
+import com.irurueta.statistics.ExponentialDist;
+import com.irurueta.statistics.MaxIterationsExceededException;
+import com.irurueta.statistics.StudentTDist;
+
+ContinuousDistribution[] distributions = {new ExponentialDist(2.0), new StudentTDist(5.0, 0.0, 1.0)};
+
+try {
+    for (final ContinuousDistribution distribution : distributions) {
+        final double median = distribution.invcdf(0.5);
+    }
+} catch (final MaxIterationsExceededException e) {
+    // convergence was not reached
+}
+----
+
+The interfaces declare the checked `MaxIterationsExceededException` on `cdf` and `invcdf`.
+Classes whose computations cannot fail to converge override those methods without a `throws` clause, so no `try` block is needed when the concrete type is used.
+
+== Conventions
+
+[cols="1,3", options="header"]
+|===
+| Topic
+| Behaviour
+
+| Outside the support
+| No exception is thrown: the density is 0, and the c.d.f. is 0 below the support and 1 above it.
+
+| Ends of the support
+| At a finite end of the support the density is its limit, which may be `+Infinity`.
+
+| Infinities and `NaN`
+| `cdf(-Infinity)` is 0, `cdf(+Infinity)` is 1, the density at both infinities is 0, and `NaN` gives `NaN`.
+
+| Domain of `invcdf`
+| Only `0 < p < 1` is accepted; other values throw `IllegalArgumentException`.
+
+| Discrete distributions
+| Supports start at 0, `cdf(k)` is `P(X \<= k)` and `invcdf(p)` is the smallest `k` with `cdf(k) >= p`. _Numerical Recipes_ uses `P(X < k)` instead, so its value at `k` is `cdf(k - 1)` here.
+
+| Undefined or divergent moments
+| `getMean` and `getVariance` return `NaN` when the moment is undefined and `+Infinity` when it is divergent.
+
+| Parameters
+| Constructors and setters throw `IllegalArgumentException` for invalid values, leaving the instance unmodified.
+|===
+
+`ChiSqDist` predates these conventions and keeps its own behaviour: it throws `IllegalArgumentException` for negative values (and its density also for zero) instead of returning 0, does not treat infinities or `NaN` specially, and its `invcdf` also accepts `p = 0`.
+
+== Copy and serialization
+
+All distributions are serializable and implement `Copyable`, which provides `copy()`, `copyFrom(other)` and `copyTo(result)`, in addition to a copy constructor.
+Copies are deep and exact.
+`copyFrom` and `copyTo` throw `NullPointerException` for `null`, and `IllegalArgumentException` when source and destination are not of the same concrete class.
+Instances are not thread-safe.
+
+[source,java]
+----
+import com.irurueta.statistics.GammaDist;
+
+GammaDist original = new GammaDist(3.0, 1.5);
+GammaDist copy = original.copy();
+GammaDist other = new GammaDist(original);
+
+GammaDist target = new GammaDist(1.0, 1.0);
+target.copyFrom(original);
+----
 
 == Normal distribution
 
@@ -97,12 +202,149 @@ double probabilityBelow = ChiSqDist.cdf(3.0, 5.0);
 double valueAt95Percent = ChiSqDist.invcdf(0.95, 5.0);
 ----
 
-== Special functions
+== Other continuous distributions
 
-`Erf` and `Gamma` implement the special functions used internally by `NormalDist` and `ChiSqDist`, and are available for direct use in other numerical computations.
+All the classes in this table are `final`.
+Formulas are given in xref:continuous-distributions-algorithm.adoc[].
+
+[cols="2,3,3", options="header"]
+|===
+| Constructor
+| Parameters and support
+| Notes
+
+| `UniformDist(a, b)`
+| `a < b`; `[a, b]`
+| Both limits are changed together with `setRange(a, b)`.
+
+| `ExponentialDist(beta)`
+| Rate `beta > 0`; `x >= 0`
+|
+
+| `CauchyDist(mu, sig)`
+| Location `mu`, scale `sig > 0`; all reals
+| Mean and variance are `NaN`.
+
+| `LogisticDist(mu, sig)`
+| Mean `mu`, standard deviation `sig > 0`; all reals
+| `sig` is not the usual scale `s = sig sqrt(3) / pi`.
+
+| `LognormalDist(mu, sig)`
+| `sig > 0`; `x > 0`
+| `mu` and `sig` refer to `ln x`.
+
+| `RayleighDist(sig)`
+| Scale `sig > 0`; `x >= 0`
+|
+
+| `WeibullDist(lambda, k)`
+| Scale `lambda > 0`, shape `k > 0`; `x >= 0`
+|
+
+| `LaplaceDist(mu, b)`
+| Location `mu`, scale `b > 0`; all reals
+|
+
+| `TriangularDist(a, b, c)`
+| Minimum `a`, maximum `b`, mode `c`, with `a < b` and `a \<= c \<= b`; `[a, b]`
+| Parameters are changed together with `setParameters(a, b, c)`.
+
+| `ParetoDist(xm, alpha)`
+| Scale `xm > 0`, shape `alpha > 0`; `x >= xm`
+| Moments diverge for small `alpha`.
+
+| `GumbelDist(mu, beta)`
+| Location `mu`, scale `beta > 0`; all reals
+| Maximum version.
+
+| `GammaDist(alpha, beta)`
+| Shape `alpha > 0`, rate `beta > 0`; `x >= 0`
+| `cdf` and `invcdf` throw `MaxIterationsExceededException`.
+
+| `BetaDist(alpha, beta)`
+| Shapes `alpha > 0`, `beta > 0`; `[0, 1]`
+| `cdf` and `invcdf` throw `MaxIterationsExceededException`.
+
+| `StudentTDist(nu, mu, sig)`
+| Degrees of freedom `nu > 0`, location `mu`, scale `sig > 0`; all reals
+| `cdf` and `invcdf` throw `MaxIterationsExceededException`.
+
+| `FDist(nu1, nu2)`
+| Degrees of freedom `nu1 > 0`, `nu2 > 0`; `x >= 0`
+| `cdf` and `invcdf` throw `MaxIterationsExceededException`.
+
+| `KSDist()`
+| No parameters; positive values
+| Kolmogorov-Smirnov limiting distribution. Static methods are named `pdfks`, `pks`, `qks`, `invpks` and `invqks`.
+|===
 
 [source,java]
 ----
+import com.irurueta.statistics.KSDist;
+import com.irurueta.statistics.WeibullDist;
+
+double density = WeibullDist.p(1.2, 2.0, 1.5);
+double quantile = new WeibullDist(2.0, 1.5).invcdf(0.9);
+
+double n = 100.0;
+double d = 0.12;
+double significance = KSDist.qks((Math.sqrt(n) + 0.12 + 0.11 / Math.sqrt(n)) * d);
+----
+
+== Discrete distributions
+
+Formulas are given in xref:discrete-distributions-algorithm.adoc[].
+
+[cols="2,3,3", options="header"]
+|===
+| Constructor
+| Parameters and support
+| Notes
+
+| `PoissonDist(lambda)`
+| Mean `lambda > 0`; `k = 0, 1, 2, ...`
+| `cdf` and `invcdf` throw `MaxIterationsExceededException`.
+
+| `BinomialDist(n, successProbability)`
+| `n > 0` trials, probability in `(0, 1)`; `0 \<= k \<= n`
+| `cdf` and `invcdf` throw `MaxIterationsExceededException`.
+
+| `GeometricDist(successProbability)`
+| Probability in `(0, 1)`; `k = 0, 1, 2, ...`
+| Counts the failures before the first success.
+|===
+
+The success probability is read and written with `getSuccessProbability` and `setSuccessProbability`, to avoid confusion with the method `p`.
+
+[source,java]
+----
+import com.irurueta.statistics.BinomialDist;
+import com.irurueta.statistics.MaxIterationsExceededException;
+
+BinomialDist binomial = new BinomialDist(10, 0.3);
+
+double exactlyThree = binomial.p(3);
+
+try {
+    double atMostThree = binomial.cdf(3);
+    int median = binomial.invcdf(0.5);
+} catch (final MaxIterationsExceededException e) {
+    // convergence was not reached for these inputs
+}
+----
+
+== Accuracy limits
+
+* `Beta.betai`, and therefore `BetaDist`, `FDist` and `BinomialDist`, loses precision when one parameter is very large and the other is 3000 or less: the relative error is about 4e-7 when the large parameter is 1e8.
+* The relative error of the `BinomialDist` probability mass is about 2e-6 for `n = 1e9`.
+
+== Special functions
+
+`Erf`, `Gamma` and `Beta` implement the special functions used internally by the distributions, and are available for direct use in other numerical computations.
+
+[source,java]
+----
+import com.irurueta.statistics.Beta;
 import com.irurueta.statistics.Erf;
 import com.irurueta.statistics.Gamma;
 
@@ -112,8 +354,10 @@ double complementaryErrorFunction = Erf.erfc(1.0);
 Gamma gamma = new Gamma();
 double logGamma = Gamma.gammln(5.0);
 double regularizedLowerIncompleteGamma = gamma.gammp(2.0, 3.0);
+double regularizedIncompleteBeta = Beta.betai(2.0, 3.0, 0.25);
 ----
 
+`gammp` and `betai` declare `MaxIterationsExceededException`, so these calls belong in a `try` block.
 `Gamma` extends `GaussLegendreQuadrature`, which supplies the quadrature nodes and weights used to evaluate the incomplete gamma function; both `gammp` and `gammq` can throw `MaxIterationsExceededException` for the same reason as `ChiSqDist.cdf` and `ChiSqDist.invcdf`.
 
 == API reference
@@ -131,6 +375,75 @@ double regularizedLowerIncompleteGamma = gamma.gammp(2.0, 3.0);
 
 | `ChiSqDist`
 | link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ChiSqDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ChiSqDist.java[source]
+
+| `ContinuousDistribution`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistribution.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistribution.java[source]
+
+| `DiscreteDistribution`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DiscreteDistribution.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DiscreteDistribution.java[source]
+
+| `Copyable`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Copyable.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Copyable.java[source]
+
+| `UniformDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/UniformDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/UniformDist.java[source]
+
+| `ExponentialDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ExponentialDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ExponentialDist.java[source]
+
+| `CauchyDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/CauchyDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/CauchyDist.java[source]
+
+| `LogisticDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LogisticDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LogisticDist.java[source]
+
+| `LognormalDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LognormalDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LognormalDist.java[source]
+
+| `RayleighDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/RayleighDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/RayleighDist.java[source]
+
+| `WeibullDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/WeibullDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/WeibullDist.java[source]
+
+| `LaplaceDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LaplaceDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LaplaceDist.java[source]
+
+| `TriangularDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/TriangularDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/TriangularDist.java[source]
+
+| `ParetoDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ParetoDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ParetoDist.java[source]
+
+| `GumbelDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GumbelDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GumbelDist.java[source]
+
+| `GammaDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GammaDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GammaDist.java[source]
+
+| `BetaDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BetaDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BetaDist.java[source]
+
+| `StudentTDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/StudentTDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/StudentTDist.java[source]
+
+| `FDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/FDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/FDist.java[source]
+
+| `KSDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/KSDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/KSDist.java[source]
+
+| `PoissonDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/PoissonDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/PoissonDist.java[source]
+
+| `BinomialDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BinomialDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BinomialDist.java[source]
+
+| `GeometricDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GeometricDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GeometricDist.java[source]
+
+| `Beta`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Beta.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Beta.java[source]
 
 | `MaxIterationsExceededException`
 | link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/MaxIterationsExceededException.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/MaxIterationsExceededException.java[source]

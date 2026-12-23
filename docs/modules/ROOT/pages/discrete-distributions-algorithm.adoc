@@ -1,0 +1,81 @@
+= Discrete Distributions
+:description: Probability mass, cumulative distribution, inverse and moments of the Poisson, binomial and geometric distributions.
+:keywords: discrete distributions, Poisson distribution, binomial distribution, geometric distribution, probability mass function, quantile search
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+This page gives the formulas of the discrete distributions.
+For usage and the shared conventions, see xref:distributions.adoc[].
+The c.d.f. is stem:[\operatorname{cdf}(k) = P(X \le k)], whereas _Numerical Recipes_ uses stem:[P(X < k)].
+
+== Poisson
+
+`PoissonDist(lambda)`, support stem:[k = 0, 1, 2, \ldots] (section 6.14.13). stem:[Q] is the regularized upper incomplete gamma function of xref:gamma-function.adoc[].
+
+[stem]
+++++
+\begin{aligned}
+p(k) &= \frac{\lambda^k e^{-\lambda}}{k!} \\
+\operatorname{cdf}(k) &= Q(k+1, \lambda) \\
+\operatorname{Mean} &= \lambda \\
+\operatorname{Var} &= \lambda
+\end{aligned}
+++++
+
+== Binomial
+
+`BinomialDist(n, q)`, support stem:[0 \le k \le n] (section 6.14.14), where stem:[q] is the success probability.
+
+[stem]
+++++
+\begin{aligned}
+p(k) &= \binom{n}{k} q^k (1-q)^{n-k} \\
+\operatorname{cdf}(k) &= I_{1-q}(n-k, k+1) \quad (k < n) \\
+\operatorname{Mean} &= nq \\
+\operatorname{Var} &= nq(1-q)
+\end{aligned}
+++++
+
+The mass is computed through logarithms of factorials, so its relative error grows with stem:[n] (about stem:[2 \times 10^{-6}] for stem:[n = 10^9]).
+The c.d.f. uses the xref:incomplete-beta-function.adoc[incomplete beta function] and shares its accuracy limits.
+
+== Geometric
+
+`GeometricDist(q)`: number of failures before the first success, stem:[k = 0, 1, 2, \ldots].
+
+[stem]
+++++
+\begin{aligned}
+p(k) &= q(1-q)^k \\
+\operatorname{cdf}(k) &= 1 - (1-q)^{k+1} \\
+\operatorname{invcdf}(p) &= \left\lceil \frac{\ln(1-p)}{\ln(1-q)} \right\rceil - 1 \\
+\operatorname{Mean} &= \frac{1-q}{q} \\
+\operatorname{Var} &= \frac{1-q}{q^2}
+\end{aligned}
+++++
+
+`invcdf` starts at the closed form and refines it against `cdf` with the same search used by the other discrete distributions, so it returns the smallest `k` even where many consecutive values of the c.d.f. round to the same `double`.
+Results are limited to `Integer.MAX_VALUE`.
+
+== Quantile search
+
+The Poisson and binomial distributions have no closed form for `invcdf`.
+They search for the smallest `k` with stem:[\operatorname{cdf}(k) \ge p], expanding a bracket with doubling steps from a guess near the mean and then bisecting it.
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `PoissonDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/PoissonDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/PoissonDist.java[source]
+
+| `BinomialDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BinomialDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BinomialDist.java[source]
+
+| `GeometricDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GeometricDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GeometricDist.java[source]
+|===

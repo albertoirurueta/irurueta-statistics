@@ -7,8 +7,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- 19 probability distributions: `UniformDist`, `ExponentialDist`, `CauchyDist`, `LogisticDist`, `LognormalDist`,
+  `RayleighDist`, `WeibullDist`, `LaplaceDist`, `TriangularDist`, `ParetoDist`, `GumbelDist`, `GammaDist`,
+  `BetaDist`, `StudentTDist`, `FDist`, `KSDist`, `PoissonDist`, `BinomialDist` and `GeometricDist`.
+- `ContinuousDistribution` and `DiscreteDistribution` interfaces, implemented by all distributions, including
+  `NormalDist` and `ChiSqDist`.
+- `Copyable` interface and copy constructors on all distributions, which are now serializable; `Gamma` is
+  serializable too.
+- `Beta`, with the regularized incomplete beta function `betai` and its inverse `invbetai`.
+- `ChiSqDist.getMean` and `ChiSqDist.getVariance`.
+
 ### Fixed
 
+- `Gamma.invgammp`, and therefore `ChiSqDist.invcdf`, returned wrong values for probabilities below about 1e-19 and
+  could return `NaN`. The iteration now keeps the solution inside a bracket and runs until it converges.
+- `Gamma.factln` and `Gamma.factrl` could return wrong values when first called from several threads at once.
 - `ChiSqDist.cdf` threw `MaxIterationsExceededException` for ordinary inputs below 200 degrees of freedom, because
   the series used by `Gamma` compared the shape parameter, instead of the number of iterations, with the limit of
   100 iterations. `ChiSqDist.invcdf`, `Gamma.gammp`, `Gamma.gammq` and `Gamma.invgammp` were affected too.

@@ -1,0 +1,319 @@
+= Continuous Distributions
+:description: Density, cumulative distribution, inverse and moments of the continuous distributions.
+:keywords: continuous distributions, uniform, exponential, Cauchy, logistic, log-normal, Rayleigh, Weibull, Laplace, triangular, Pareto, Gumbel, gamma, beta, Student t, F, Kolmogorov-Smirnov, probability density function
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+This page gives the formulas of the continuous distributions.
+For usage and the shared conventions, see xref:distributions.adoc[].
+The normal and chi-squared distributions have their own pages: xref:normal-distribution-algorithm.adoc[] and xref:chi-squared-distribution-algorithm.adoc[].
+Formulas apply inside the support of each distribution.
+
+== Uniform
+
+`UniformDist(a, b)`, support stem:[a \le x \le b].
+
+[stem]
+++++
+\begin{aligned}
+p(x) &= \frac{1}{b-a} \\
+\operatorname{cdf}(x) &= \frac{x-a}{b-a} \\
+\operatorname{invcdf}(p) &= a + p\,(b-a) \\
+\operatorname{Mean} &= \frac{a+b}{2} \\
+\operatorname{Var} &= \frac{(b-a)^2}{12}
+\end{aligned}
+++++
+
+== Exponential
+
+`ExponentialDist(beta)`, support stem:[x \ge 0] (section 6.14.5).
+
+[stem]
+++++
+\begin{aligned}
+p(x) &= \beta e^{-\beta x} \\
+\operatorname{cdf}(x) &= 1 - e^{-\beta x} \\
+\operatorname{invcdf}(p) &= -\frac{\ln(1-p)}{\beta} \\
+\operatorname{Mean} &= \frac{1}{\beta} \\
+\operatorname{Var} &= \frac{1}{\beta^2}
+\end{aligned}
+++++
+
+== Cauchy
+
+`CauchyDist(mu, sig)`, all real values (section 6.14.2).
+
+[stem]
+++++
+\begin{aligned}
+p(x) &= \frac{1}{\pi\sigma\left(1 + \left(\frac{x-\mu}{\sigma}\right)^2\right)} \\
+\operatorname{cdf}(x) &= \frac12 + \frac1\pi \arctan\frac{x-\mu}{\sigma} \\
+\operatorname{invcdf}(p) &= \mu + \sigma \tan\left(\pi\left(p - \tfrac12\right)\right)
+\end{aligned}
+++++
+
+Mean and variance are undefined.
+
+== Logistic
+
+`LogisticDist(mu, sig)`, all real values (section 6.14.4), with stem:[z = \pi (x-\mu) / (\sqrt3\, \sigma)].
+
+[stem]
+++++
+\begin{aligned}
+p(x) &= \frac{\pi e^{-z}}{\sqrt3\,\sigma\,(1+e^{-z})^2} \\
+\operatorname{cdf}(x) &= \frac{1}{1+e^{-z}} \\
+\operatorname{invcdf}(p) &= \mu + \frac{\sqrt3\,\sigma}{\pi}\ln\frac{p}{1-p} \\
+\operatorname{Mean} &= \mu \\
+\operatorname{Var} &= \sigma^2
+\end{aligned}
+++++
+
+== Log-normal
+
+`LognormalDist(mu, sig)`, support stem:[x > 0] (section 6.14.7).
+
+[stem]
+++++
+\begin{aligned}
+p(x) &= \frac{1}{x\,\sigma\sqrt{2\pi}} \exp\left(-\frac{(\ln x - \mu)^2}{2\sigma^2}\right) \\
+\operatorname{cdf}(x) &= \frac12 \operatorname{erfc}\left(-\frac{\ln x - \mu}{\sqrt2\,\sigma}\right) \\
+\operatorname{invcdf}(p) &= \exp\left(\mu - \sqrt2\,\sigma\,\operatorname{erfc}^{-1}(2p)\right) \\
+\operatorname{Mean} &= e^{\mu + \sigma^2/2} \\
+\operatorname{Var} &= \left(e^{\sigma^2}-1\right) e^{2\mu+\sigma^2}
+\end{aligned}
+++++
+
+== Rayleigh
+
+`RayleighDist(sig)`, support stem:[x \ge 0].
+
+[stem]
+++++
+\begin{aligned}
+p(x) &= \frac{x}{\sigma^2} e^{-x^2/(2\sigma^2)} \\
+\operatorname{cdf}(x) &= 1 - e^{-x^2/(2\sigma^2)} \\
+\operatorname{invcdf}(p) &= \sigma\sqrt{-2\ln(1-p)} \\
+\operatorname{Mean} &= \sigma\sqrt{\pi/2} \\
+\operatorname{Var} &= \frac{(4-\pi)\,\sigma^2}{2}
+\end{aligned}
+++++
+
+== Weibull
+
+`WeibullDist(lambda, k)`, support stem:[x \ge 0] (section 6.14.6).
+
+[stem]
+++++
+\begin{aligned}
+p(x) &= \frac{k}{\lambda}\left(\frac{x}{\lambda}\right)^{k-1} e^{-(x/\lambda)^k} \\
+\operatorname{cdf}(x) &= 1 - e^{-(x/\lambda)^k} \\
+\operatorname{invcdf}(p) &= \lambda\,(-\ln(1-p))^{1/k} \\
+\operatorname{Mean} &= \lambda\,\Gamma(1+1/k) \\
+\operatorname{Var} &= \lambda^2\left(\Gamma(1+2/k) - \Gamma(1+1/k)^2\right)
+\end{aligned}
+++++
+
+== Laplace
+
+`LaplaceDist(mu, b)`, all real values.
+
+[stem]
+++++
+\begin{aligned}
+p(x) &= \frac{1}{2b} e^{-|x-\mu|/b} \\
+\operatorname{cdf}(x) &= \begin{cases} \tfrac12 e^{(x-\mu)/b} & x \le \mu \\ 1 - \tfrac12 e^{-(x-\mu)/b} & x > \mu \end{cases} \\
+\operatorname{invcdf}(p) &= \begin{cases} \mu + b\ln(2p) & p \le \tfrac12 \\ \mu - b\ln(2(1-p)) & p > \tfrac12 \end{cases} \\
+\operatorname{Mean} &= \mu \\
+\operatorname{Var} &= 2b^2
+\end{aligned}
+++++
+
+== Triangular
+
+`TriangularDist(a, b, c)`, support stem:[a \le x \le b] with mode stem:[c].
+
+[stem]
+++++
+\begin{aligned}
+p(x) &= \begin{cases} \frac{2(x-a)}{(b-a)(c-a)} & x < c \\ \frac{2}{b-a} & x = c \\ \frac{2(b-x)}{(b-a)(b-c)} & x > c \end{cases} \\
+\operatorname{cdf}(x) &= \begin{cases} \frac{(x-a)^2}{(b-a)(c-a)} & x < c \\ 1 - \frac{(b-x)^2}{(b-a)(b-c)} & x \ge c \end{cases} \\
+\operatorname{invcdf}(p) &= \begin{cases} a + \sqrt{p\,(b-a)(c-a)} & p \le \frac{c-a}{b-a} \\ b - \sqrt{(1-p)(b-a)(b-c)} & p > \frac{c-a}{b-a} \end{cases} \\
+\operatorname{Mean} &= \frac{a+b+c}{3} \\
+\operatorname{Var} &= \frac{a^2+b^2+c^2-ab-ac-bc}{18}
+\end{aligned}
+++++
+
+== Pareto
+
+`ParetoDist(xm, alpha)`, support stem:[x \ge x_m].
+
+[stem]
+++++
+\begin{aligned}
+p(x) &= \frac{\alpha\, x_m^{\alpha}}{x^{\alpha+1}} \\
+\operatorname{cdf}(x) &= 1 - \left(\frac{x_m}{x}\right)^{\alpha} \\
+\operatorname{invcdf}(p) &= x_m (1-p)^{-1/\alpha} \\
+\operatorname{Mean} &= \frac{\alpha x_m}{\alpha-1} \quad (\alpha > 1) \\
+\operatorname{Var} &= \frac{x_m^2\,\alpha}{(\alpha-1)^2(\alpha-2)} \quad (\alpha > 2)
+\end{aligned}
+++++
+
+The mean is `+Infinity` for stem:[\alpha \le 1] and the variance for stem:[\alpha \le 2].
+
+== Gumbel
+
+`GumbelDist(mu, beta)`, all real values, with stem:[z = (x-\mu)/\beta].
+
+[stem]
+++++
+\begin{aligned}
+p(x) &= \frac{1}{\beta} e^{-(z + e^{-z})} \\
+\operatorname{cdf}(x) &= e^{-e^{-z}} \\
+\operatorname{invcdf}(p) &= \mu - \beta\ln(-\ln p) \\
+\operatorname{Mean} &= \mu + \gamma\beta \\
+\operatorname{Var} &= \frac{\pi^2\beta^2}{6}
+\end{aligned}
+++++
+
+Here stem:[\gamma] is the Euler-Mascheroni constant.
+
+== Gamma
+
+`GammaDist(alpha, beta)`, support stem:[x \ge 0] (section 6.14.9). stem:[P] is the regularized lower incomplete gamma function of xref:gamma-function.adoc[].
+
+[stem]
+++++
+\begin{aligned}
+p(x) &= \frac{\beta^{\alpha}}{\Gamma(\alpha)} x^{\alpha-1} e^{-\beta x} \\
+\operatorname{cdf}(x) &= P(\alpha, \beta x) \\
+\operatorname{invcdf}(p) &= \frac{P^{-1}(\alpha, p)}{\beta} \\
+\operatorname{Mean} &= \frac{\alpha}{\beta} \\
+\operatorname{Var} &= \frac{\alpha}{\beta^2}
+\end{aligned}
+++++
+
+== Beta
+
+`BetaDist(alpha, beta)`, support stem:[0 \le x \le 1] (section 6.14.11). stem:[I_x] is the xref:incomplete-beta-function.adoc[incomplete beta function].
+
+[stem]
+++++
+\begin{aligned}
+p(x) &= \frac{x^{\alpha-1}(1-x)^{\beta-1}}{B(\alpha,\beta)} \\
+\operatorname{cdf}(x) &= I_x(\alpha,\beta) \\
+\operatorname{invcdf}(p) &= I^{-1}_p(\alpha,\beta) \\
+\operatorname{Mean} &= \frac{\alpha}{\alpha+\beta} \\
+\operatorname{Var} &= \frac{\alpha\beta}{(\alpha+\beta)^2(\alpha+\beta+1)}
+\end{aligned}
+++++
+
+== Student's t
+
+`StudentTDist(nu, mu, sig)`, all real values (section 6.14.3), with stem:[t = (x-\mu)/\sigma].
+
+[stem]
+++++
+\begin{aligned}
+p(x) &= \frac{\Gamma\left(\frac{\nu+1}{2}\right)}{\Gamma\left(\frac{\nu}{2}\right)\sqrt{\nu\pi}\,\sigma}\left(1+\frac{t^2}{\nu}\right)^{-(\nu+1)/2} \\
+\operatorname{cdf}(x) &= \begin{cases} \tfrac12 I_{\nu/(\nu+t^2)}\left(\frac\nu2, \frac12\right) & t < 0 \\ 1 - \tfrac12 I_{\nu/(\nu+t^2)}\left(\frac\nu2, \frac12\right) & t \ge 0 \end{cases} \\
+\operatorname{Mean} &= \mu \quad (\nu > 1) \\
+\operatorname{Var} &= \frac{\sigma^2\nu}{\nu-2} \quad (\nu > 2)
+\end{aligned}
+++++
+
+Near the center the equivalent form stem:[\tfrac12 \pm \tfrac12 I_{t^2/(\nu+t^2)}(\tfrac12, \tfrac\nu2)] is used to keep precision, and `invcdf` applies the same split.
+Above 10000 degrees of freedom the incomplete beta function loses precision, so Hill's normalizing expansion (ACM algorithm 395) is used instead.
+The mean is `NaN` for stem:[\nu \le 1]; the variance is `+Infinity` for stem:[1 < \nu \le 2] and `NaN` for stem:[\nu \le 1].
+
+== F (Fisher-Snedecor)
+
+`FDist(nu1, nu2)`, support stem:[x \ge 0] (section 6.14.10), with stem:[w = \nu_1 x / (\nu_2 + \nu_1 x)].
+
+[stem]
+++++
+\begin{aligned}
+p(x) &= \frac{w^{\nu_1/2}(1-w)^{\nu_2/2}}{x\,B(\nu_1/2,\nu_2/2)} \\
+\operatorname{cdf}(x) &= I_w(\nu_1/2, \nu_2/2) \\
+\operatorname{invcdf}(p) &= \frac{\nu_2 u}{\nu_1(1-u)}, \quad u = I^{-1}_p(\nu_1/2,\nu_2/2) \\
+\operatorname{Mean} &= \frac{\nu_2}{\nu_2-2} \quad (\nu_2 > 2) \\
+\operatorname{Var} &= \frac{2\nu_2^2(\nu_1+\nu_2-2)}{\nu_1(\nu_2-2)^2(\nu_2-4)} \quad (\nu_2 > 4)
+\end{aligned}
+++++
+
+Otherwise the mean and variance are `+Infinity`.
+
+== Kolmogorov-Smirnov
+
+`KSDist()`, positive values (section 6.14.12). It has no parameters.
+
+[stem]
+++++
+\begin{aligned}
+P(z) &= \frac{\sqrt{2\pi}}{z}\sum_{k=1}^{\infty} e^{-(2k-1)^2\pi^2/(8z^2)} \\
+Q(z) &= 1 - P(z) = 2\sum_{k=1}^{\infty} (-1)^{k-1} e^{-2k^2z^2} \\
+\operatorname{Mean} &= \sqrt{\pi/2}\,\ln 2 \\
+\operatorname{Var} &= \frac{\pi^2}{12} - \operatorname{Mean}^2
+\end{aligned}
+++++
+
+The first series is used below stem:[z = 1.18] and the second one above it.
+The density is the derivative of each series, and the inverses are found with Newton steps inside a shrinking bracket.
+This is the limiting distribution of the scaled statistic stem:[\sqrt{N} D]; for a finite number of samples it is better evaluated at stem:[(\sqrt N + 0.12 + 0.11/\sqrt N) D].
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `UniformDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/UniformDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/UniformDist.java[source]
+
+| `ExponentialDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ExponentialDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ExponentialDist.java[source]
+
+| `CauchyDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/CauchyDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/CauchyDist.java[source]
+
+| `LogisticDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LogisticDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LogisticDist.java[source]
+
+| `LognormalDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LognormalDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LognormalDist.java[source]
+
+| `RayleighDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/RayleighDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/RayleighDist.java[source]
+
+| `WeibullDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/WeibullDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/WeibullDist.java[source]
+
+| `LaplaceDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LaplaceDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LaplaceDist.java[source]
+
+| `TriangularDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/TriangularDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/TriangularDist.java[source]
+
+| `ParetoDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ParetoDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ParetoDist.java[source]
+
+| `GumbelDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GumbelDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GumbelDist.java[source]
+
+| `GammaDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GammaDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GammaDist.java[source]
+
+| `BetaDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BetaDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BetaDist.java[source]
+
+| `StudentTDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/StudentTDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/StudentTDist.java[source]
+
+| `FDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/FDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/FDist.java[source]
+
+| `KSDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/KSDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/KSDist.java[source]
+|===
