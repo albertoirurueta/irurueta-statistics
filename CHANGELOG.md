@@ -28,6 +28,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Randomizers with parameters accept the matching distribution object in constructors, in `setDistribution` (with
   `getDistribution`) and in every sample request. `UniformRandomizer` accepts a `UniformDist` in sample requests.
 - `ParametricRandomizer`, the abstract base class of the randomizers whose parameters are kept in a distribution.
+- Distribution detection: `ContinuousDistributionDetector` and `DiscreteDistributionDetector`, with their base class
+  `DistributionDetector`, estimate by maximum likelihood the parameters of every distribution and rank the fits
+  (`DistributionFit`) according to a `SelectionCriterion` (BIC by default, AIC, AICc or Kolmogorov-Smirnov distance).
+  `DistributionType` names the distributions. Samples can be given as an array, one by one or in blocks, and memory
+  does not depend on their number: results are exact up to 16384 distinct values and approximate above that.
 
 ### Changed
 

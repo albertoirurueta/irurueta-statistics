@@ -1,6 +1,6 @@
 = Irurueta Statistics
-:description: Java library for pseudo-random number generation and statistical distributions.
-:keywords: ContinuousDistribution, DiscreteDistribution, Poisson distribution, binomial distribution, Student t distribution, Java statistics library, pseudo-random number generator, normal distribution, Gaussian distribution, chi-squared distribution, UniformRandomizer, GaussianRandomizer, GammaRandomizer, PoissonRandomizer, NormalDist, ChiSqDist, uncertainty propagation
+:description: Java library for pseudo-random number generation, statistical distributions and distribution detection.
+:keywords: distribution detection, maximum likelihood, ContinuousDistribution, DiscreteDistribution, Poisson distribution, binomial distribution, Student t distribution, Java statistics library, pseudo-random number generator, normal distribution, Gaussian distribution, chi-squared distribution, UniformRandomizer, GaussianRandomizer, GammaRandomizer, PoissonRandomizer, NormalDist, ChiSqDist, uncertainty propagation
 
 NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
 
@@ -11,7 +11,7 @@ The library is useful when an application needs repeatable pseudo-random data fo
 
 == What the library contains
 
-The public API is organized around three concepts:
+The public API is organized around four concepts:
 
 [mermaid]
 ----
@@ -31,6 +31,9 @@ graph TD
     Randomizer --> Others
     Cont --> ContImpl
     Disc --> DiscImpl
+    Detector["DistributionDetector"]
+    Detector -->|estimates and ranks| ContImpl
+    Detector -->|estimates and ranks| DiscImpl
     ContImpl --> Special
     DiscImpl --> Special
 ----
@@ -52,6 +55,9 @@ Besides the normal and chi-squared distributions, the library provides the unifo
 
 `link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Erf.html[Erf]`, `link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Gamma.html[Gamma]` and `link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Beta.html[Beta]`::
 Special functions (error function, gamma function and incomplete beta function), used internally by the distributions and available for direct use in other numerical computations (link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Erf.java[Erf source], link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Gamma.java[Gamma source], link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Beta.java[Beta source]).
+
+`link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[ContinuousDistributionDetector]` and `link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DiscreteDistributionDetector.html[DiscreteDistributionDetector]`::
+Detect which distribution fits some samples best, estimating its parameters by maximum likelihood, from arrays, single values or blocks of a data set of any size (see xref:distribution-detection.adoc[]).
 
 == Quick example
 
@@ -91,3 +97,4 @@ double valueAt95Percent = normalDist.invcdf(0.95);
 
 Start with xref:installation.adoc[] to add the dependency.
 Then read xref:random-generation.adoc[] for pseudo-random value generation (the algorithms are in xref:random-sampling-algorithms.adoc[]) and xref:distributions.adoc[] for probability distributions and uncertainty propagation.
+To find which distribution some data follow, read xref:distribution-detection.adoc[] (the estimators are in xref:distribution-detection-algorithm.adoc[]).

@@ -1,0 +1,290 @@
+= Distribution Detection
+:description: Detect which statistical distribution fits a set of samples best, estimating its parameters by maximum likelihood, from arrays, single values or blocks.
+:keywords: distribution detection, distribution fitting, maximum likelihood estimation, parameter estimation, BIC, AIC, AICc, Kolmogorov-Smirnov distance, streaming data, ContinuousDistributionDetector, DiscreteDistributionDetector
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+Given some samples, a detector estimates by maximum likelihood the parameters of every candidate distribution and ranks the results, the best fit first.
+It supports all the distributions described in xref:distributions.adoc[].
+The estimator equations are in xref:distribution-detection-algorithm.adoc[].
+
+The type of the samples selects the detector, and therefore the candidates, because probability densities and probability masses cannot be compared:
+
+[cols="1,1,2", options="header"]
+|===
+| Detector
+| Samples
+| Candidates
+
+| `ContinuousDistributionDetector`
+| `double`
+| The 18 continuous distributions
+
+| `DiscreteDistributionDetector`
+| `int`
+| Poisson, binomial and geometric
+|===
+
+A detector accumulates samples, and results can be requested at any time, adding more samples afterwards.
+A whole array, single values and blocks can be freely combined: the same samples in the same order always give the same results.
+
+[mermaid]
+----
+graph LR
+    Samples["Samples: array, values or blocks"] --> Summary["Bounded summary"]
+    Summary --> Estimators["One estimator per candidate"]
+    Estimators --> Ranking["Fits ranked by the criterion"]
+----
+
+== Detect from an array
+
+[source,java]
+----
+import com.irurueta.statistics.ContinuousDistributionDetector;
+import com.irurueta.statistics.WeibullDist;
+import com.irurueta.statistics.WeibullRandomizer;
+import java.util.Random;
+
+final var samples = new double[10000];
+new WeibullRandomizer(new Random(1L), 2.0, 1.5).fill(samples);
+
+final var detector = new ContinuousDistributionDetector();
+detector.add(samples);
+
+detector.detect().ifPresent(fit -> {
+    System.out.println(fit.getType() + " BIC=" + fit.getBic());
+    if (fit.getDistribution() instanceof WeibullDist weibull) {
+        System.out.println("scale " + weibull.getLambda() + ", shape " + weibull.getK());
+    }
+});
+----
+
+`detect` returns an empty `Optional` when no candidate can be fitted, for instance when there are no samples.
+The distribution of a fit is an instance of the class named by its type, such as `WeibullDist` for `DistributionType.WEIBULL`.
+
+`fit` returns every candidate that can be fitted, best first:
+
+[source,java]
+----
+for (final var fit : detector.fit()) {
+    System.out.printf("%s log likelihood %.1f, KS distance %.4f%n",
+            fit.getType(), fit.getLogLikelihood(), fit.getKolmogorovSmirnovDistance());
+}
+----
+
+== Add samples one by one
+
+[source,java]
+----
+import com.irurueta.statistics.ContinuousDistributionDetector;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+final var detector = new ContinuousDistributionDetector();
+try (var lines = Files.lines(Path.of("samples.txt"))) {
+    lines.mapToDouble(Double::parseDouble).forEach(detector::add);
+}
+final var best = detector.detect();
+----
+
+== Add samples in blocks
+
+For data sets that do not fit in memory, reuse one array and add it block by block.
+The memory of the detector does not depend on the number of samples.
+
+[source,java]
+----
+import com.irurueta.statistics.ContinuousDistributionDetector;
+import com.irurueta.statistics.GaussianRandomizer;
+import java.util.Random;
+
+final var randomizer = new GaussianRandomizer(new Random(1L), 5.0, 2.0);
+final var detector = new ContinuousDistributionDetector();
+final var block = new double[10000];
+for (var i = 0; i < 100; i++) {
+    randomizer.fill(block);
+    detector.add(block);      // or add(block, offset, length) for part of it
+}
+
+final var count = detector.getSampleCount();  // 1000000
+final var exact = detector.isExact();         // false: values have been merged
+final var best = detector.detect();
+----
+
+Continuous samples must be finite.
+A `NaN` or infinite value throws `IllegalArgumentException`, and a block containing one adds nothing.
+`reset` removes the samples and keeps the criterion and the candidates.
+
+== Discrete samples
+
+[source,java]
+----
+import com.irurueta.statistics.DiscreteDistributionDetector;
+import com.irurueta.statistics.PoissonRandomizer;
+import java.util.Random;
+
+final var samples = new int[10000];
+new PoissonRandomizer(new Random(1L), 4.0).fill(samples);
+
+final var detector = new DiscreteDistributionDetector();
+detector.add(samples);
+final var best = detector.detect();
+----
+
+All three discrete distributions start at 0, so none can be fitted once a negative sample has been added.
+
+== Criteria and candidates
+
+The criterion ranking the fits is `SelectionCriterion.BIC` by default.
+For every criterion, lower is better.
+
+[cols="1,3", options="header"]
+|===
+| `SelectionCriterion`
+| Meaning
+
+| `BIC`
+| Bayesian information criterion, stem:[k \ln n - 2 \ln L]. Penalizes parameters the most for large data sets.
+
+| `AIC`
+| Akaike information criterion, stem:[2k - 2 \ln L].
+
+| `AICC`
+| AIC corrected for small samples.
+
+| `KOLMOGOROV_SMIRNOV`
+| Largest difference between the fitted and the empirical cumulative distributions. It does not penalize parameters.
+|===
+
+Here stem:[k] is the number of parameters, stem:[n] the number of samples and stem:[L] the likelihood.
+Scores can only be compared between fits of the same samples.
+Fits with equal scores are sorted by number of parameters, fewest first, and then by the order of `DistributionType`.
+
+The candidates are all the distributions of the kind of the detector by default.
+Restrict them when some are meaningless for the data, or to save time:
+
+[source,java]
+----
+import com.irurueta.statistics.DistributionType;
+import com.irurueta.statistics.SelectionCriterion;
+import java.util.EnumSet;
+
+detector.setCriterion(SelectionCriterion.AIC);
+detector.setCandidates(EnumSet.of(DistributionType.NORMAL, DistributionType.LAPLACE, DistributionType.LOGISTIC));
+----
+
+An empty set, or a type of the other kind, throws `IllegalArgumentException`.
+
+== Estimate one distribution
+
+`fit(DistributionType)` estimates the parameters of one distribution, even if it is not a candidate:
+
+[source,java]
+----
+import com.irurueta.statistics.DistributionFit;
+import com.irurueta.statistics.DistributionType;
+import com.irurueta.statistics.GammaDist;
+
+final var gamma = detector.fit(DistributionType.GAMMA)
+        .map(DistributionFit::getDistribution)
+        .map(GammaDist.class::cast);
+----
+
+Every call returns a new distribution instance.
+
+== When a candidate is left out
+
+A candidate is not part of the results, and `fit(type)` returns an empty `Optional`, when:
+
+* there are not more samples than parameters of the distribution;
+* some sample is outside its support, or the samples are degenerate (see the table below);
+* there is no finite maximum of the likelihood;
+* an iterative method does not converge; or
+* the likelihood or the Kolmogorov-Smirnov distance of the estimate is not finite.
+
+[cols="2,3", options="header"]
+|===
+| Distribution
+| Samples needed
+
+| Uniform, normal, logistic, Laplace, triangular, Gumbel
+| Not all equal
+
+| Cauchy
+| Fewer than half of them equal to the same value
+
+| Student's t
+| Not all equal, and not so repeated that the range of degrees of freedom is empty
+
+| Exponential
+| Not negative, and not all zero
+
+| Rayleigh, chi-squared, Kolmogorov-Smirnov
+| Positive
+
+| Lognormal, Weibull, Pareto, gamma, F
+| Positive and not all equal
+
+| Beta
+| Strictly between 0 and 1, not all equal, with estimates between stem:[10^{-8}] and stem:[10^8]
+
+| Poisson, geometric
+| Not negative, and not all zero
+
+| Binomial
+| Not negative, not all equal, with a variance smaller than the mean
+|===
+
+== Limits
+
+Approximation above the capacity::
+A detector keeps the distinct values of the samples and how many times each appears.
+This is exact up to 16384 distinct values, which can be changed with the constructor argument (100 at least).
+Above that, neighbouring values are merged, `isExact` returns `false`, and estimates, likelihoods, scores and distances are approximations.
+The minimum and the maximum are always kept exactly.
+The Kolmogorov-Smirnov distance differs from the one to the exact samples by at most the fraction of samples held by the largest merged point.
+
+Restricted estimates::
+The degrees of freedom of Student's t distribution are at most stem:[10^6], with a lower bound of at least 0.1 that grows for small or repeated samples, so that the likelihood stays bounded.
+Both degrees of freedom of the F distribution are between 0.01 and stem:[10^6].
+
+No goodness of fit test::
+The first fit is the best of the candidates, which does not imply that it is a good one.
+No p-value is reported, since that of the Kolmogorov-Smirnov test is not valid when the parameters have been estimated from the same samples.
+
+Small samples and similar distributions::
+With few samples, several distributions usually explain them similarly well.
+A distribution that is a special case of another one is preferred by BIC because it has fewer parameters, but with a small error rate.
+Two distributions with the same number of parameters can coincide, and then noise decides between them: the exponential distribution of rate 0.5 is the chi-squared distribution with 2 degrees of freedom.
+The F distribution fits most positive data, and Student's t distribution tends to the normal one, both with large degrees of freedom.
+
+Thread safety::
+Detectors are not thread safe, not even for concurrent reads, because reading updates internal caches.
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `DistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionDetector.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+
+| `DiscreteDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DiscreteDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DiscreteDistributionDetector.java[source]
+
+| `DistributionFit`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionFit.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionFit.java[source]
+
+| `DistributionType`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionType.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionType.java[source]
+
+| `SelectionCriterion`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/SelectionCriterion.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/SelectionCriterion.java[source]
+
+|===
