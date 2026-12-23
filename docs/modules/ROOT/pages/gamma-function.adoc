@@ -136,6 +136,7 @@ flowchart TD
 ----
 
 Both `gser` and `gcf` iterate until the relative change drops below machine precision, and throw `MaxIterationsExceededException` if that has not happened after 100 iterations -- a situation the book notes as rare and limited to numerically unstable inputs.
+The 100 iterations count passes through the loop, whatever the value of stem:[a], and are enough for the whole range where the series is used (stem:[a < 100] and stem:[x < a + 1]).
 
 [source,java]
 ----

@@ -485,7 +485,7 @@ public class Gamma extends GaussLegendreQuadrature {
         gln = gammln(a);
         ap = a;
         del = sum = 1.0 / a;
-        for (; ; ) {
+        for (var i = 1; ; i++) {
             ++ap;
             del *= x / ap;
             sum += del;
@@ -493,7 +493,7 @@ public class Gamma extends GaussLegendreQuadrature {
                 return sum * Math.exp(-x + a * Math.log(x) - gln);
             }
 
-            if (ap >= maxIterations) {
+            if (i >= maxIterations) {
                 throw new MaxIterationsExceededException();
             }
         }
@@ -581,7 +581,8 @@ public class Gamma extends GaussLegendreQuadrature {
         final var lna1 = Math.log(a1);
         final var sqrta1 = Math.sqrt(a1);
         gln = gammln(a);
-        if (x > a1) {
+        final var upperTail = x > a1;
+        if (upperTail) {
             xu = Math.max(a1 + UPPER_LIMIT_A_FACTOR * sqrta1, x + UPPER_LIMIT_X_FACTOR * sqrta1);
         } else {
             xu = Math.max(0., Math.min(a1 - LOWER_LIMIT_A_FACTOR * sqrta1, x - LOWER_LIMIT_X_FACTOR * sqrta1));
@@ -593,10 +594,12 @@ public class Gamma extends GaussLegendreQuadrature {
         }
         ans = sum * (xu - x) * Math.exp(a1 * (lna1 - 1.) - gln);
 
+        // the tail is given by the integration direction: the sign of ans cannot be used because ans may
+        // underflow to zero
         if (psig != 0) {
-            return ans > 0.0 ? 1.0 - ans : -ans;
+            return upperTail ? 1.0 - ans : -ans;
         } else {
-            return ans >= 0.0 ? ans : 1.0 + ans;
+            return upperTail ? ans : 1.0 + ans;
         }
     }
 
