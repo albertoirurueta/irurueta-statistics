@@ -53,6 +53,28 @@ final class GammaEstimator implements DistributionEstimator<GammaDist> {
     private static final double HALF = 0.5;
 
     /**
+     * Smallest shape for which the cumulative distribution function is computed with the approximation of Wilson
+     * and Hilferty, since the incomplete gamma function loses accuracy for huge shapes. Its error is of the order of
+     * the reciprocal of the shape.
+     */
+    private static final double NORMAL_SHAPE = 1e8;
+
+    /**
+     * Exponent of the cube root transformation of Wilson and Hilferty.
+     */
+    private static final double THIRD = 1.0 / 3.0;
+
+    /**
+     * Denominator of the correction of the mean in the approximation of Wilson and Hilferty.
+     */
+    private static final double NINE = 9.0;
+
+    /**
+     * Factor of the square root of the shape in the approximation of Wilson and Hilferty.
+     */
+    private static final double THREE = 3.0;
+
+    /**
      * Logarithm of the square root of two pi.
      */
     private static final double LOG_SQRT_2PI = HALF * Math.log(2.0 * Math.PI);
@@ -124,7 +146,46 @@ final class GammaEstimator implements DistributionEstimator<GammaDist> {
      */
     @Override
     public double cdf(final double x, final GammaDist distribution) throws MaxIterationsExceededException {
-        return distribution.cdf(x);
+        final var alpha = distribution.getAlpha();
+        return isLargeShape(alpha) ? largeShapeCdf(x, alpha, distribution.getBeta()) : distribution.cdf(x);
+    }
+
+    /**
+     * Indicates whether the cumulative distribution function of a gamma distribution must be computed with
+     * {@link #largeShapeCdf(double, double, double)}.
+     *
+     * @param alpha shape.
+     * @return true if the shape is too large for the incomplete gamma function to be accurate.
+     */
+    static boolean isLargeShape(final double alpha) {
+        return alpha >= NORMAL_SHAPE;
+    }
+
+    /**
+     * Evaluates the cumulative distribution function of a gamma distribution with a huge shape, using the
+     * approximation of Wilson and Hilferty: the cube root of the variable divided by its mean is nearly normal, with
+     * mean {@code 1 - 1 / (9 alpha)} and variance {@code 1 / (9 alpha)}. It is also used for chi squared
+     * distributions.
+     *
+     * @param x     point to be evaluated.
+     * @param alpha shape.
+     * @param beta  rate.
+     * @return probability of a value lower than or equal to x.
+     */
+    static double largeShapeCdf(final double x, final double alpha, final double beta) {
+        if (!(x > 0.0)) {
+            return 0.0;
+        }
+        if (x == Double.POSITIVE_INFINITY) {
+            return 1.0;
+        }
+        final var u = (beta * x - alpha) / alpha;
+        // the cube root minus one is computed without cancellation close to the mean
+        final var logRatio = Math.abs(u) < CLOSE_RATIO
+                ? Math.log1p(u)
+                : Math.log(beta) + Math.log(x) - Math.log(alpha);
+        final var deviation = Math.expm1(THIRD * logRatio) + 1.0 / (NINE * alpha);
+        return NormalDist.cdf(THREE * Math.sqrt(alpha) * deviation, 0.0, 1.0);
     }
 
     /**

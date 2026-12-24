@@ -386,4 +386,54 @@ class SampleSummaryTest {
         assertEquals(statistics.getMax(), summary.max());
         assertEquals(statistics.getAverage(), summary.mean(), Math.abs(statistics.getAverage()) * MEAN_ERROR);
     }
+
+
+    /**
+     * Once samples have been merged, sums of polynomials of second degree are still exact, because every merged point
+     * keeps the mean and the variance of its samples.
+     */
+    @Test
+    void sum_whenMergedAndFunctionIsQuadratic_isExact() {
+        final var random = new Random(SEED);
+        final var values = new double[MEDIUM];
+        var expected = 0.0;
+        for (var i = 0; i < MEDIUM; i++) {
+            values[i] = -Math.log(1.0 - random.nextDouble());
+            expected += values[i] * values[i] - 3.0 * values[i];
+        }
+
+        final var summary = summarize(new SampleSummary(SampleSummary.MIN_CAPACITY), values);
+
+        assertFalse(summary.isExact());
+        assertEquals(expected, summary.sum(x -> x * x - 3.0 * x), Math.abs(expected) * MEAN_ERROR);
+    }
+
+    /**
+     * Once samples have been merged, functions are only evaluated inside the range of the samples, and sums of smooth
+     * functions are much closer to the exact ones than when evaluating them at the means of the merged points.
+     */
+    @Test
+    void sum_whenMerged_evaluatesInsideRangeAndCorrectsSpread() {
+        final var random = new Random(SEED);
+        final var values = new double[MEDIUM];
+        var expected = 0.0;
+        for (var i = 0; i < MEDIUM; i++) {
+            values[i] = -Math.log(1.0 - random.nextDouble());
+            expected += Math.log(values[i]);
+        }
+
+        final var summary = summarize(new SampleSummary(SampleSummary.MIN_CAPACITY), values);
+        final var min = summary.min();
+        final var max = summary.max();
+        final var corrected = summary.sum(x -> {
+            assertTrue(x >= min && x <= max);
+            return Math.log(x);
+        });
+        var uncorrected = 0.0;
+        for (var i = 0; i < summary.size(); i++) {
+            uncorrected += summary.weight(i) * Math.log(summary.value(i));
+        }
+
+        assertTrue(Math.abs(corrected - expected) < 0.25 * Math.abs(uncorrected - expected));
+    }
 }

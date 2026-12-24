@@ -28,6 +28,11 @@ import java.util.function.DoubleUnaryOperator;
  * is proportional to {@code q (1 - q)}, {@code q} being its cumulative fraction, so that points are finer towards both
  * tails. The minimum and the maximum are always kept exactly.
  * <p>
+ * A merged point also keeps the range and the sum of squared deviations of its samples. {@link #sum} uses them to
+ * replace the point by two points inside that range having the same mean and variance, which removes the error of
+ * second order made by evaluating a function only at the mean. That error grows with the number of samples, and
+ * depends on the function, so it would otherwise bias the comparison of the likelihoods of different distributions.
+ * <p>
  * New values are gathered in a buffer of the size of the capacity, which is merged into the points only when it is
  * full. Reading the summary works on a merged copy, so it never changes later results: the same samples added in the
  * same order always produce the same points. Memory is {@code O(capacity)} and adding a value takes amortized
@@ -75,7 +80,7 @@ final class SampleSummary {
     /**
      * Points containing all samples except those in the buffer.
      */
-    private Points points = new Points(new double[0], new long[0], true);
+    private Points points = new Points(new double[0], new long[0], new double[0], new double[0], new double[0], true);
 
     /**
      * Cached points containing all samples, or {@code null} if it has to be computed again.
@@ -266,18 +271,48 @@ final class SampleSummary {
     }
 
     /**
-     * Computes the sum over all samples of a function, using compensated summation.
+     * Computes the sum over all samples of a function, using compensated summation. The function is evaluated once
+     * at every point holding equal samples. At a merged point it is evaluated at two points inside the range of the
+     * merged samples, having their mean and variance, so that the result is exact for polynomials of second degree.
      *
-     * @param f function, evaluated once for every point.
-     * @return sum of the values of the function multiplied by the weights of the points.
+     * @param f function.
+     * @return sum of the values of the function over all samples.
      */
     double sum(final DoubleUnaryOperator f) {
         final var current = view();
         final var accumulator = new Accumulator();
         for (var i = 0; i < current.values().length; i++) {
-            accumulator.add(current.weights()[i] * f.applyAsDouble(current.values()[i]));
+            accumulator.add(current.weights()[i] * average(f, current, i));
         }
         return accumulator.get();
+    }
+
+    /**
+     * Averages a function over the samples of a point. A merged point is replaced by the points
+     * {@code m - s t} and {@code m + s / t}, with probabilities {@code 1 / (1 + t^2)} and {@code t^2 / (1 + t^2)},
+     * which have the mean {@code m} and the standard deviation {@code s} of its samples for any {@code t}. The value
+     * of {@code t} closest to one keeping both points inside the range of the samples is used; it always exists,
+     * because the variance of values in a range is at most the product of the distances from the mean to its ends.
+     *
+     * @param f       function.
+     * @param current points of the summary.
+     * @param i       position of the point.
+     * @return average of the function.
+     */
+    private static double average(final DoubleUnaryOperator f, final Points current, final int i) {
+        final var mean = current.values()[i];
+        final var low = current.lows()[i];
+        final var high = current.highs()[i];
+        final var deviation = Math.sqrt(current.spreads()[i] / current.weights()[i]);
+        if (!(deviation > 0.0 && Double.isFinite(deviation) && low < mean && mean < high)) {
+            return f.applyAsDouble(mean);
+        }
+
+        final var t = Math.min(Math.max(1.0, deviation / (high - mean)), (mean - low) / deviation);
+        final var lower = Math.max(low, mean - deviation * t);
+        final var upper = Math.min(high, mean + deviation / t);
+        final var lowerProbability = 1.0 / (1.0 + t * t);
+        return lowerProbability * f.applyAsDouble(lower) + (1.0 - lowerProbability) * f.applyAsDouble(upper);
     }
 
     /**
@@ -305,30 +340,50 @@ final class SampleSummary {
         final var oldWeights = points.weights();
         final var values = new double[oldValues.length + bufferSize];
         final var weights = new long[values.length];
+        final var spreads = new double[values.length];
+        final var lows = new double[values.length];
+        final var highs = new double[values.length];
         var size = 0;
         var i = 0;
         var j = 0;
         while (i < oldValues.length || j < bufferSize) {
             final double value;
             final long weight;
+            final double spread;
+            final double low;
+            final double high;
             if (j >= bufferSize || i < oldValues.length && oldValues[i] <= buffer[j]) {
                 value = oldValues[i];
                 weight = oldWeights[i];
+                spread = points.spreads()[i];
+                low = points.lows()[i];
+                high = points.highs()[i];
                 i++;
             } else {
                 value = buffer[j];
                 weight = 1L;
+                spread = 0.0;
+                low = value;
+                high = value;
                 j++;
             }
             if (size > 0 && values[size - 1] == value) {
+                // both have the same mean, so their sums of squared deviations are added
                 weights[size - 1] += weight;
+                spreads[size - 1] += spread;
+                lows[size - 1] = Math.min(lows[size - 1], low);
+                highs[size - 1] = Math.max(highs[size - 1], high);
             } else {
                 values[size] = value;
                 weights[size] = weight;
+                spreads[size] = spread;
+                lows[size] = low;
+                highs[size] = high;
                 size++;
             }
         }
-        return new Points(Arrays.copyOf(values, size), Arrays.copyOf(weights, size), points.exact());
+        return new Points(Arrays.copyOf(values, size), Arrays.copyOf(weights, size), Arrays.copyOf(spreads, size),
+                Arrays.copyOf(lows, size), Arrays.copyOf(highs, size), points.exact());
     }
 
     /**
@@ -359,13 +414,18 @@ final class SampleSummary {
         final var last = source.values().length - 1;
         final var values = new double[last + 1];
         final var weights = new long[last + 1];
-        values[0] = source.values()[0];
-        weights[0] = source.weights()[0];
+        final var spreads = new double[last + 1];
+        final var lows = new double[last + 1];
+        final var highs = new double[last + 1];
+        source.copyTo(0, new Points(values, weights, spreads, lows, highs, false), 0);
         var size = 1;
         // number of samples before the point being built
         var before = weights[0];
         var value = source.values()[1];
         var weight = source.weights()[1];
+        var spread = source.spreads()[1];
+        var low = source.lows()[1];
+        var high = source.highs()[1];
         for (var i = 2; i < last; i++) {
             final var nextValue = source.values()[i];
             final var nextWeight = source.weights()[i];
@@ -373,24 +433,40 @@ final class SampleSummary {
             final var q = (before + 0.5 * total) / count;
             if (total <= scale * q * (1.0 - q) * count) {
                 final var fraction = (double) nextWeight / total;
-                value = Math.min(nextValue, value * (1.0 - fraction) + nextValue * fraction);
+                final var mean = Math.min(nextValue, value * (1.0 - fraction) + nextValue * fraction);
+                // squared deviations are referred to the new mean
+                final var shift = mean - value;
+                final var nextShift = nextValue - mean;
+                spread += source.spreads()[i] + weight * shift * shift + nextWeight * nextShift * nextShift;
+                low = Math.min(low, source.lows()[i]);
+                high = Math.max(high, source.highs()[i]);
+                value = mean;
                 weight = total;
             } else {
                 values[size] = value;
                 weights[size] = weight;
+                spreads[size] = spread;
+                lows[size] = low;
+                highs[size] = high;
                 size++;
                 before += weight;
                 value = nextValue;
                 weight = nextWeight;
+                spread = source.spreads()[i];
+                low = source.lows()[i];
+                high = source.highs()[i];
             }
         }
         values[size] = value;
         weights[size] = weight;
+        spreads[size] = spread;
+        lows[size] = low;
+        highs[size] = high;
         size++;
-        values[size] = source.values()[last];
-        weights[size] = source.weights()[last];
+        source.copyTo(last, new Points(values, weights, spreads, lows, highs, false), size);
         size++;
-        return new Points(Arrays.copyOf(values, size), Arrays.copyOf(weights, size), false);
+        return new Points(Arrays.copyOf(values, size), Arrays.copyOf(weights, size), Arrays.copyOf(spreads, size),
+                Arrays.copyOf(lows, size), Arrays.copyOf(highs, size), false);
     }
 
     /**
@@ -413,11 +489,30 @@ final class SampleSummary {
     /**
      * Weighted points in ascending order.
      *
-     * @param values  distinct values of the points.
+     * @param values  distinct values of the points: the mean of the samples of each one.
      * @param weights number of samples of each point.
+     * @param spreads sum of the squared deviations of the samples of each point from its value.
+     * @param lows    smallest sample of each point.
+     * @param highs   largest sample of each point.
      * @param exact   false if different values have been merged.
      */
-    private record Points(double[] values, long[] weights, boolean exact) {
+    private record Points(double[] values, long[] weights, double[] spreads, double[] lows, double[] highs,
+                          boolean exact) {
+
+        /**
+         * Copies one point into other points.
+         *
+         * @param from   position of the point to be copied.
+         * @param target points to copy to.
+         * @param to     position to copy to.
+         */
+        private void copyTo(final int from, final Points target, final int to) {
+            target.values[to] = values[from];
+            target.weights[to] = weights[from];
+            target.spreads[to] = spreads[from];
+            target.lows[to] = lows[from];
+            target.highs[to] = highs[from];
+        }
     }
 
     /**

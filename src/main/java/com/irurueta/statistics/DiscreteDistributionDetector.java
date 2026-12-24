@@ -52,10 +52,10 @@ public final class DiscreteDistributionDetector extends DistributionDetector<Dis
      * the expense of memory, which is proportional to it, and of time.
      *
      * @param capacity maximum number of distinct values kept before merging them.
-     * @throws IllegalArgumentException if capacity is lower than 100.
+     * @throws IllegalArgumentException if capacity is lower than {@link #MIN_CAPACITY}.
      */
     public DiscreteDistributionDetector(final int capacity) {
-        super(true, capacity);
+        super(true, requireCapacity(capacity));
     }
 
     /**

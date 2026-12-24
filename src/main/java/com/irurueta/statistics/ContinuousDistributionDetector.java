@@ -50,10 +50,10 @@ public final class ContinuousDistributionDetector extends DistributionDetector<C
      * the expense of memory, which is proportional to it, and of time.
      *
      * @param capacity maximum number of distinct values kept before merging them.
-     * @throws IllegalArgumentException if capacity is lower than 100.
+     * @throws IllegalArgumentException if capacity is lower than {@link #MIN_CAPACITY}.
      */
     public ContinuousDistributionDetector(final int capacity) {
-        super(false, capacity);
+        super(false, requireCapacity(capacity));
     }
 
     /**

@@ -240,9 +240,10 @@ A candidate is not part of the results, and `fit(type)` returns an empty `Option
 
 Approximation above the capacity::
 A detector keeps the distinct values of the samples and how many times each appears.
-This is exact up to 16384 distinct values, which can be changed with the constructor argument (100 at least).
+This is exact up to 16384 distinct values, which can be changed with the constructor argument (`DistributionDetector.MIN_CAPACITY`, 1000, at least).
 Above that, neighbouring values are merged, `isExact` returns `false`, and estimates, likelihoods, scores and distances are approximations.
 The minimum and the maximum are always kept exactly.
+Each merged point keeps the mean, the variance and the range of its samples, so that likelihoods stay comparable between distributions; a smaller capacity still makes the choice between similar distributions less reliable.
 The Kolmogorov-Smirnov distance differs from the one to the exact samples by at most the fraction of samples held by the largest merged point.
 
 Restricted estimates::

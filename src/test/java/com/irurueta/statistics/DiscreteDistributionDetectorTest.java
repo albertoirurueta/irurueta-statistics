@@ -51,7 +51,7 @@ class DiscreteDistributionDetectorTest {
     /**
      * Smallest capacity.
      */
-    private static final int SMALL_CAPACITY = 100;
+    private static final int SMALL_CAPACITY = DistributionDetector.MIN_CAPACITY;
 
     /**
      * Mean of the Poisson samples.
@@ -61,7 +61,7 @@ class DiscreteDistributionDetectorTest {
     /**
      * Mean of the Poisson samples having more distinct values than the small capacity.
      */
-    private static final double LARGE_LAMBDA = 10000.0;
+    private static final double LARGE_LAMBDA = 1e7;
 
     /**
      * Tolerance of exact computations.

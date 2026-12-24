@@ -42,7 +42,9 @@ import java.util.Set;
  * the number of times each one appears. The summary is exact while the number of distinct values does not exceed its
  * capacity (16384 by default). Above that, neighbouring values are merged into their weighted mean, less so towards
  * both tails, while the minimum and the maximum are always kept exactly. From then on {@link #isExact()} returns false,
- * and estimates, likelihoods, scores and distances are approximations.
+ * and estimates, likelihoods, scores and distances are approximations. Every merged point keeps the mean, the variance
+ * and the range of its samples, which keeps likelihoods comparable between distributions. The capacity is at least
+ * {@link #MIN_CAPACITY}.
  *
  * <h2>Candidates that are left out</h2>
  * A candidate is not included in the results when it cannot be fitted to the samples:
@@ -74,6 +76,12 @@ import java.util.Set;
  * @param <D> type of the detected distributions.
  */
 public abstract class DistributionDetector<D> {
+
+    /**
+     * Smallest capacity of a detector. With fewer points, merged samples are too coarse for the likelihoods of
+     * similar distributions to be compared reliably.
+     */
+    public static final int MIN_CAPACITY = 1000;
 
     /**
      * Order of the fits having the same score: fewer parameters first, then the order of the types.
@@ -110,8 +118,8 @@ public abstract class DistributionDetector<D> {
      * Constructor.
      *
      * @param discrete true to detect discrete distributions, false to detect continuous ones.
-     * @param capacity maximum number of points of the summary of the samples.
-     * @throws IllegalArgumentException if capacity is lower than 100.
+     * @param capacity maximum number of points of the summary of the samples, already checked with
+     *                 {@link #requireCapacity(int)}.
      */
     DistributionDetector(final boolean discrete, final int capacity) {
         this.discrete = discrete;
@@ -263,6 +271,20 @@ public abstract class DistributionDetector<D> {
      */
     abstract <T> double distance(SampleSummary samples, DistributionEstimator<T> estimator, T distribution)
             throws MaxIterationsExceededException;
+
+    /**
+     * Checks the capacity of a detector.
+     *
+     * @param capacity capacity to be checked.
+     * @return the capacity.
+     * @throws IllegalArgumentException if capacity is lower than {@link #MIN_CAPACITY}.
+     */
+    static int requireCapacity(final int capacity) {
+        if (capacity < MIN_CAPACITY) {
+            throw new IllegalArgumentException("capacity must be at least " + MIN_CAPACITY);
+        }
+        return capacity;
+    }
 
     /**
      * Adds a sample to the summary.

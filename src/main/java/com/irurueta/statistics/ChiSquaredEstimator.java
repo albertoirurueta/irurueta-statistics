@@ -89,6 +89,11 @@ final class ChiSquaredEstimator implements DistributionEstimator<ChiSqDist> {
      */
     @Override
     public double cdf(final double x, final ChiSqDist distribution) throws MaxIterationsExceededException {
-        return x > 0.0 ? distribution.cdf(x) : 0.0;
+        if (!(x > 0.0)) {
+            return 0.0;
+        }
+        final var alpha = RATE * distribution.getNu();
+        return GammaEstimator.isLargeShape(alpha)
+                ? GammaEstimator.largeShapeCdf(x, alpha, RATE) : distribution.cdf(x);
     }
 }

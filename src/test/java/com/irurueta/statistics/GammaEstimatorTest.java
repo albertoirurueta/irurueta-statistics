@@ -16,6 +16,8 @@
 package com.irurueta.statistics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.util.Random;
 
@@ -203,5 +205,41 @@ class GammaEstimatorTest {
         final var distribution = new GammaDist(ALPHA, BETA);
 
         assertEquals(distribution.cdf(BETA), estimator.cdf(BETA, distribution));
+    }
+
+
+    /**
+     * For a huge shape the cumulative distribution function is a probability, about a half at the mean, where the
+     * incomplete gamma function is no longer accurate.
+     */
+    @Test
+    void cdf_whenHugeShape_returnsProbabilities() throws MaxIterationsExceededException {
+        final var alpha = 5e15;
+        final var distribution = new GammaDist(alpha, 1.0);
+        final var deviation = Math.sqrt(alpha);
+
+        assertEquals(0.5, estimator.cdf(alpha, distribution), 1e-6);
+        assertEquals(NormalDist.cdf(1.0, 0.0, 1.0), estimator.cdf(alpha + deviation, distribution), 1e-6);
+        assertEquals(NormalDist.cdf(-2.0, 0.0, 1.0), estimator.cdf(alpha - 2.0 * deviation, distribution), 1e-6);
+        assertEquals(0.0, estimator.cdf(0.0, distribution));
+        assertEquals(0.0, estimator.cdf(0.5 * alpha, distribution));
+        assertEquals(1.0, estimator.cdf(2.0 * alpha, distribution));
+        assertEquals(1.0, estimator.cdf(Double.POSITIVE_INFINITY, distribution));
+    }
+
+    /**
+     * The approximation used for huge shapes agrees with the incomplete gamma function where both are accurate.
+     */
+    @Test
+    void largeShapeCdf_whenIncompleteGammaIsAccurate_agreesWithIt() throws MaxIterationsExceededException {
+        final var alpha = 1e7;
+        final var deviation = Math.sqrt(alpha);
+
+        for (final var z : new double[]{-3.0, -1.0, 0.0, 0.5, 2.0, 4.0}) {
+            final var x = (alpha + z * deviation) / BETA;
+            assertEquals(GammaDist.cdf(x, alpha, BETA), GammaEstimator.largeShapeCdf(x, alpha, BETA), 1e-6);
+        }
+        assertFalse(GammaEstimator.isLargeShape(alpha));
+        assertTrue(GammaEstimator.isLargeShape(1e8));
     }
 }

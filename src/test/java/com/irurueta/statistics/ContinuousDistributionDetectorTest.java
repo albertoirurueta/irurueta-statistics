@@ -53,7 +53,7 @@ class ContinuousDistributionDetectorTest {
     /**
      * Smallest capacity, so that samples are merged.
      */
-    private static final int SMALL_CAPACITY = 100;
+    private static final int SMALL_CAPACITY = DistributionDetector.MIN_CAPACITY;
 
     /**
      * Mean of the normal samples.
@@ -729,5 +729,53 @@ class ContinuousDistributionDetectorTest {
      * @param parameters parameters of the distribution of the generator.
      */
     private record Source(Consumer<double[]> filler, double tolerance, double[] parameters) {
+    }
+
+
+    /**
+     * Samples far from zero with a small relative spread give huge shapes of the gamma and chi squared
+     * distributions, whose Kolmogorov-Smirnov distances are still correct.
+     */
+    @Test
+    void fit_whenHugeShapes_computesKolmogorovSmirnovDistance() {
+        final var center = 1e16;
+        final var randomizer = new GaussianRandomizer(new Random(SEED), center, Math.sqrt(2.0 * center));
+        final var samples = new double[SAMPLES];
+        randomizer.fill(samples);
+        final var detector = new ContinuousDistributionDetector();
+        detector.add(samples);
+
+        final var normal = detector.fit(DistributionType.NORMAL).orElseThrow().getKolmogorovSmirnovDistance();
+        final var gamma = detector.fit(DistributionType.GAMMA).orElseThrow().getKolmogorovSmirnovDistance();
+        final var chiSquared = detector.fit(DistributionType.CHI_SQUARED).orElseThrow()
+                .getKolmogorovSmirnovDistance();
+
+        assertEquals(normal, gamma, 1e-4);
+        assertEquals(normal, chiSquared, 0.02);
+    }
+
+    /**
+     * With the smallest capacity and many samples, which are heavily merged, samples of a special case are still
+     * explained by the distribution with fewer parameters.
+     *
+     * @param simple  type of the special case.
+     * @param general type of the general distribution.
+     */
+    @ParameterizedTest
+    @CsvSource({"EXPONENTIAL, GAMMA", "EXPONENTIAL, WEIBULL", "RAYLEIGH, WEIBULL", "CHI_SQUARED, GAMMA",
+            "NORMAL, STUDENT_T", "CAUCHY, STUDENT_T"})
+    void fit_whenSmallestCapacityAndManySamples_ranksSimplerDistributionFirst(final DistributionType simple,
+            final DistributionType general) {
+        final var filler = source(simple).filler();
+        final var detector = new ContinuousDistributionDetector(SMALL_CAPACITY);
+        final var block = new double[LARGE_BLOCK_SIZE];
+        for (var i = 0; i < LARGE_BLOCKS; i++) {
+            filler.accept(block);
+            detector.add(block);
+        }
+        detector.setCandidates(Set.of(simple, general));
+
+        assertFalse(detector.isExact());
+        assertEquals(List.of(simple, general), types(detector.fit()));
     }
 }

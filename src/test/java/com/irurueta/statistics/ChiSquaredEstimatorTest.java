@@ -172,4 +172,21 @@ class ChiSquaredEstimatorTest {
         assertEquals(0.0, estimator.cdf(0.0, distribution));
         assertEquals(0.0, estimator.cdf(-1.0, distribution));
     }
+
+
+    /**
+     * For huge degrees of freedom the cumulative distribution function is a probability, about a half at the mean,
+     * where the incomplete gamma function is no longer accurate.
+     */
+    @Test
+    void cdf_whenHugeDegreesOfFreedom_returnsProbabilities() throws MaxIterationsExceededException {
+        final var nu = 1e16;
+        final var distribution = new ChiSqDist(nu);
+        final var deviation = Math.sqrt(2.0 * nu);
+
+        assertEquals(0.5, estimator.cdf(nu, distribution), 1e-6);
+        assertEquals(NormalDist.cdf(1.0, 0.0, 1.0), estimator.cdf(nu + deviation, distribution), 1e-6);
+        assertEquals(0.0, estimator.cdf(0.0, distribution));
+        assertEquals(1.0, estimator.cdf(2.0 * nu, distribution));
+    }
 }
