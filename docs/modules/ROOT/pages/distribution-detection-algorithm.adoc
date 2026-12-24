@@ -1,0 +1,128 @@
+= Distribution Detection Algorithm
+:description: Maximum likelihood estimators, selection criteria and bounded sample summary used to detect statistical distributions.
+:keywords: maximum likelihood, BIC, AIC, AICc, Kolmogorov-Smirnov distance, Brent method, Nelder-Mead, t-digest, profile likelihood
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+This page describes how the detectors of xref:distribution-detection.adoc[] work.
+Every candidate is evaluated on the same summary of the samples, so that the approximation made for large data sets affects all of them alike.
+For each candidate the parameters are estimated, the log likelihood stem:[\ln L = \sum_i w_i \ln p(x_i)] is computed over the points stem:[x_i] of the summary with weights stem:[w_i], and the Kolmogorov-Smirnov distance is measured.
+Log densities are computed directly, so that they remain finite where the density underflows.
+
+== Criteria
+
+With stem:[k] parameters and stem:[n] samples:
+
+[stem]
+++++
+\begin{aligned}
+\mathrm{BIC} &= k \ln n - 2 \ln L \\
+\mathrm{AIC} &= 2k - 2 \ln L \\
+\mathrm{AICc} &= \mathrm{AIC} + \frac{2k(k+1)}{n-k-1}
+\end{aligned}
+++++
+
+AICc is stem:[+\infty] when stem:[n \le k+1].
+
+The Kolmogorov-Smirnov distance is stem:[D = \sup_x |F(x) - F_n(x)|], where stem:[F] is the fitted c.d.f. and stem:[F_n] the empirical one.
+Continuous fits compare them just before and at every point, and discrete fits at every point and at the integer before it.
+
+== Closed-form estimators
+
+Below, stem:[\bar{x}] is the mean of the samples and stem:[\tilde{x}] their median.
+
+[stem]
+++++
+\begin{aligned}
+\text{Uniform:} \quad & a = \min x, \quad b = \max x \\
+\text{Normal:} \quad & \mu = \bar{x}, \quad \sigma^2 = \tfrac{1}{n} \textstyle\sum (x - \bar{x})^2 \\
+\text{Laplace:} \quad & \mu = \tilde{x}, \quad b = \tfrac{1}{n} \textstyle\sum |x - \tilde{x}| \\
+\text{Exponential:} \quad & \beta = 1 / \bar{x} \\
+\text{Rayleigh:} \quad & \sigma^2 = \tfrac{1}{2n} \textstyle\sum x^2 \\
+\text{Lognormal:} \quad & \mu \text{ and } \sigma \text{ are those of the normal distribution for } \ln x \\
+\text{Pareto:} \quad & x_m = \min x, \quad \alpha = n / \textstyle\sum \ln (x / x_m) \\
+\text{Poisson:} \quad & \lambda = \bar{x} \\
+\text{Geometric:} \quad & q = 1 / (1 + \bar{x})
+\end{aligned}
+++++
+
+The Kolmogorov-Smirnov distribution has no parameters.
+
+== Estimators solving one equation
+
+These equations are solved with Brent's method (_Numerical Recipes_, section 9.3). stem:[\psi] is the digamma function.
+
+[stem]
+++++
+\begin{aligned}
+\text{Gamma:} \quad & \ln \alpha - \psi(\alpha) = \ln \bar{x} - \overline{\ln x}, \quad \beta = \alpha / \bar{x} \\
+\text{Chi-squared:} \quad & \psi(\nu / 2) = \overline{\ln (x / 2)} \\
+\text{Weibull:} \quad & \frac{\sum x^k \ln x}{\sum x^k} - \frac{1}{k} = \overline{\ln x}, \quad
+    \lambda = \Big(\overline{x^k}\Big)^{1/k} \\
+\text{Gumbel:} \quad & \beta = \bar{x} - \frac{\sum x e^{-x/\beta}}{\sum e^{-x/\beta}}, \quad
+    \mu = -\beta \ln \Big(\overline{e^{-x/\beta}}\Big)
+\end{aligned}
+++++
+
+=== Binomial
+
+For a given number of trials stem:[N], the success probability is stem:[q = \bar{x} / N].
+The integer stem:[N \ge \max x] maximizing the resulting profile likelihood is searched by doubling the step until the likelihood stops increasing, and then narrowing the bracket.
+There is no finite maximum when the variance of the samples is not smaller than their mean.
+
+== Estimators minimizing the negative log likelihood
+
+These use the downhill simplex method (_Numerical Recipes_, section 10.5).
+
+Logistic and Cauchy::
+Location and logarithm of the scale, on samples standardized with their median and interquartile range.
+The Cauchy likelihood is unbounded when at least half of the samples are equal.
+
+Student's t::
+Location, logarithm of the scale and stem:[u = \ln(1 + 1/\nu)], because the likelihood is flat in stem:[\ln \nu] for large stem:[\nu].
+With stem:[m] the number of repetitions of the most repeated value, stem:[\nu] is restricted to stem:[\max(0.1, \; 2/(n-1), \; 2m/(n-m)) \le \nu \le 10^6].
+Searches start from stem:[\nu] equal to 1, 5 and 30.
+
+Beta::
+Logarithms of stem:[\alpha] and stem:[\beta]. The objective only needs two means:
++
+[stem]
+++++
+-\frac{\ln L}{n} = \ln B(\alpha, \beta) - (\alpha - 1) \overline{\ln x} - (\beta - 1) \overline{\ln (1 - x)}
+++++
+
+F::
+stem:[\ln(1 + 1/\nu_1)] and stem:[\ln(1 + 1/\nu_2)], with both degrees of freedom between 0.01 and stem:[10^6], from the most likely of several starting points.
+
+Triangular::
+For given ends stem:[a] and stem:[b], the best mode is one of the samples, so all of them are evaluated in one pass with cumulative sums of logarithms.
+The ends are searched over stem:[\ln(\min x - a)] and stem:[\ln(b - \max x)].
+The cases with the mode at one end, stem:[a = c = \min x] or stem:[b = c = \max x], are solved separately as one equation.
+
+== Summary of the samples
+
+The summary (`SampleSummary`) keeps distinct values in ascending order with the number of samples of each one, so it is exact while there are at most as many distinct values as its capacity (16384 by default).
+New values are buffered and merged with the rest when the buffer, of the same size as the capacity, is full.
+
+When more distinct values than the capacity remain, neighbouring points are merged into their weighted mean, in the manner of the t-digest (Dunning and Ertl).
+A cluster around the cumulative fraction stem:[q] can hold at most about stem:[c \, q (1 - q) n] samples, so clusters are smaller towards both tails.
+The factor stem:[c] starts from stem:[\ln n] and is doubled until at most half of the capacity remains.
+The first and last points are never merged.
+
+A merged point also keeps the range of its samples, from stem:[l] to stem:[h], and the sum of squared deviations of its samples.
+Sums over the samples, such as the log likelihood, replace a merged point of mean stem:[m] and standard deviation stem:[s] by two points with the same mean and variance:
+
+[stem]
+++++
+m - s t \text{ with probability } \frac{1}{1 + t^2}, \qquad m + \frac{s}{t} \text{ with probability } \frac{t^2}{1 + t^2}
+++++
+
+where stem:[t] is the value closest to 1 that keeps both points between stem:[l] and stem:[h].
+This removes the error of second order of evaluating a function only at the mean, which grows with the number of samples and differs between distributions, so it would otherwise favour the distribution with more parameters.
+
+== Cumulative distribution of huge shapes
+
+For gamma shapes from stem:[10^8] (chi-squared degrees of freedom from stem:[2 \cdot 10^8]) the incomplete gamma function loses accuracy, so the Kolmogorov-Smirnov distance uses the approximation of Wilson and Hilferty: stem:[(\beta x / \alpha)^{1/3}] is nearly normal with mean stem:[1 - 1/(9\alpha)] and variance stem:[1/(9\alpha)].
+
+Reading the summary does not change later results: it works on a merged view, and the stored points are only compressed at fixed sample counts.

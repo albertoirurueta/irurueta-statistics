@@ -15,6 +15,7 @@ mvn test -Dtest=ChiSqDistTest#testCdf      # run a single test method
 mvn package                                # build the jar, runs JaCoCo agent
 mvn clean jacoco:prepare-agent test jacoco:report   # generate coverage report (target/site/jacoco)
 mvn clean compile checkstyle:checkstyle pmd:pmd spotbugs:spotbugs  # static analysis (Checkstyle/PMD/SpotBugs)
+mvn checkstyle:check@member-ordering       # member ordering of production and test sources (fails on violations)
 mvn site                                   # full Maven site (javadoc, coverage, static analysis reports)
 ```
 
@@ -38,6 +39,8 @@ Every other distribution has a `final` `*Randomizer` extending the abstract `Dis
 
 Conventions: outside the support `p` is 0 and `cdf` is 0 or 1 (no exception); `invcdf` accepts only `0 < p < 1`; moments are `NaN` when undefined and `+Infinity` when divergent; discrete `cdf(k)` is `P(X <= k)` (*Numerical Recipes* uses `P(X < k)`). `ChiSqDist` keeps its older behaviour (throws for negative values, accepts `p = 0`). New distribution classes are `final` and validate parameters with the package-private `DistributionValidator`.
 
+**Detection**: `ContinuousDistributionDetector` (`double`, 18 types) and `DiscreteDistributionDetector` (`int`, 3 types) extend `DistributionDetector<D>`, accumulate samples (value, array or block) and rank maximum likelihood fits (`DistributionFit`) by `SelectionCriterion` (BIC by default; lower is better; ties go to fewer parameters, then `DistributionType` order). Samples are kept in the package-private `SampleSummary` (distinct values with counts, merged t-digest style above 16384 of them), and every candidate is evaluated on that same summary. Each `DistributionType` has a package-private `*Estimator` implementing `DistributionEstimator<D>`, which computes log densities directly (never `Math.log(p(x))`) and returns empty, without exceptions, for samples it cannot fit; they solve their equations with `RootFinder` or `NelderMead`. Existing distribution classes know nothing about detection. A new distribution needs a `DistributionType` value, an estimator, a case in both `createEstimator` switches and an `*EstimatorTest` using `EstimatorTestHelper`. Detectors are not thread safe.
+
 **Special functions**: `Erf` (error function and inverse), `Gamma` (log gamma, factorials, incomplete gamma `gammp`/`gammq`/`invgammp`) and `Beta` (incomplete beta `betai`/`invbetai`). `Gamma extends GaussLegendreQuadrature`, inheriting the quadrature tables (`Y`, `W`, `N_GAU`) used for large arguments (`ASWITCH` threshold); `Beta` uses the same tables when both parameters exceed 3000. `Gamma` caches `gln` and factorial tables, and `ChiSqDist` holds a per-instance `Gamma` to reuse across calls. Discrete `invcdf` for Poisson and binomial uses `DiscreteQuantileSearch`.
 
 Known accuracy limits: `Beta.betai` loses precision when one parameter is very large and the other is 3000 or less (about 4e-7 relative at 1e8), inherited by `BetaDist`, `FDist`, `BinomialDist`; the `BinomialDist` mass has about 2e-6 relative error at n = 1e9. `StudentTDist` rejects degrees of freedom below `StudentTDist.MIN_NU` (1e-300).
@@ -59,11 +62,17 @@ The full rules live in `.claude/skills/iru-java-code-one-task/reference/` (`clas
   constructors, methods, nested types. Within each band order members `public`, `protected`, package-private,
   `private`. Overloads of the same method name stay contiguous. Private helpers live in the private band, not next
   to their caller. In test classes: constants, fields, lifecycle methods, tests, private helpers, nested types.
-  Checkstyle enforces `DeclarationOrder` and `OverloadMethodsDeclarationOrder`.
+  **New members are inserted in their band, never appended at the end of the class**: in a test class a new test
+  goes before the first private helper. Overloads share one visibility; a less visible helper gets its own name.
+  `checkstyle-ordering.xml` enforces all of this on production **and test** sources (`DeclarationOrder`,
+  `OverloadMethodsDeclarationOrder`, `InnerTypeLast` and `MatchXpath` rules for the visibility order of methods and
+  constructors and for lifecycle methods before tests). Its `member-ordering` execution runs in the `validate`
+  phase, so any `mvn` build from `validate` on (`compile`, `test`, `package`) fails on a violation; run it alone
+  with `mvn checkstyle:check@member-ordering`. The same rules are in `checkstyle.xml`: change both files together.
 - **Type inference**: use `final var` (or `var` when the variable is reassigned) for every local whose type can be
   inferred, including `for` loop indices. Exceptions: uninitialised declarations (e.g. `double sum;` in the
   Numerical Recipes routines), cases needing a specific numeric width, or a required supertype.
 - **Parameters** are declared `final`.
 - **Test naming**: `methodBeingTested_whenCondition_expectedResult` (use `constructor` for constructors), one
-  scenario per test method, each with a one-line Javadoc, using JUnit assertions. Checkstyle does not scan test
-  sources, so this is a review convention.
+  scenario per test method, each with a one-line Javadoc, using JUnit assertions. `checkstyle.xml` does not scan
+  test sources, so this is a review convention.

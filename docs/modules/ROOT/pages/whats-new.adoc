@@ -6,6 +6,8 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
 
 == Unreleased
 
+✨ Added distribution detection: `ContinuousDistributionDetector` and `DiscreteDistributionDetector` estimate by maximum likelihood the parameters of every distribution and rank them by BIC, AIC, AICc or Kolmogorov-Smirnov distance, from samples given as an array, one by one or in blocks, with bounded memory (see xref:distribution-detection.adoc[]).
+
 ✨ Randomizers with parameters now accept the matching distribution object in constructors, in `setDistribution` (with `getDistribution`) and in every sample request, and `UniformRandomizer` accepts a `UniformDist` in sample requests. The new `ParametricRandomizer` class is the base of most of them (see xref:random-generation.adoc#distribution-objects[]).
 
 ♻️ `new GaussianRandomizer(null)` no longer compiles, because the constructor that receives a `NormalDist` makes a literal `null` ambiguous. Write `new GaussianRandomizer((Random) null)`, which still throws `NullPointerException`.

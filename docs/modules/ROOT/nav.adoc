@@ -3,6 +3,7 @@
 * xref:installation.adoc[Installation]
 * xref:random-generation.adoc[Random value generation]
 * xref:distributions.adoc[Statistical distributions]
+* xref:distribution-detection.adoc[Distribution detection]
 * Algorithms
 ** xref:gamma-function.adoc[Gamma function]
 ** xref:error-function.adoc[Error function]
@@ -12,4 +13,5 @@
 ** xref:continuous-distributions-algorithm.adoc[Continuous distributions]
 ** xref:discrete-distributions-algorithm.adoc[Discrete distributions]
 ** xref:random-sampling-algorithms.adoc[Random sampling]
+** xref:distribution-detection-algorithm.adoc[Distribution detection]
 * xref:reference.adoc[Reference]

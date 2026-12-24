@@ -30,6 +30,7 @@ It provides randomizers that produce values following uniform, Gaussian and othe
   - Continuous: normal, chi-squared, uniform, exponential, Cauchy, logistic, log-normal, Rayleigh, Weibull, Laplace, triangular, Pareto, Gumbel, gamma, beta, Student's t, F and Kolmogorov-Smirnov.
   - Discrete: Poisson, binomial and geometric.
 - Common `ContinuousDistribution` and `DiscreteDistribution` interfaces; all distributions are serializable and deep copyable (`Copyable`).
+- Detection of the distribution that fits some samples best, estimating its parameters by maximum likelihood, from arrays, single values or blocks of data sets of any size.
 - Non-linear propagation of Gaussian uncertainty through arbitrary differentiable functions.
 - `Gamma`, `Beta` and `Erf` special functions (factorials, beta function, incomplete gamma and beta functions, error function and its inverse) used internally and available for direct use.
 - Implementation based on the algorithms in _Numerical Recipes, 3rd Edition_.
@@ -170,6 +171,26 @@ double quantile = new WeibullDist(2.0, 1.5).invcdf(0.9);
 double atMostThree = PoissonDist.cdf(3, 2.5); // throws the checked MaxIterationsExceededException
 ```
 
+### Detect the distribution of some data
+
+```java
+import com.irurueta.statistics.ContinuousDistributionDetector;
+import com.irurueta.statistics.GaussianRandomizer;
+
+GaussianRandomizer randomizer = new GaussianRandomizer(5.0, 2.0);
+ContinuousDistributionDetector detector = new ContinuousDistributionDetector();
+double[] block = new double[1000];
+for (int i = 0; i < 100; i++) { // add(value) and whole arrays work too
+    randomizer.fill(block);
+    detector.add(block);
+}
+detector.detect().ifPresent(fit -> System.out.println(fit.getType() + " BIC=" + fit.getBic()));
+```
+
+Use `DiscreteDistributionDetector` for `int` samples. See the [distribution detection documentation](https://albertoirurueta.github.io/irurueta-statistics/) for criteria, candidates and limits.
+
+Classes used: [`ContinuousDistributionDetector`](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html) ([source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java)), [`DistributionFit`](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionFit.html) ([source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionFit.java)).
+
 ### Propagate Gaussian uncertainty through a function
 
 ```java
@@ -270,6 +291,9 @@ npx antora antora-playbook.yml
 | `PoissonDist` | Poisson distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/PoissonDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/PoissonDist.java) |
 | `BinomialDist` | Binomial distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BinomialDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BinomialDist.java) |
 | `GeometricDist` | Geometric distribution. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GeometricDist.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GeometricDist.java) |
+| `ContinuousDistributionDetector` | Detects which continuous distribution fits `double` samples best. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java) |
+| `DiscreteDistributionDetector` | Detects which discrete distribution fits `int` samples best. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DiscreteDistributionDetector.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DiscreteDistributionDetector.java) |
+| `DistributionFit` | Estimated distribution along with its scores. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionFit.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionFit.java) |
 | `Gamma` | Gamma function, factorials, beta function, incomplete gamma function. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Gamma.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Gamma.java) |
 | `Erf` | Error function, complementary error function, and their inverses. | [javadoc](https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Erf.html) | [source](https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Erf.java) |
 
