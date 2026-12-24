@@ -4,7 +4,9 @@
 
 Every distribution in the library is a class that holds its parameters and evaluates the probability density (or mass) function `p`, the cumulative distribution function `cdf` and its inverse `invcdf`.
 Each evaluation is available both as a static call with explicit distribution parameters (evaluation point first, then the parameters in constructor order) and as an instance call that uses the parameters stored in the object.
-This page focuses on usage; for the underlying formulas and algorithms, see xref:continuous-distributions-algorithm.adoc[], xref:discrete-distributions-algorithm.adoc[], xref:normal-distribution-algorithm.adoc[], xref:chi-squared-distribution-algorithm.adoc[], xref:gamma-function.adoc[], xref:incomplete-beta-function.adoc[], and xref:error-function.adoc[].
+This page focuses on usage.
+The overviews of the xref:continuous-distributions-algorithm.adoc[continuous] and xref:discrete-distributions-algorithm.adoc[discrete] distributions link to one page per distribution, with its formulas, derivations, figures and examples.
+The special functions they rely on are described in xref:gamma-function.adoc[], xref:incomplete-beta-function.adoc[] and xref:error-function.adoc[].
 
 == Shared interfaces
 
@@ -205,7 +207,7 @@ double valueAt95Percent = ChiSqDist.invcdf(0.95, 5.0);
 == Other continuous distributions
 
 All the classes in this table are `final`.
-Formulas are given in xref:continuous-distributions-algorithm.adoc[].
+The page of each distribution, linked from xref:continuous-distributions-algorithm.adoc[], gives its formulas.
 
 [cols="2,3,3", options="header"]
 |===
@@ -293,7 +295,7 @@ double significance = KSDist.qks((Math.sqrt(n) + 0.12 + 0.11 / Math.sqrt(n)) * d
 
 == Discrete distributions
 
-Formulas are given in xref:discrete-distributions-algorithm.adoc[].
+The page of each distribution, linked from xref:discrete-distributions-algorithm.adoc[], gives its formulas.
 
 [cols="2,3,3", options="header"]
 |===

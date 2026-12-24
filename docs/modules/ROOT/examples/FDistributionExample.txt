@@ -1,0 +1,13 @@
+p(1) = 0.495480
+cdf(1) = 0.534881
+invcdf(0.95) = 3.32583
+mean = 1.25000
+variance = 1.35417
+median = 0.931933
+mode = 0.500000
+FDist.cdf(4, 1, 7) = 0.914381
+P(-2 <= T <= 2) = 0.914381
+P(X > 100) = 3.31691e-08
+sample mean = 1.24741
+estimated nu1 = 5.01996
+estimated nu2 = 10.2821

@@ -1,0 +1,292 @@
+= Gamma Distribution
+:description: Density, cumulative distribution, inverse, moments, sampling and estimation of the gamma distribution, with derivations and a Java example.
+:keywords: gamma distribution, shape parameter, rate parameter, incomplete gamma function, sum of exponentials, Marsaglia-Tsang, maximum likelihood, GammaDist, GammaRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The gamma distribution is a family of distributions of positive values with a shape stem:[\alpha] and a rate stem:[\beta].
+For an integer shape it models the waiting time until the stem:[\alpha]-th event of a Poisson process of rate stem:[\beta].
+It is also used for durations, amounts of rainfall and other positive quantities with a long right tail.
+`GammaDist` implements it as described in section 6.14.9 of xref:reference.adoc#nr3[Press et al. 2007].
+General references are xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995] and the xref:reference.adoc#nist-handbook-distributions[NIST/SEMATECH gallery of distributions].
+
+It is related to other distributions of this library:
+
+* With stem:[\alpha = 1] it is the xref:exponential-distribution.adoc[exponential distribution] of rate stem:[\beta].
+* With stem:[\alpha = \nu/2] and stem:[\beta = 1/2] it is the xref:chi-squared-distribution-algorithm.adoc[chi-squared distribution] with stem:[\nu] degrees of freedom.
+* If stem:[X] and stem:[Y] are independent gamma values with shapes stem:[a] and stem:[b] and the same rate, then stem:[X + Y] is gamma with shape stem:[a + b], and stem:[X/(X+Y)] follows a xref:beta-distribution.adoc[beta distribution] with parameters stem:[a] and stem:[b].
+* If stem:[c > 0], then stem:[cX] is gamma with shape stem:[\alpha] and rate stem:[\beta/c].
+
+== Parameters and support
+
+The support is stem:[x \ge 0].
+Some texts use the _scale_ stem:[1/\beta] instead of the rate.
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `alpha`
+| finite and greater than 0
+| Shape.
+
+| `beta`
+| finite and greater than 0
+| Rate, the inverse of the scale.
+|===
+
+`new GammaDist(alpha, beta)` creates a distribution, and `getAlpha()`, `setAlpha(alpha)`, `getBeta()` and `setBeta(beta)` read and change its parameters.
+The constructor, the setters and the static methods throw `IllegalArgumentException` if a parameter is zero, negative, infinite or `NaN`.
+A rejected setter leaves the instance unmodified.
+
+`GammaRandomizer` generates values of this distribution.
+Its defaults are `DEFAULT_ALPHA` and `DEFAULT_BETA`, both equal to 1.
+
+Every evaluation is available as an instance method, such as `p(x)`, and as a static method receiving the point first and then the parameters, such as `GammaDist.p(x, alpha, beta)`.
+
+== Probability density function
+
+[stem]
+++++
+p(x) = \frac{\beta^\alpha}{\Gamma(\alpha)}\, x^{\alpha - 1} e^{-\beta x}, \qquad x > 0
+++++
+
+and 0 for negative `x`.
+At stem:[x = 0] the value is the limit from the right: `+Infinity` for stem:[\alpha < 1], stem:[\beta] for stem:[\alpha = 1] and 0 for stem:[\alpha > 1].
+
+=== Normalization
+
+The xref:gamma-function.adoc[gamma function] is defined, for stem:[a > 0], by
+
+[stem]
+++++
+\Gamma(a) = \int_0^\infty t^{a-1} e^{-t}\, dt
+++++
+
+(see the xref:reference.adoc#nist-dlmf[Digital Library of Mathematical Functions]).
+With the change of variable stem:[t = \beta x]:
+
+[stem]
+++++
+\int_0^\infty x^{a-1} e^{-\beta x}\, dx = \int_0^\infty \left(\frac{t}{\beta}\right)^{a-1} e^{-t}\, \frac{dt}{\beta} = \frac{\Gamma(a)}{\beta^a}
+++++
+
+With stem:[a = \alpha] this shows that the density integrates to 1.
+
+.Gamma density for shapes and rates (0.5, 1), (1, 1), (2, 1) and (5, 2).
+image::gamma-distribution-pdf.svg[Gamma densities: unbounded at 0 for shape 0.5; decreasing from 1 for shape 1; with a single peak for shapes 2 and 5,width=680]
+
+== Cumulative distribution function
+
+[stem]
+++++
+\operatorname{cdf}(x) = P(\alpha, \beta x) = \frac{\gamma(\alpha, \beta x)}{\Gamma(\alpha)}, \qquad x > 0
+++++
+
+and 0 for `x` not greater than 0.
+Here stem:[\gamma(a, z) = \int_0^z t^{a-1} e^{-t}\,dt] is the lower incomplete gamma function and stem:[P] is its regularized form.
+
+=== Derivation
+
+The same change of variable stem:[t = \beta u], now over a finite interval, gives
+
+[stem]
+++++
+\operatorname{cdf}(x) = \int_0^x \frac{\beta^\alpha}{\Gamma(\alpha)} u^{\alpha-1} e^{-\beta u}\, du = \frac{1}{\Gamma(\alpha)} \int_0^{\beta x} t^{\alpha-1} e^{-t}\, dt = P(\alpha, \beta x)
+++++
+
+.Gamma cumulative distribution function for shapes and rates (0.5, 1), (1, 1), (2, 1) and (5, 2).
+image::gamma-distribution-cdf.svg[Gamma cumulative distribution functions rising from 0 towards 1; with rate 1 a larger shape rises later,width=680]
+
+== Inverse cumulative distribution function
+
+[stem]
+++++
+\operatorname{invcdf}(p) = \frac{P^{-1}(\alpha, p)}{\beta}, \qquad 0 < p < 1
+++++
+
+where stem:[P^{-1}(\alpha, p)] is the value stem:[z] with stem:[P(\alpha, z) = p].
+It follows from solving stem:[P(\alpha, \beta x) = p] for stem:[x].
+There is no closed form except for stem:[\alpha = 1].
+`invcdf` throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+For small shapes the quantile of a small `p` can be below the smallest positive `double`, and the result is then 0.
+
+.Gamma inverse cumulative distribution function for shapes and rates (0.5, 1), (1, 1), (2, 1) and (5, 2).
+image::gamma-distribution-invcdf.svg[Gamma quantile functions starting at 0 and growing without bound as p approaches 1,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[\alpha/\beta]
+| `getMean()`
+
+| Variance
+| stem:[\alpha/\beta^2]
+| `getVariance()`
+
+| Median
+| no closed form
+| `invcdf(0.5)`
+
+| Mode
+| stem:[(\alpha-1)/\beta] for stem:[\alpha \ge 1]
+|
+|===
+
+=== Moments
+
+Multiplying the density by stem:[x^n] only changes the exponent of the integral of the normalization, now with stem:[a = \alpha + n]:
+
+[stem]
+++++
+\mathbb{E}(X^n) = \frac{\beta^\alpha}{\Gamma(\alpha)} \int_0^\infty x^{\alpha+n-1} e^{-\beta x}\, dx = \frac{\Gamma(\alpha + n)}{\Gamma(\alpha)\, \beta^n}
+++++
+
+Integrating the definition of stem:[\Gamma] by parts gives stem:[\Gamma(a+1) = a\,\Gamma(a)].
+Therefore
+
+[stem]
+++++
+\mathbb{E}(X) = \frac{\alpha}{\beta}, \qquad \mathbb{E}(X^2) = \frac{(\alpha+1)\,\alpha}{\beta^2}, \qquad \operatorname{Var}(X) = \frac{\alpha(\alpha+1) - \alpha^2}{\beta^2} = \frac{\alpha}{\beta^2}
+++++
+
+`getVariance()` divides twice by stem:[\beta], so that stem:[\beta^2] alone cannot overflow or underflow.
+
+=== Median
+
+The median has no closed form; `invcdf(0.5)` computes it numerically.
+
+=== Mode
+
+For stem:[x > 0],
+
+[stem]
+++++
+\frac{d}{dx} \ln p(x) = \frac{\alpha - 1}{x} - \beta
+++++
+
+For stem:[\alpha > 1] it is positive before stem:[x = (\alpha-1)/\beta] and negative after it, so that point is the mode.
+For stem:[\alpha = 1] it is always negative, and the mode is 0.
+For stem:[\alpha < 1] the density grows without bound as stem:[x \to 0^+]: the mode is at 0 but the density has no finite maximum, and the expression stem:[(\alpha-1)/\beta] is negative and does not apply.
+
+=== Sum of gamma and exponential values
+
+Let stem:[X] and stem:[Y] be independent gamma values with shapes stem:[a] and stem:[b] and rate stem:[\beta].
+The density of stem:[X + Y] at stem:[s > 0] is the convolution of both densities:
+
+[stem]
+++++
+\begin{aligned}
+p_{X+Y}(s) &= \int_0^s \frac{\beta^a x^{a-1} e^{-\beta x}}{\Gamma(a)}\, \frac{\beta^b (s-x)^{b-1} e^{-\beta (s-x)}}{\Gamma(b)}\, dx \\
+&= \frac{\beta^{a+b} e^{-\beta s}}{\Gamma(a)\,\Gamma(b)}\, s^{a+b-1} \int_0^1 u^{a-1} (1-u)^{b-1}\, du \\
+&= \frac{\beta^{a+b}}{\Gamma(a+b)}\, s^{a+b-1} e^{-\beta s}
+\end{aligned}
+++++
+
+with stem:[x = su], because the last integral is the beta function stem:[B(a,b) = \Gamma(a)\Gamma(b)/\Gamma(a+b)].
+So stem:[X + Y] is gamma with shape stem:[a+b].
+By induction, the sum of stem:[n] independent exponential values of rate stem:[\beta], each of them a gamma value of shape 1, is gamma with shape stem:[n] and rate stem:[\beta].
+
+For that integer shape, the sum is greater than stem:[x] exactly when fewer than stem:[n] events of the Poisson process happen before stem:[x], which gives
+
+[stem]
+++++
+\operatorname{cdf}(x) = 1 - e^{-\beta x} \sum_{k=0}^{n-1} \frac{(\beta x)^k}{k!}
+++++
+
+== Numerical evaluation
+
+* `p` is computed with logarithms, stem:[\exp(\ln\beta + (\alpha-1)\ln(\beta x) - \beta x - \ln\Gamma(\alpha))], so that the large factors do not overflow.
+* `cdf` calls `Gamma.gammp(alpha, beta * x)`, which uses a series, a continued fraction or, for shapes of 100 or more, Gauss-Legendre quadrature, as described in xref:gamma-function.adoc[].
+* `invcdf` calls `Gamma.invgammp(p, alpha)`, which starts from an approximation and refines it with Halley's method, falling back to bisection, and divides the result by stem:[\beta].
+
+`cdf` and `invcdf` declare the checked `MaxIterationsExceededException`, thrown when an iteration does not converge.
+
+The accuracy decreases for huge shapes, because large terms cancel.
+At stem:[x = \alpha], with rate 1, the absolute error of `cdf` is about stem:[5 \cdot 10^{-6}] for stem:[\alpha = 10^{10}] and stem:[5 \cdot 10^{-4}] for stem:[\alpha = 10^{12}].
+For shapes of 100 or more, very small probabilities far in a tail also lose relative precision.
+
+`p(x)` and `cdf(x)` return `NaN` if `x` is `NaN`.
+At `+Infinity` they return 0 and 1.
+The upper tail stem:[P(X > x)] is better computed as `new Gamma().gammq(alpha, beta * x)` than as `1 - cdf(x)`.
+
+== Generating samples
+
+`GammaRandomizer` does not invert the c.d.f.
+It uses the _rejection_ method of xref:reference.adoc#marsaglia-tsang-2000[Marsaglia and Tsang 2000]: a transformed normal value is accepted or rejected using a uniform value, and shapes below 1 are obtained from shape stem:[\alpha + 1] multiplied by stem:[U^{1/\alpha}].
+The result has rate 1 and is divided by stem:[\beta].
+The number of random values consumed per sample is therefore variable.
+For very small shapes many values are below the smallest positive `double` and are returned as 0.
+xref:random-sampling-algorithms.adoc[Random sampling] derives the method.
+
+Like every parametric randomizer, `GammaRandomizer` also accepts a `GammaDist` in its constructors, in `setDistribution` and in sample requests such as `nextDouble(distribution)`.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates both parameters by maximum likelihood (xref:reference.adoc#minka-2002[Minka 2002]).
+With samples stem:[x_1, \dots, x_n], the log likelihood is
+
+[stem]
+++++
+\ln L(\alpha, \beta) = n\bigl(\alpha \ln\beta - \ln\Gamma(\alpha)\bigr) + (\alpha - 1) \sum_{i=1}^n \ln x_i - \beta \sum_{i=1}^n x_i
+++++
+
+Setting the derivative with respect to stem:[\beta] to zero gives stem:[\beta = \alpha/\bar{x}].
+Substituting it in the derivative with respect to stem:[\alpha] gives, with the digamma function stem:[\psi],
+
+[stem]
+++++
+\ln\hat\alpha - \psi(\hat\alpha) = \ln\bar{x} - \frac{1}{n}\sum_{i=1}^n \ln x_i, \qquad \hat\beta = \frac{\hat\alpha}{\bar{x}}
+++++
+
+The left side decreases from infinity to 0, and the right side is positive when the samples are not all equal, so there is exactly one solution, found numerically.
+
+The gamma distribution is left out of the results when there are fewer than 3 samples, when any sample is not positive, when all samples are equal, or when the estimate cannot be represented or evaluated.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution of shape 3 and rate 2, compares its c.d.f. with the closed form for integer shapes, draws 10000 samples and estimates the parameters back from them.
+
+[source,java,indent=0]
+----
+include::example$GammaDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$GammaDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `GammaDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GammaDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GammaDist.java[source]
+
+| `GammaRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GammaRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GammaRandomizer.java[source]
+
+| `Gamma`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Gamma.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Gamma.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+
+| `MaxIterationsExceededException`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/MaxIterationsExceededException.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/MaxIterationsExceededException.java[source]
+|===

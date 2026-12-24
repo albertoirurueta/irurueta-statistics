@@ -31,18 +31,117 @@ The Maven reports are generated during Maven site execution and are available af
 
 == Bibliography
 
-The algorithms implemented by the `Gamma`, `Beta`, `Erf`, `NormalDist`, and `ChiSqDist` classes and by many of the other distributions (see xref:gamma-function.adoc[], xref:incomplete-beta-function.adoc[], xref:error-function.adoc[], xref:normal-distribution-algorithm.adoc[], xref:chi-squared-distribution-algorithm.adoc[], xref:continuous-distributions-algorithm.adoc[], and xref:discrete-distributions-algorithm.adoc[]) follow the descriptions and reference implementations given in Chapter 6, "Special Functions," of:
+Each mathematical page cites the entries it relies on.
 
-Press, W.H., Teukolsky, S.A., Vetterling, W.T., and Flannery, B.P. 2007, _Numerical Recipes: The Art of Scientific Computing_, 3rd ed. (New York: Cambridge University Press), ISBN 978-0-521-88068-8. Available at: https://numerical.recipes[numerical.recipes].
+=== General
 
-`StudentTDist` additionally uses, for large degrees of freedom:
+[#nr3]
+Press, W.H., Teukolsky, S.A., Vetterling, W.T., and Flannery, B.P. 2007, _Numerical Recipes: The Art of Scientific Computing_, 3rd ed. (New York: Cambridge University Press), ISBN 978-0-521-88068-8.
+Available at: https://numerical.recipes[numerical.recipes].
+The library follows section 6.14 (statistical distributions), section 7.3 (deviates from other distributions), section 9.3 (Brent's method), section 10.5 (downhill simplex method) and section 14.3 (Kolmogorov-Smirnov test), together with the rest of Chapter 6, "Special Functions".
+See xref:gamma-function.adoc[], xref:incomplete-beta-function.adoc[], xref:error-function.adoc[], xref:continuous-distributions-algorithm.adoc[], xref:discrete-distributions-algorithm.adoc[], xref:random-sampling-algorithms.adoc[] and xref:distribution-detection-algorithm.adoc[].
 
+=== Distributions and special functions
+
+[#hill-1970]
 Hill, G.W. 1970, "Algorithm 395: Student's t-distribution", _Communications of the ACM_, 13(10), 617-619.
+https://doi.org/10.1145/355598.362775[doi:10.1145/355598.362775].
+Used by `StudentTDist` for large degrees of freedom.
 
-The randomizers (see xref:random-sampling-algorithms.adoc[]) use section 7.3, "Deviates from Other Distributions", of _Numerical Recipes_ and:
+[#nist-handbook-distributions]
+NIST/SEMATECH, _e-Handbook of Statistical Methods_, gallery of distributions.
+https://www.itl.nist.gov/div898/handbook/eda/section3/eda366.htm[Gallery of distributions].
 
+[#nist-dlmf]
+National Institute of Standards and Technology, _Digital Library of Mathematical Functions_:
+https://dlmf.nist.gov/5.2[gamma function],
+https://dlmf.nist.gov/5.15[digamma function],
+https://dlmf.nist.gov/7.2[error functions],
+https://dlmf.nist.gov/8.2[incomplete gamma functions] and
+https://dlmf.nist.gov/8.17[incomplete beta functions].
+
+[#johnson-kotz-balakrishnan]
+Johnson, N.L., Kotz, S., and Balakrishnan, N. 1994-1995, _Continuous Univariate Distributions_, vols. 1-2, 2nd ed. (New York: Wiley).
+
+[#johnson-kemp-kotz]
+Johnson, N.L., Kemp, A.W., and Kotz, S. 2005, _Univariate Discrete Distributions_, 3rd ed. (New York: Wiley).
+
+[#billingsley-1999]
+Billingsley, P. 1999, _Convergence of Probability Measures_, 2nd ed. (New York: Wiley).
+https://doi.org/10.1002/9780470316962[doi:10.1002/9780470316962].
+
+[#marsaglia-tsang-wang-2003]
+Marsaglia, G., Tsang, W.W., and Wang, J. 2003, "Evaluating Kolmogorov's Distribution", _Journal of Statistical Software_, 8(18).
+https://doi.org/10.18637/jss.v008.i18[doi:10.18637/jss.v008.i18].
+
+[#wilson-hilferty-1931]
+Wilson, E.B. and Hilferty, M.M. 1931, "The Distribution of Chi-Square", _Proceedings of the National Academy of Sciences_, 17(12), 684-688.
+https://doi.org/10.1073/pnas.17.12.684[doi:10.1073/pnas.17.12.684].
+
+=== Random sample generation
+
+[#devroye-1986]
+Devroye, L. 1986, _Non-Uniform Random Variate Generation_ (New York: Springer).
+https://doi.org/10.1007/978-1-4613-8643-8[doi:10.1007/978-1-4613-8643-8]; https://luc.devroye.org/rnbookindex.html[free copy from the author].
+Inversion is covered in chapter II.2 and rejection in chapter II.3.
+
+[#box-muller-1958]
+Box, G.E.P. and Muller, M.E. 1958, "A Note on the Generation of Random Normal Deviates", _The Annals of Mathematical Statistics_, 29(2), 610-611.
+https://doi.org/10.1214/aoms/1177706645[doi:10.1214/aoms/1177706645].
+
+[#marsaglia-tsang-2000]
 Marsaglia, G. and Tsang, W.W. 2000, "A simple method for generating gamma variables", _ACM Transactions on Mathematical Software_, 26(3), 363-372.
+https://doi.org/10.1145/358407.358414[doi:10.1145/358407.358414].
 
+[#hormann-1993-poisson]
 Hörmann, W. 1993, "The transformed rejection method for generating Poisson random variables", _Insurance: Mathematics and Economics_, 12(1), 39-45.
+https://doi.org/10.1016/0167-6687(93)90997-4[doi:10.1016/0167-6687(93)90997-4].
 
+[#hormann-1993-binomial]
 Hörmann, W. 1993, "The generation of binomial random variates", _Journal of Statistical Computation and Simulation_, 46(1-2), 101-110.
+https://doi.org/10.1080/00949659308811496[doi:10.1080/00949659308811496].
+
+[#java-random]
+Oracle, `java.util.Random`, _Java SE 21 API Specification_ (`nextDouble()` and `nextGaussian()`).
+https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Random.html[API documentation].
+
+=== Detection and estimation
+
+[#schwarz-1978]
+Schwarz, G. 1978, "Estimating the Dimension of a Model", _The Annals of Statistics_, 6(2), 461-464.
+https://doi.org/10.1214/aos/1176344136[doi:10.1214/aos/1176344136].
+
+[#akaike-1974]
+Akaike, H. 1974, "A new look at the statistical model identification", _IEEE Transactions on Automatic Control_, 19(6), 716-723.
+https://doi.org/10.1109/TAC.1974.1100705[doi:10.1109/TAC.1974.1100705].
+
+[#hurvich-tsai-1989]
+Hurvich, C.M. and Tsai, C.-L. 1989, "Regression and time series model selection in small samples", _Biometrika_, 76(2), 297-307.
+https://doi.org/10.1093/biomet/76.2.297[doi:10.1093/biomet/76.2.297].
+
+[#burnham-anderson-2002]
+Burnham, K.P. and Anderson, D.R. 2002, _Model Selection and Multimodel Inference_, 2nd ed. (New York: Springer).
+https://doi.org/10.1007/b97636[doi:10.1007/b97636].
+
+[#nist-ks-test]
+NIST/SEMATECH, _e-Handbook of Statistical Methods_, Kolmogorov-Smirnov goodness-of-fit test.
+https://www.itl.nist.gov/div898/handbook/eda/section3/eda35g.htm[Kolmogorov-Smirnov test].
+
+[#nist-mle]
+NIST/SEMATECH, _e-Handbook of Statistical Methods_, maximum likelihood estimation.
+https://www.itl.nist.gov/div898/handbook/apr/section4/apr412.htm[Maximum likelihood estimation].
+
+[#minka-2002]
+Minka, T.P. 2002, "Estimating a Gamma distribution", technical note.
+https://tminka.github.io/papers/minka-gamma.pdf[PDF].
+
+[#nelder-mead-1965]
+Nelder, J.A. and Mead, R. 1965, "A Simplex Method for Function Minimization", _The Computer Journal_, 7(4), 308-313.
+https://doi.org/10.1093/comjnl/7.4.308[doi:10.1093/comjnl/7.4.308].
+
+[#brent-1973]
+Brent, R.P. 1973, _Algorithms for Minimization without Derivatives_ (Englewood Cliffs: Prentice-Hall).
+
+[#dunning-ertl-2019]
+Dunning, T. and Ertl, O. 2019, "Computing Extremely Accurate Quantiles Using t-Digests".
+https://arxiv.org/abs/1902.04023[arXiv:1902.04023].

@@ -194,6 +194,14 @@ try {
 `ChiSqDist` uses `gammp` and `invgammp` directly to implement the chi-squared distribution -- see xref:chi-squared-distribution-algorithm.adoc[].
 `Erf` computes the error function as a special case of the incomplete gamma function, although for performance it uses a dedicated Chebyshev approximation instead of calling `Gamma` at run time -- see xref:error-function.adoc[].
 
+== Distributions that use it
+
+* The xref:gamma-distribution.adoc[gamma] and xref:chi-squared-distribution-algorithm.adoc[chi-squared] distributions use `gammln` in their densities, `gammp` in their cumulative distribution functions and `invgammp` in their inverses.
+* The xref:poisson-distribution.adoc[Poisson distribution] uses `gammln` in its mass and `gammq` in its cumulative distribution function.
+* The xref:binomial-distribution.adoc[binomial distribution] uses `factln` in its mass.
+* The xref:beta-distribution.adoc[beta], xref:student-t-distribution.adoc[Student's t] and xref:f-distribution.adoc[F] distributions use `gammln` in their densities.
+* The xref:weibull-distribution.adoc[Weibull distribution] uses `gammln` in its mean and variance.
+
 == API reference
 
 [cols="1,2", options="header"]

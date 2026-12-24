@@ -1,0 +1,7 @@
+sum of samples = 44.3514
+beta by hand = 2.25472
+log likelihood by hand = -18.6974
+BIC by hand = 41.9999
+beta = 2.25472
+log likelihood = -18.6974
+BIC = 41.9999

@@ -94,6 +94,7 @@ Those randomizers are `final` subclasses of `DistributionRandomizer`.
 Except `KSRandomizer`, which has no parameters, they extend it through `ParametricRandomizer`, with constructors `()`, `(parameters)`, `(distribution)`, `(Random)`, `(Random, parameters)` and `(Random, distribution)`, a getter and setter for each parameter (`TriangularRandomizer` sets `a`, `b` and `c` together with `setParameters`), and `getDistribution` and `setDistribution` (see <<distribution-objects>>).
 Invalid parameters throw `IllegalArgumentException`.
 How values are generated is described in xref:random-sampling-algorithms.adoc[].
+Each distribution is described on its own page, linked from the overviews of the xref:continuous-distributions-algorithm.adoc[continuous] and xref:discrete-distributions-algorithm.adoc[discrete] distributions.
 
 [cols="3,4,3,2", options="header"]
 |===

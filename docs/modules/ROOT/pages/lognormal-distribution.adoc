@@ -1,0 +1,290 @@
+= Log-normal Distribution
+:description: Density, cumulative distribution, inverse, moments, sampling and estimation of the log-normal distribution, with derivations and a Java example.
+:keywords: log-normal distribution, lognormal, probability density function, cumulative distribution function, inverse cdf, change of variable, completing the square, maximum likelihood, LognormalDist, LognormalRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+A positive value follows a log-normal distribution when its natural logarithm follows a xref:normal-distribution-algorithm.adoc[normal distribution].
+It models quantities that are the product of many independent positive factors, because the logarithm of a product is a sum.
+`LognormalDist` implements it as described in section 6.14.7 of xref:reference.adoc#nr3[Press et al. 2007].
+General references are xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995] and the xref:reference.adoc#nist-handbook-distributions[NIST/SEMATECH gallery of distributions].
+
+Because it is defined through the normal distribution, it has these properties:
+
+* stem:[X] is log-normal with parameters stem:[\mu] and stem:[\sigma] exactly when stem:[\ln X] is normal with mean stem:[\mu] and standard deviation stem:[\sigma].
+* If stem:[c > 0], stem:[cX] is log-normal with parameters stem:[\mu + \ln c] and stem:[\sigma], and stem:[1/X] is log-normal with parameters stem:[-\mu] and stem:[\sigma].
+* The product of independent log-normal values is log-normal: the values of stem:[\mu] add, and so do those of stem:[\sigma^2].
+
+== Parameters and support
+
+The distribution has two parameters, stem:[\mu] and stem:[\sigma > 0].
+They are the mean and standard deviation of stem:[\ln X], *not* of stem:[X].
+The support is stem:[x > 0].
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `mu`
+| finite
+| Mean of the natural logarithm; stem:[e^{\mu}] is the median.
+
+| `sig`
+| finite and greater than 0
+| Standard deviation of the natural logarithm, which sets the shape.
+|===
+
+`new LognormalDist(mu, sig)` creates a distribution, and `getMu()`, `setMu(mu)`, `getSig()` and `setSig(sig)` read and change its parameters.
+The constructor, the setters and the static methods throw `IllegalArgumentException` if `mu` is infinite or `NaN`, or if `sig` is zero, negative, infinite or `NaN`.
+A rejected setter leaves the instance unmodified.
+
+`LognormalRandomizer` generates values of this distribution.
+Its parameters are `LognormalRandomizer.DEFAULT_MU`, equal to 0, and `LognormalRandomizer.DEFAULT_SIG`, equal to 1, when none are provided.
+
+Every evaluation is available as an instance method, such as `p(x)`, and as a static method receiving the point first and then the parameters, such as `LognormalDist.p(x, mu, sig)`.
+
+== Probability density function
+
+[stem]
+++++
+p(x) = \begin{cases} \dfrac{1}{\sqrt{2\pi}\,\sigma x} \exp\!\left[-\dfrac{(\ln x - \mu)^2}{2\sigma^2}\right] & x > 0 \\ 0 & x \le 0 \end{cases}
+++++
+
+`p(x)` is also 0 at `+Infinity`, and `NaN` if `x` is `NaN`.
+
+=== Derivation
+
+Let stem:[Y = \ln X], which is normal.
+The logarithm is increasing, so for stem:[x > 0]
+
+[stem]
+++++
+P(X \le x) = P(Y \le \ln x) = \Phi\!\left(\frac{\ln x - \mu}{\sigma}\right)
+++++
+
+where stem:[\Phi] is the standard normal c.d.f., whose derivative is stem:[\varphi(z) = e^{-z^2/2}/\sqrt{2\pi}].
+By the chain rule, with stem:[d(\ln x)/dx = 1/x],
+
+[stem]
+++++
+p(x) = \varphi\!\left(\frac{\ln x - \mu}{\sigma}\right) \frac{1}{\sigma x}
+++++
+
+The factor stem:[1/x] does not make the density diverge at the origin: the exponent decreases as stem:[-(\ln x)^2/(2\sigma^2)], faster than stem:[-\ln x] grows, so stem:[p(x) \to 0] as stem:[x \to 0^+].
+
+=== Normalization
+
+The same change of variable, stem:[y = \ln x] with stem:[dy = dx/x], turns the integral into that of the normal density, which is 1:
+
+[stem]
+++++
+\int_0^{\infty} p(x)\, dx = \int_{-\infty}^{\infty} \frac{1}{\sqrt{2\pi}\,\sigma} \exp\!\left[-\frac{(y - \mu)^2}{2\sigma^2}\right] dy = 1
+++++
+
+.Log-normal density for (μ = 0, σ = 0.25), (μ = 0, σ = 0.5), (μ = 0, σ = 1) and (μ = 1, σ = 0.5).
+image::lognormal-distribution-pdf.svg[Log-normal densities rising from 0 to a single peak with a long right tail; the skew grows with the standard deviation of the logarithm,width=680]
+
+== Cumulative distribution function
+
+[stem]
+++++
+\operatorname{cdf}(x) = \begin{cases} \dfrac{1}{2}\,\operatorname{erfc}\!\left(-\dfrac{\ln x - \mu}{\sqrt2\,\sigma}\right) & x > 0 \\ 0 & x \le 0 \end{cases}
+++++
+
+`cdf(x)` is 1 at `+Infinity` and `NaN` if `x` is `NaN`.
+
+=== Derivation
+
+It is stem:[\Phi\bigl((\ln x - \mu)/\sigma\bigr)], shown above, together with stem:[\Phi(z) = \tfrac12 \operatorname{erfc}(-z/\sqrt2)], where stem:[\operatorname{erfc}] is the xref:error-function.adoc[complementary error function].
+The xref:normal-distribution-algorithm.adoc[normal distribution page] derives this identity.
+
+.Log-normal cumulative distribution function for (μ = 0, σ = 0.25), (μ = 0, σ = 0.5), (μ = 0, σ = 1) and (μ = 1, σ = 0.5).
+image::lognormal-distribution-cdf.svg[Log-normal cumulative distribution functions rising from 0 towards 1; a smaller standard deviation gives a steeper rise around the median,width=680]
+
+== Inverse cumulative distribution function
+
+[stem]
+++++
+\operatorname{invcdf}(p) = \exp\!\left(\mu - \sqrt2\,\sigma\,\operatorname{erfc}^{-1}(2p)\right), \qquad 0 < p < 1
+++++
+
+`invcdf` throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+
+=== Derivation
+
+The c.d.f. is continuous and strictly increasing on stem:[x > 0], from 0 to 1.
+Solving for stem:[x],
+
+[stem]
+++++
+p = \frac12 \operatorname{erfc}\!\left(-\frac{\ln x - \mu}{\sqrt2\,\sigma}\right)
+\iff \ln x = \mu - \sqrt2\,\sigma\,\operatorname{erfc}^{-1}(2p)
+++++
+
+That is, the quantiles of stem:[X] are the exponentials of the quantiles of the normal distribution.
+
+.Log-normal inverse cumulative distribution function for (μ = 0, σ = 0.25), (μ = 0, σ = 0.5), (μ = 0, σ = 1) and (μ = 1, σ = 0.5).
+image::lognormal-distribution-invcdf.svg[Log-normal quantile functions starting near 0 and growing sharply as p approaches 1; a larger standard deviation spreads the quantiles more,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[e^{\mu + \sigma^2/2}]
+| `getMean()`
+
+| Variance
+| stem:[(e^{\sigma^2} - 1)\, e^{2\mu + \sigma^2}]
+| `getVariance()`
+
+| Median
+| stem:[e^{\mu}]
+| `invcdf(0.5)`
+
+| Mode
+| stem:[e^{\mu - \sigma^2}]
+|
+|===
+
+=== Moments
+
+For any integer stem:[n \ge 0], stem:[\mathbb{E}(X^n) = \mathbb{E}(e^{nY})].
+With stem:[u = y - \mu],
+
+[stem]
+++++
+\mathbb{E}(X^n) = \frac{1}{\sqrt{2\pi}\,\sigma}\int_{-\infty}^{\infty} \exp\!\left[n\mu + nu - \frac{u^2}{2\sigma^2}\right] du
+++++
+
+Completing the square in the exponent,
+
+[stem]
+++++
+nu - \frac{u^2}{2\sigma^2} = -\frac{(u - n\sigma^2)^2}{2\sigma^2} + \frac{n^2\sigma^2}{2}
+++++
+
+and what remains inside the integral is the density of a normal distribution with mean stem:[n\sigma^2], which integrates to 1. Hence
+
+[stem]
+++++
+\mathbb{E}(X^n) = \exp\!\left(n\mu + \frac{n^2\sigma^2}{2}\right)
+++++
+
+All the moments are finite.
+
+=== Mean and variance
+
+The first moment is the mean, stem:[e^{\mu + \sigma^2/2}].
+With the second one,
+
+[stem]
+++++
+\operatorname{Var}(X) = \mathbb{E}(X^2) - \mathbb{E}(X)^2 = e^{2\mu + 2\sigma^2} - e^{2\mu + \sigma^2} = (e^{\sigma^2} - 1)\, e^{2\mu + \sigma^2}
+++++
+
+=== Median
+
+The logarithm preserves the order of the values, so the median of stem:[X] is the exponential of the median of stem:[\ln X], that is stem:[e^{\mu}].
+
+=== Mode
+
+The logarithm of the density has a derivative that vanishes at a single point:
+
+[stem]
+++++
+\frac{d \ln p}{dx} = -\frac{1}{x} - \frac{\ln x - \mu}{\sigma^2 x} = 0
+\quad \Longrightarrow \quad
+\ln x = \mu - \sigma^2
+++++
+
+The derivative is positive before it and negative after it, so the mode is stem:[e^{\mu - \sigma^2}].
+The density there is stem:[e^{\sigma^2/2 - \mu}/(\sqrt{2\pi}\,\sigma)].
+
+Since stem:[\sigma > 0], the mode is lower than the median, which is lower than the mean, as expected from the long right tail.
+
+== Numerical evaluation
+
+`p(x)` subtracts stem:[\ln x] inside the exponential instead of dividing by stem:[x] afterwards, which avoids overflow and underflow of intermediate values.
+The variance is computed as `+-Math.expm1(-sig * sig) * Math.exp(2.0 * (mu + sig * sig))+`.
+This equals the formula above, keeps its precision for small stem:[\sigma], and cannot become the `NaN` product of infinity and zero.
+
+The mean and the variance are mathematically finite, but `getMean()` and `getVariance()` return `+Infinity` when they overflow a `double`, and 0 when they underflow.
+
+The complement stem:[1 - \operatorname{cdf}(x)] loses its precision in the far right tail.
+There, evaluate `+0.5 * Erf.erfc((Math.log(x) - mu) / (Math.sqrt(2.0) * sig))+` instead.
+
+== Generating samples
+
+`LognormalRandomizer` follows the definition of the distribution: it takes a standard normal value stem:[Z] from `nextGaussian()` of its internal `Random` and returns
+
+[stem]
+++++
+X = e^{\mu + \sigma Z}
+++++
+
+`java.util.Random` computes stem:[Z] with the polar method (xref:reference.adoc#java-random[Java SE 21]), and `SecureRandom` inherits it.
+xref:random-sampling-algorithms.adoc[Random sampling] describes the method.
+Values too large for a `double` are `+Infinity`, values too small are 0, and no value is `NaN`.
+
+Like every parametric randomizer, `LognormalRandomizer` also accepts a `LognormalDist` in its constructors, in `setDistribution` and in sample requests such as `nextDouble(distribution)`.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates the parameters from samples stem:[x_1, \dots, x_n] by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+With stem:[y_i = \ln x_i], the log likelihood is
+
+[stem]
+++++
+\ln L(\mu, \sigma) = -\sum_{i=1}^{n} y_i - \frac{n}{2}\ln(2\pi) - n\ln\sigma - \frac{1}{2\sigma^2}\sum_{i=1}^{n} (y_i - \mu)^2
+++++
+
+The first term does not depend on the parameters, and the rest is the log likelihood of a normal distribution for the logarithms.
+Its maximum, derived in the xref:normal-distribution-algorithm.adoc[normal distribution page], is
+
+[stem]
+++++
+\hat\mu = \frac{1}{n}\sum_{i=1}^{n} \ln x_i, \qquad \hat\sigma^2 = \frac{1}{n}\sum_{i=1}^{n} (\ln x_i - \hat\mu)^2
+++++
+
+The log-normal distribution is left out of the results when there are fewer than 3 samples, when any sample is not positive, or when all of them (or all of their logarithms) are equal.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution with stem:[\mu = 1] and stem:[\sigma = 0.5], draws 10000 samples and estimates the parameters back from them.
+
+[source,java,indent=0]
+----
+include::example$LognormalDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$LognormalDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `LognormalDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LognormalDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LognormalDist.java[source]
+
+| `LognormalRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LognormalRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LognormalRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+|===

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" class="nr-chart" role="img">
+<title>Binomial distribution: inverse c.d.f.</title>
+<desc>Inverse cumulative distribution function, a step function, of the binomial distribution for (n = 10, q = 0.5), (n = 20, q = 0.3), (n = 20, q = 0.8).</desc>
+
+<style>
+  .nr-chart { --grid: #e1e0d9; --baseline: #c3c2b7; --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  }
+  :root[data-theme="dark"] .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  .nr-chart .grid { stroke: var(--grid); stroke-width: 1; }
+  .nr-chart .baseline { stroke: var(--baseline); stroke-width: 1.25; }
+  .nr-chart .tick-label { fill: var(--muted); font-size: 12px; }
+  .nr-chart .axis-label { fill: var(--text-secondary); font-size: 13px; }
+  .nr-chart .title { fill: var(--text-primary); font-size: 15px; font-weight: 600; }
+  .nr-chart .curve-label { fill: var(--text-secondary); font-size: 12.5px; font-weight: 600; }
+  .nr-chart .asymptote { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+</style>
+
+<text x="56" y="18" class="title">Binomial distribution: inverse c.d.f.</text>
+<line x1="56.00" y1="34.00" x2="84.00" y2="34.00" stroke="#2a78d6" stroke-width="2.25"/>
+<text x="90.00" y="38.00" class="curve-label">n = 10, q = 0.5</text>
+<line x1="213.00" y1="34.00" x2="241.00" y2="34.00" stroke="#1baf7a" stroke-width="2.25" stroke-dasharray="9 4"/>
+<text x="247.00" y="38.00" class="curve-label">n = 20, q = 0.3</text>
+<line x1="370.00" y1="34.00" x2="398.00" y2="34.00" stroke="#eda100" stroke-width="2.25" stroke-dasharray="2 4"/>
+<text x="404.00" y="38.00" class="curve-label">n = 20, q = 0.8</text>
+<line x1="56.00" y1="52.00" x2="56.00" y2="376.00" class="grid"/>
+<text x="56.00" y="394" class="tick-label" text-anchor="middle">0</text>
+<line x1="176.00" y1="52.00" x2="176.00" y2="376.00" class="grid"/>
+<text x="176.00" y="394" class="tick-label" text-anchor="middle">0.2</text>
+<line x1="296.00" y1="52.00" x2="296.00" y2="376.00" class="grid"/>
+<text x="296.00" y="394" class="tick-label" text-anchor="middle">0.4</text>
+<line x1="416.00" y1="52.00" x2="416.00" y2="376.00" class="grid"/>
+<text x="416.00" y="394" class="tick-label" text-anchor="middle">0.6</text>
+<line x1="536.00" y1="52.00" x2="536.00" y2="376.00" class="grid"/>
+<text x="536.00" y="394" class="tick-label" text-anchor="middle">0.8</text>
+<line x1="656.00" y1="52.00" x2="656.00" y2="376.00" class="grid"/>
+<text x="656.00" y="394" class="tick-label" text-anchor="middle">1</text>
+<line x1="56.00" y1="376.00" x2="656.00" y2="376.00" class="grid"/>
+<text x="48.00" y="380.00" class="tick-label" text-anchor="end">0</text>
+<line x1="56.00" y1="295.00" x2="656.00" y2="295.00" class="grid"/>
+<text x="48.00" y="299.00" class="tick-label" text-anchor="end">5</text>
+<line x1="56.00" y1="214.00" x2="656.00" y2="214.00" class="grid"/>
+<text x="48.00" y="218.00" class="tick-label" text-anchor="end">10</text>
+<line x1="56.00" y1="133.00" x2="656.00" y2="133.00" class="grid"/>
+<text x="48.00" y="137.00" class="tick-label" text-anchor="end">15</text>
+<line x1="56.00" y1="52.00" x2="656.00" y2="52.00" class="grid"/>
+<text x="48.00" y="56.00" class="tick-label" text-anchor="end">20</text>
+<line x1="56.00" y1="376.00" x2="656.00" y2="376.00" class="baseline"/>
+<line x1="56.00" y1="52.00" x2="56.00" y2="376.00" class="baseline"/>
+<text x="356.00" y="414" class="axis-label" text-anchor="middle">probability p</text>
+<text x="14" y="214.00" class="axis-label" text-anchor="middle" transform="rotate(-90 14 214.00)">invcdf(p)</text>
+<path d="M56.00,376.00 L56.59,376.00 L56.59,359.80 L62.45,359.80 L62.45,343.60 L88.81,343.60 L88.81,327.40 L159.13,327.40 L159.13,311.20 L282.17,311.20 L282.17,295.00 L429.83,295.00 L429.83,278.80 L552.87,278.80 L552.87,262.60 L623.19,262.60 L623.19,246.40 L649.55,246.40 L649.55,230.20 L655.40,230.20" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<path d="M56.00,376.00 L56.48,376.00 L56.48,359.80 L60.58,359.80 L60.58,343.60 L77.29,343.60 L77.29,327.40 L120.25,327.40 L120.25,311.20 L198.50,311.20 L198.50,295.00 L305.82,295.00 L305.82,278.80 L420.81,278.80 L420.81,262.60 L519.36,262.60 L519.36,246.40 L588.00,246.40 L588.00,230.20 L627.22,230.20 L627.22,214.00 L645.71,214.00 L645.71,197.80 L652.92,197.80 L652.92,181.60 L655.23,181.60 L655.23,165.40 L655.40,165.40" fill="none" stroke="#1baf7a" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="9 4"/>
+<path d="M56.00,278.80 L56.00,278.80 L56.00,262.60 L56.01,262.60 L56.01,246.40 L56.06,246.40 L56.06,230.20 L56.34,230.20 L56.34,214.00 L57.56,214.00 L57.56,197.80 L61.99,197.80 L61.99,181.60 L75.29,181.60 L75.29,165.40 L108.02,165.40 L108.02,149.20 L173.48,149.20 L173.48,133.00 L278.21,133.00 L278.21,116.80 L409.13,116.80 L409.13,100.60 L532.35,100.60 L532.35,84.40 L614.49,84.40 L614.49,68.20 L649.08,68.20 L649.08,52.00 L655.40,52.00" fill="none" stroke="#eda100" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="2 4"/>
+</svg>

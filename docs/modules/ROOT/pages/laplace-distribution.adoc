@@ -1,0 +1,267 @@
+= Laplace Distribution
+:description: Density, cumulative distribution, inverse, moments, sampling and estimation of the Laplace (double exponential) distribution, with derivations and a Java example.
+:keywords: Laplace distribution, double exponential distribution, location, scale, probability density function, cumulative distribution function, inverse cdf, inverse transform sampling, maximum likelihood, median, LaplaceDist, LaplaceRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The Laplace, or _double exponential_, distribution models deviations around a central value which are sharply concentrated at it and yet have heavier tails than normal deviations.
+It is used for differences between waiting times, for errors with occasional large values, and in robust estimation.
+`LaplaceDist` implements it.
+General references are xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995] and the xref:reference.adoc#nist-handbook-distributions[NIST/SEMATECH gallery of distributions].
+
+It is related to other distributions of this library:
+
+* If stem:[X] is Laplace with location stem:[\mu] and scale stem:[b], then stem:[|X - \mu|] follows an xref:exponential-distribution.adoc[exponential distribution] with rate stem:[1/b].
+* The difference of two independent exponential values of rate stem:[1/b] is Laplace with location 0 and scale stem:[b].
+* Its tails decay exponentially, more slowly than those of the xref:normal-distribution-algorithm.adoc[normal distribution] and much faster than those of the xref:cauchy-distribution.adoc[Cauchy distribution].
+
+== Parameters and support
+
+The distribution has two parameters, the _location_ stem:[\mu] and the _scale_ stem:[b > 0].
+Its support is the whole real line.
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `mu`
+| finite
+| Location: mean, median and mode.
+
+| `b`
+| finite and greater than 0
+| Scale, the mean absolute deviation from `mu`.
+The standard deviation is stem:[\sqrt2\, b].
+|===
+
+`new LaplaceDist(mu, b)` creates a distribution, and `getMu()`, `setMu(mu)`, `getB()` and `setB(b)` read and change its parameters.
+The constructor, the setters and the static methods throw `IllegalArgumentException` for invalid parameters.
+A rejected setter leaves the instance unmodified.
+
+`LaplaceRandomizer` generates values of this distribution.
+When no parameters are provided it uses `DEFAULT_MU`, equal to 0, and `DEFAULT_B`, equal to 1.
+
+Every evaluation is available as an instance method, such as `p(x)`, and as a static method receiving the point first and then the parameters, such as `LaplaceDist.p(x, mu, b)`.
+
+== Probability density function
+
+[stem]
+++++
+p(x) = \frac{1}{2b}\, e^{-|x-\mu|/b}
+++++
+
+=== Derivation
+
+Take two independent waiting times stem:[E_1] and stem:[E_2], exponential with rate stem:[\lambda = 1/b], and let stem:[D = E_1 - E_2].
+For stem:[y \ge 0], stem:[D = y] happens when stem:[E_2 = t] and stem:[E_1 = y + t], for any stem:[t \ge 0]:
+
+[stem]
+++++
+p_D(y) = \int_0^\infty \lambda e^{-\lambda (y+t)}\, \lambda e^{-\lambda t}\, dt = \lambda^2 e^{-\lambda y} \int_0^\infty e^{-2\lambda t}\, dt = \frac{\lambda}{2}\, e^{-\lambda y}
+++++
+
+Exchanging stem:[E_1] and stem:[E_2] changes the sign of stem:[D], so its density is symmetric and stem:[p_D(y) = \tfrac{\lambda}{2} e^{-\lambda |y|}] for every stem:[y].
+Shifting by stem:[\mu] gives the density above.
+
+=== Normalization
+
+By symmetry, with stem:[y = x - \mu]:
+
+[stem]
+++++
+\int_{-\infty}^{\infty} \frac{1}{2b}\, e^{-|x-\mu|/b}\, dx = 2 \int_0^\infty \frac{1}{2b}\, e^{-y/b}\, dy = \Bigl[-e^{-y/b}\Bigr]_0^\infty = 1
+++++
+
+.Laplace density for the pairs of location and scale (0, 1), (0, 0.5), (0, 2) and (2, 1).
+image::laplace-distribution-pdf.svg[Laplace densities with a sharp peak at the location and exponential tails on both sides; the larger the scale the lower and wider the density,width=680]
+
+== Cumulative distribution function
+
+[stem]
+++++
+\operatorname{cdf}(x) = P(X \le x) = \begin{cases}
+\tfrac12\, e^{(x-\mu)/b} & x \le \mu \\
+1 - \tfrac12\, e^{-(x-\mu)/b} & x > \mu
+\end{cases}
+++++
+
+=== Derivation
+
+Up to the location, the density is a single increasing exponential:
+
+[stem]
+++++
+\operatorname{cdf}(x) = \int_{-\infty}^x \frac{1}{2b}\, e^{(t-\mu)/b}\, dt = \tfrac12\, e^{(x-\mu)/b}
+++++
+
+In particular, stem:[\operatorname{cdf}(\mu) = 1/2].
+Above the location, the symmetry of the density gives stem:[\operatorname{cdf}(x) = 1 - \operatorname{cdf}(2\mu - x)], which is the second branch.
+
+.Laplace cumulative distribution function for the pairs of location and scale (0, 1), (0, 0.5), (0, 2) and (2, 1).
+image::laplace-distribution-cdf.svg[Laplace cumulative distribution functions rising from 0 to 1 and crossing one half at the location; the smaller the scale the steeper the rise,width=680]
+
+== Inverse cumulative distribution function
+
+[stem]
+++++
+\operatorname{invcdf}(p) = \begin{cases}
+\mu + b \ln(2p) & 0 < p \le \tfrac12 \\
+\mu - b \ln\bigl(2\,(1-p)\bigr) & \tfrac12 < p < 1
+\end{cases}
+++++
+
+`invcdf` throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+
+=== Derivation
+
+The c.d.f. is continuous and strictly increasing, and takes the value stem:[1/2] at stem:[\mu].
+Probabilities up to one half are therefore solved with the first branch:
+
+[stem]
+++++
+p = \tfrac12\, e^{(x-\mu)/b} \quad \Longrightarrow \quad x = \mu + b \ln(2p)
+++++
+
+and the rest with the second one:
+
+[stem]
+++++
+1 - p = \tfrac12\, e^{-(x-\mu)/b} \quad \Longrightarrow \quad x = \mu - b \ln\bigl(2\,(1-p)\bigr)
+++++
+
+.Laplace inverse cumulative distribution function for the pairs of location and scale (0, 1), (0, 0.5), (0, 2) and (2, 1).
+image::laplace-distribution-invcdf.svg[Laplace quantile functions equal to the location at p = 0.5 and diverging logarithmically towards both ends; curves leaving the plotted range are clipped,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[\mu]
+| `getMean()`
+
+| Variance
+| stem:[2b^2]
+| `getVariance()`
+
+| Median
+| stem:[\mu]
+| `invcdf(0.5)`
+
+| Mode
+| stem:[\mu]
+| `getMu()`
+|===
+
+=== Mean
+
+The integral stem:[\int |x|\, p(x)\, dx] is finite because of the exponential tails, and the density is symmetric around stem:[\mu], so the deviations of both sides cancel and the mean is stem:[\mu].
+
+=== Variance
+
+The variance is the second moment of the deviation stem:[y = x - \mu], and by symmetry it is that of an exponential value of rate stem:[1/b]:
+
+[stem]
+++++
+\operatorname{Var}(X) = 2 \int_0^\infty y^2\, \frac{1}{2b}\, e^{-y/b}\, dy = \int_0^\infty y^2\, \frac1b\, e^{-y/b}\, dy = 2b^2
+++++
+
+The last step is the second moment of the exponential distribution, derived in its xref:exponential-distribution.adoc[page].
+The same result follows from the difference of two independent exponential values, each of variance stem:[b^2].
+
+=== Median and mode
+
+Half of the probability is on each side of stem:[\mu], so it is the median.
+The density decreases as stem:[|x - \mu|] grows, so stem:[\mu] is also the mode, where the density is stem:[1/(2b)] and has a corner.
+
+== Numerical evaluation
+
+The functions are evaluated as written above.
+No rewriting is needed in the inverse, because `2 * p` is exact and so is `1 - p` for stem:[p \ge 1/2].
+
+The complement stem:[1 - \operatorname{cdf}(x)], computed by subtraction, loses precision far in the right tail.
+The symmetric call `cdf(2 * mu - x)` returns the same probability and keeps it.
+
+There are no points outside the support: `p(x)` is 0 and `cdf(x)` is 0 or 1 at the infinities, and both return `NaN` if `x` is `NaN`.
+
+Both moments are finite for every valid scale.
+In double precision, however, `getVariance()` overflows to `+Infinity` for scales above about stem:[10^{154}] and underflows to 0 for extremely small ones.
+
+== Generating samples
+
+`LaplaceRandomizer` uses the _inverse transform_ method: if stem:[U] is uniform in stem:[(0, 1)], then stem:[X = \operatorname{invcdf}(U)] follows the Laplace distribution (xref:reference.adoc#devroye-1986[Devroye 1986], chapter II.2).
+xref:random-sampling-algorithms.adoc[Random sampling] describes the method for every distribution.
+
+Zeros returned by the internal `Random` are discarded.
+Each value consumes one uniform value, apart from those discarded zeros.
+With `java.util.Random` or `SecureRandom`, stem:[U] is at least stem:[2^{-53}] and at most stem:[1 - 2^{-53}], so no value is farther than stem:[52 \ln 2\, b \approx 36\, b] from stem:[\mu].
+
+Like every parametric randomizer, `LaplaceRandomizer` also accepts a `LaplaceDist` in its constructors, in `setDistribution` and in sample requests such as `nextDouble(distribution)`.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates both parameters of samples stem:[x_1, \dots, x_n] by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+The log likelihood is
+
+[stem]
+++++
+\ln L(\mu, b) = -n \ln(2b) - \frac1b \sum_{i=1}^{n} |x_i - \mu|
+++++
+
+For any stem:[b], it is largest when the sum of absolute deviations is smallest.
+The derivative of that sum with respect to stem:[\mu], where it exists, is the number of samples below stem:[\mu] minus the number above it, so the minimum is where both are balanced, at the median:
+
+[stem]
+++++
+\hat\mu = \operatorname{median}(x_1, \dots, x_n)
+++++
+
+With an even number of samples every value between the two central ones gives the same likelihood, and their midpoint is taken.
+Setting then the derivative with respect to stem:[b] to zero,
+
+[stem]
+++++
+-\frac{n}{b} + \frac{1}{b^2} \sum_{i=1}^{n} |x_i - \hat\mu| = 0 \quad \Longrightarrow \quad \hat b = \frac1n \sum_{i=1}^{n} |x_i - \hat\mu|
+++++
+
+The Laplace distribution is left out of the results when there are fewer than 3 samples, or when stem:[\hat b] is not a finite positive number, as when all samples are equal.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution of location 1 and scale 2, draws 10000 samples and estimates both parameters back from them.
+
+[source,java,indent=0]
+----
+include::example$LaplaceDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$LaplaceDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `LaplaceDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LaplaceDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LaplaceDist.java[source]
+
+| `LaplaceRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LaplaceRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LaplaceRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+|===

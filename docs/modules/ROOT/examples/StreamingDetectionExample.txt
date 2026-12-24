@@ -1,0 +1,3 @@
+samples = 10100, exact = true
+samples = 110100, exact = false
+best type = NORMAL

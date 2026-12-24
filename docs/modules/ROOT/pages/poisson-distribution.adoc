@@ -1,0 +1,306 @@
+= Poisson Distribution
+:description: Mass, cumulative distribution, inverse, moments, sampling and estimation of the Poisson distribution, with derivations and a Java example.
+:keywords: Poisson distribution, probability mass function, cumulative distribution function, inverse cdf, incomplete gamma function, transformed rejection, maximum likelihood, PoissonDist, PoissonRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The Poisson distribution models the number of events that happen in an interval of fixed length when events happen independently of each other at a constant average rate.
+Its parameter stem:[\lambda] is the average number of events per interval.
+Typical examples are the number of calls received in an hour, or the number of particles detected in a second.
+`PoissonDist` implements it as described in section 6.14.13 of xref:reference.adoc#nr3[Press et al. 2007].
+A general reference is xref:reference.adoc#johnson-kemp-kotz[Johnson, Kemp and Kotz 2005].
+
+It is related to other distributions of this library:
+
+* It is the limit of the xref:binomial-distribution.adoc[binomial distribution] with many trials and a small success probability, as shown below.
+* If the times between consecutive events are independent xref:exponential-distribution.adoc[exponential] values of rate 1, the number of events up to time stem:[\lambda] follows this distribution.
+* If stem:[G] follows a xref:gamma-distribution.adoc[gamma distribution] with shape stem:[k + 1] and rate 1, then stem:[P(X \le k) = P(G > \lambda)].
+In terms of the xref:chi-squared-distribution-algorithm.adoc[chi-squared distribution], it is the probability that a value with stem:[2(k + 1)] degrees of freedom exceeds stem:[2\lambda].
+* For large stem:[\lambda] it approaches a xref:normal-distribution-algorithm.adoc[normal distribution] with mean and variance stem:[\lambda].
+
+== Parameters and support
+
+The distribution has one parameter, the mean number of events stem:[\lambda > 0].
+Its support is the integers stem:[k = 0, 1, 2, \ldots].
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `lambda`
+| finite and greater than 0
+| Average number of events per interval.
+|===
+
+`new PoissonDist(lambda)` creates a distribution, and `getLambda()` and `setLambda(lambda)` read and change its parameter.
+The constructor, `setLambda` and the static methods throw `IllegalArgumentException` if `lambda` is zero, negative, infinite or `NaN`.
+A rejected `setLambda` leaves the instance unmodified.
+
+`PoissonRandomizer` generates values of this distribution.
+Its parameter is `PoissonRandomizer.DEFAULT_LAMBDA`, equal to 1, when none is provided.
+
+Every evaluation is available as an instance method, such as `p(k)`, and as a static method receiving the point first and then the parameter, such as `PoissonDist.p(k, lambda)`.
+
+== Probability mass function
+
+[stem]
+++++
+p(k) = P(X = k) = \begin{cases} \dfrac{\lambda^k e^{-\lambda}}{k!} & k = 0, 1, 2, \ldots \\[2ex] 0 & k < 0 \end{cases}
+++++
+
+=== Derivation as a limit of the binomial distribution
+
+Divide the interval into stem:[n] equal parts, each so short that it holds one event with probability stem:[\lambda / n] and practically never two.
+If the parts are independent, the number of events is binomial with stem:[n] trials and success probability stem:[q = \lambda / n], for stem:[n > \lambda].
+Its mass at a fixed stem:[k] can be written as
+
+[stem]
+++++
+\binom{n}{k} \Bigl(\frac{\lambda}{n}\Bigr)^{k} \Bigl(1 - \frac{\lambda}{n}\Bigr)^{n-k}
+= \frac{\lambda^k}{k!} \cdot \frac{n (n-1) \cdots (n-k+1)}{n^k} \cdot \Bigl(1 - \frac{\lambda}{n}\Bigr)^{n} \cdot \Bigl(1 - \frac{\lambda}{n}\Bigr)^{-k}
+++++
+
+As stem:[n \to \infty] the second factor is a product of stem:[k] terms that tend to 1, the third one tends to stem:[e^{-\lambda}] and the last one tends to 1.
+The limit is stem:[\lambda^k e^{-\lambda} / k!].
+
+=== Normalization
+
+The masses are positive and, by the power series of the exponential, they add up to 1:
+
+[stem]
+++++
+\sum_{k=0}^{\infty} \frac{\lambda^k e^{-\lambda}}{k!} = e^{-\lambda} \sum_{k=0}^{\infty} \frac{\lambda^k}{k!} = e^{-\lambda}\, e^{\lambda} = 1
+++++
+
+.Poisson probability mass for lambda 1, 4 and 10. The stems of the three series are shifted horizontally so that they do not overlap; every one of them is at an integer.
+image::poisson-distribution-pdf.svg[Stem plot of Poisson probability masses; for larger values of lambda the masses spread out and their peak moves to the right and gets lower,width=680]
+
+== Cumulative distribution function
+
+stem:[Q(a, x) = \Gamma(a, x) / \Gamma(a)] is the regularized upper incomplete gamma function of xref:gamma-function.adoc[] (see also xref:reference.adoc#nist-dlmf[DLMF], section 8.2):
+
+[stem]
+++++
+\operatorname{cdf}(k) = P(X \le k) = \begin{cases} Q(k+1, \lambda) & k \ge 0 \\ 0 & k < 0 \end{cases}
+++++
+
+Note that xref:reference.adoc#nr3[Press et al. 2007] define the cumulative distribution of discrete variables as stem:[P(X < k)], whereas this library uses stem:[P(X \le k)].
+
+=== Derivation
+
+For an integer stem:[k \ge 0], stem:[\Gamma(k+1) = k!], so
+
+[stem]
+++++
+Q(k+1, \lambda) = \frac{1}{k!} \int_{\lambda}^{\infty} t^k e^{-t}\, dt
+++++
+
+For stem:[k \ge 1], integrating by parts with stem:[u = t^k] and stem:[dv = e^{-t}\, dt] gives
+
+[stem]
+++++
+Q(k+1, \lambda)
+= \frac{1}{k!} \Bigl( \lambda^k e^{-\lambda} + k \int_{\lambda}^{\infty} t^{k-1} e^{-t}\, dt \Bigr)
+= \frac{\lambda^k e^{-\lambda}}{k!} + Q(k, \lambda)
+++++
+
+Applying the relation repeatedly down to stem:[Q(1, \lambda) = e^{-\lambda} = p(0)] gives
+
+[stem]
+++++
+Q(k+1, \lambda) = \sum_{j=0}^{k} \frac{\lambda^j e^{-\lambda}}{j!} = \sum_{j=0}^{k} p(j)
+++++
+
+.Poisson cumulative distribution function for lambda 1, 4 and 10.
+image::poisson-distribution-cdf.svg[Step functions rising from 0 towards 1 with a jump at every integer; the larger lambda is the further to the right they rise,width=680]
+
+== Inverse cumulative distribution function
+
+The c.d.f. of a discrete variable is a step function, so most probabilities are never reached exactly.
+The _generalized inverse_ is used instead:
+
+[stem]
+++++
+\operatorname{invcdf}(p) = \min \{ k \ge 0 : \operatorname{cdf}(k) \ge p \}, \qquad 0 < p < 1
+++++
+
+There is no closed form.
+`invcdf` searches for that value as described in <<numerical-evaluation,Numerical evaluation>>.
+It throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+Results larger than `Integer.MAX_VALUE` are limited to that value, even though the c.d.f. may still be below `p` there.
+
+.Poisson inverse cumulative distribution function for lambda 1, 4 and 10, drawn up to p = 0.999.
+image::poisson-distribution-invcdf.svg[Step functions taking integer values that grow with p and climb steeply as p approaches 1; the larger lambda is the larger the quantiles,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[\lambda]
+| `getMean()`
+
+| Variance
+| stem:[\lambda]
+| `getVariance()`
+
+| Median
+| no closed form
+| `invcdf(0.5)`
+
+| Mode
+| stem:[\lfloor \lambda \rfloor], and also stem:[\lambda - 1] if stem:[\lambda] is an integer
+|
+|===
+
+=== Mean
+
+The term stem:[k = 0] does not contribute, and stem:[k / k! = 1/(k-1)!] for the other ones.
+With stem:[j = k - 1]:
+
+[stem]
+++++
+\mathbb{E}(X) = \sum_{k=1}^{\infty} k\, \frac{\lambda^k e^{-\lambda}}{k!}
+= \lambda \sum_{j=0}^{\infty} \frac{\lambda^{j} e^{-\lambda}}{j!} = \lambda
+++++
+
+=== Variance
+
+In the same way, with stem:[j = k - 2]:
+
+[stem]
+++++
+\mathbb{E}\bigl(X (X-1)\bigr) = \sum_{k=2}^{\infty} k (k-1)\, \frac{\lambda^k e^{-\lambda}}{k!}
+= \lambda^2 \sum_{j=0}^{\infty} \frac{\lambda^{j} e^{-\lambda}}{j!} = \lambda^2
+++++
+
+Therefore,
+
+[stem]
+++++
+\operatorname{Var}(X) = \mathbb{E}\bigl(X (X-1)\bigr) + \mathbb{E}(X) - \mathbb{E}(X)^2 = \lambda^2 + \lambda - \lambda^2 = \lambda
+++++
+
+=== Median
+
+The median has no closed form.
+`invcdf(0.5)` returns the smallest integer whose c.d.f. reaches 1/2.
+
+=== Mode
+
+The ratio of consecutive masses is
+
+[stem]
+++++
+\frac{p(k)}{p(k-1)} = \frac{\lambda}{k}, \qquad k \ge 1
+++++
+
+so the masses grow while stem:[k < \lambda] and decrease when stem:[k > \lambda].
+The largest one is at stem:[k = \lfloor \lambda \rfloor], which is 0 when stem:[\lambda < 1].
+When stem:[\lambda] is an integer the ratio at stem:[k = \lambda] is 1, so stem:[p(\lambda - 1) = p(\lambda)] and both values are modes.
+Evaluated in double precision, those two masses may differ by rounding in their last digits.
+
+[#numerical-evaluation]
+== Numerical evaluation
+
+The mass is computed through logarithms, as `Math.exp(-lambda + k * Math.log(lambda) - Gamma.gammln(k + 1.0))`, so that neither the power nor the factorial overflows.
+The terms of the exponent are much larger than their sum when stem:[\lambda] is large, so rounding errors are amplified.
+At the mode, the relative error is below stem:[10^{-8}] for stem:[\lambda] around stem:[10^6], up to about stem:[10^{-5}] around stem:[10^9] and up to about stem:[1.5 \times 10^{-5}] around stem:[2 \times 10^9].
+
+`cdf` calls `gammq(k + 1.0, lambda)`, which uses a series or a continued fraction for stem:[k < 99] and a Gauss-Legendre quadrature for larger stem:[k].
+The interface declares that `cdf` and `invcdf` throw the checked `MaxIterationsExceededException`, which reports that an iterative method did not converge.
+Far in the right tail, stem:[1 - \operatorname{cdf}(k)] computed by subtraction loses relative precision.
+When the tail probability stem:[P(X > k)] is needed there, evaluate `new Gamma().gammp(k + 1.0, lambda)` instead.
+
+`invcdf` uses the same quantile search as the binomial and geometric distributions.
+It starts at the integer part of stem:[\lambda], moves away from it with steps that double until the solution is bracketed, and then bisects the bracket.
+The number of evaluations of the c.d.f. therefore grows with the logarithm of the distance between the starting point and the solution.
+
+Points below the support give no error: `p(k)` and `cdf(k)` are 0 for negative `k`.
+The mean and the variance are finite for every valid parameter.
+
+== Generating samples
+
+`PoissonRandomizer` chooses between two methods according to stem:[\lambda].
+
+For stem:[\lambda < 10] it multiplies uniform values stem:[U_1, U_2, \ldots] until the product drops below stem:[e^{-\lambda}], and returns the number of factors minus one (Knuth's method).
+This works because stem:[T_i = -\ln U_i] are exponential values of rate 1, and
+
+[stem]
+++++
+U_1 U_2 \cdots U_m \ge e^{-\lambda} \iff T_1 + T_2 + \cdots + T_m \le \lambda
+++++
+
+so the returned value is the number of events that happen up to time stem:[\lambda] when the times between them are stem:[T_i].
+It consumes stem:[\lambda + 1] uniform values on average.
+
+For stem:[\lambda \ge 10] it uses the _transformed rejection method with squeeze_ (PTRS) of xref:reference.adoc#hormann-1993-poisson[Hörmann 1993], whose cost does not grow with stem:[\lambda].
+
+Values are limited to `Integer.MAX_VALUE`.
+From stem:[\lambda = 2^{32}] that value is returned directly, without using the internal `Random`.
+xref:random-sampling-algorithms.adoc[Random sampling] describes both methods.
+
+Like every parametric randomizer, `PoissonRandomizer` also accepts a `PoissonDist` in its constructors, in `setDistribution` and in sample requests such as `nextInt(distribution)`.
+
+== Estimating the parameters
+
+`DiscreteDistributionDetector` estimates stem:[\lambda] from samples stem:[x_1, \dots, x_n] by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+The log likelihood is
+
+[stem]
+++++
+\ln L(\lambda) = \sum_{i=1}^{n} \bigl( x_i \ln \lambda - \lambda - \ln x_i! \bigr)
+++++
+
+Its derivative is zero at a single point,
+
+[stem]
+++++
+\frac{d \ln L}{d\lambda} = \frac{1}{\lambda} \sum_{i=1}^{n} x_i - n = 0
+\quad \Longrightarrow \quad
+\hat\lambda = \bar{x}
+++++
+
+and it is a maximum when some sample is positive, because the second derivative, stem:[-\sum x_i / \lambda^2], is then negative.
+
+The Poisson distribution is left out of the results when there are fewer than 2 samples, when any sample is negative, or when every sample is zero.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution of mean 4, compares it with two binomial distributions, draws 10000 samples and estimates the parameter back from them.
+
+[source,java,indent=0]
+----
+include::example$PoissonDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$PoissonDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `PoissonDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/PoissonDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/PoissonDist.java[source]
+
+| `PoissonRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/PoissonRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/PoissonRandomizer.java[source]
+
+| `DiscreteDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DiscreteDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DiscreteDistributionDetector.java[source]
+|===

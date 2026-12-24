@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" class="nr-chart" role="img">
+<title>Binomial distribution: c.d.f.</title>
+<desc>Cumulative distribution function, a step function, of the binomial distribution for (n = 10, q = 0.5), (n = 20, q = 0.3), (n = 20, q = 0.8).</desc>
+
+<style>
+  .nr-chart { --grid: #e1e0d9; --baseline: #c3c2b7; --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  }
+  :root[data-theme="dark"] .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  .nr-chart .grid { stroke: var(--grid); stroke-width: 1; }
+  .nr-chart .baseline { stroke: var(--baseline); stroke-width: 1.25; }
+  .nr-chart .tick-label { fill: var(--muted); font-size: 12px; }
+  .nr-chart .axis-label { fill: var(--text-secondary); font-size: 13px; }
+  .nr-chart .title { fill: var(--text-primary); font-size: 15px; font-weight: 600; }
+  .nr-chart .curve-label { fill: var(--text-secondary); font-size: 12.5px; font-weight: 600; }
+  .nr-chart .asymptote { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+</style>
+
+<text x="56" y="18" class="title">Binomial distribution: c.d.f.</text>
+<line x1="56.00" y1="34.00" x2="84.00" y2="34.00" stroke="#2a78d6" stroke-width="2.25"/>
+<circle cx="70.00" cy="34.00" r="3.20" fill="#2a78d6"/>
+<text x="90.00" y="38.00" class="curve-label">n = 10, q = 0.5</text>
+<line x1="213.00" y1="34.00" x2="241.00" y2="34.00" stroke="#1baf7a" stroke-width="2.25" stroke-dasharray="9 4"/>
+<rect x="223.80" y="30.80" width="6.40" height="6.40" fill="#1baf7a"/>
+<text x="247.00" y="38.00" class="curve-label">n = 20, q = 0.3</text>
+<line x1="370.00" y1="34.00" x2="398.00" y2="34.00" stroke="#eda100" stroke-width="2.25" stroke-dasharray="2 4"/>
+<path d="M384.00,29.52 L388.48,34.00 L384.00,38.48 L379.52,34.00 Z" fill="#eda100"/>
+<text x="404.00" y="38.00" class="curve-label">n = 20, q = 0.8</text>
+<line x1="70.29" y1="52.00" x2="70.29" y2="376.00" class="grid"/>
+<text x="70.29" y="394" class="tick-label" text-anchor="middle">0</text>
+<line x1="213.14" y1="52.00" x2="213.14" y2="376.00" class="grid"/>
+<text x="213.14" y="394" class="tick-label" text-anchor="middle">5</text>
+<line x1="356.00" y1="52.00" x2="356.00" y2="376.00" class="grid"/>
+<text x="356.00" y="394" class="tick-label" text-anchor="middle">10</text>
+<line x1="498.86" y1="52.00" x2="498.86" y2="376.00" class="grid"/>
+<text x="498.86" y="394" class="tick-label" text-anchor="middle">15</text>
+<line x1="641.71" y1="52.00" x2="641.71" y2="376.00" class="grid"/>
+<text x="641.71" y="394" class="tick-label" text-anchor="middle">20</text>
+<line x1="56.00" y1="376.00" x2="656.00" y2="376.00" class="grid"/>
+<text x="48.00" y="380.00" class="tick-label" text-anchor="end">0</text>
+<line x1="56.00" y1="311.20" x2="656.00" y2="311.20" class="grid"/>
+<text x="48.00" y="315.20" class="tick-label" text-anchor="end">0.2</text>
+<line x1="56.00" y1="246.40" x2="656.00" y2="246.40" class="grid"/>
+<text x="48.00" y="250.40" class="tick-label" text-anchor="end">0.4</text>
+<line x1="56.00" y1="181.60" x2="656.00" y2="181.60" class="grid"/>
+<text x="48.00" y="185.60" class="tick-label" text-anchor="end">0.6</text>
+<line x1="56.00" y1="116.80" x2="656.00" y2="116.80" class="grid"/>
+<text x="48.00" y="120.80" class="tick-label" text-anchor="end">0.8</text>
+<line x1="56.00" y1="52.00" x2="656.00" y2="52.00" class="grid"/>
+<text x="48.00" y="56.00" class="tick-label" text-anchor="end">1</text>
+<line x1="56.00" y1="376.00" x2="656.00" y2="376.00" class="baseline"/>
+<line x1="70.29" y1="52.00" x2="70.29" y2="376.00" class="baseline"/>
+<text x="356.00" y="414" class="axis-label" text-anchor="middle">k</text>
+<text x="14" y="214.00" class="axis-label" text-anchor="middle" transform="rotate(-90 14 214.00)">cdf(k)</text>
+<path d="M56.00,376.00 L70.29,376.00 L70.29,375.68 L98.86,375.68 L98.86,372.52 L127.43,372.52 L127.43,358.28 L156.00,358.28 L156.00,320.31 L184.57,320.31 L184.57,253.87 L213.14,253.87 L213.14,174.13 L241.71,174.13 L241.71,107.69 L270.29,107.69 L270.29,69.72 L298.86,69.72 L298.86,55.48 L327.43,55.48 L327.43,52.32 L356.00,52.32 L356.00,52.00 L384.57,52.00 L384.57,52.00 L413.14,52.00 L413.14,52.00 L441.71,52.00 L441.71,52.00 L470.29,52.00 L470.29,52.00 L498.86,52.00 L498.86,52.00 L527.43,52.00 L527.43,52.00 L556.00,52.00 L556.00,52.00 L584.57,52.00 L584.57,52.00 L613.14,52.00 L613.14,52.00 L641.71,52.00 L641.71,52.00 L656.00,52.00" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<circle cx="70.29" cy="375.68" r="3.20" fill="#2a78d6"/>
+<circle cx="98.86" cy="372.52" r="3.20" fill="#2a78d6"/>
+<circle cx="127.43" cy="358.28" r="3.20" fill="#2a78d6"/>
+<circle cx="156.00" cy="320.31" r="3.20" fill="#2a78d6"/>
+<circle cx="184.57" cy="253.87" r="3.20" fill="#2a78d6"/>
+<circle cx="213.14" cy="174.13" r="3.20" fill="#2a78d6"/>
+<circle cx="241.71" cy="107.69" r="3.20" fill="#2a78d6"/>
+<circle cx="270.29" cy="69.72" r="3.20" fill="#2a78d6"/>
+<circle cx="298.86" cy="55.48" r="3.20" fill="#2a78d6"/>
+<circle cx="327.43" cy="52.32" r="3.20" fill="#2a78d6"/>
+<circle cx="356.00" cy="52.00" r="3.20" fill="#2a78d6"/>
+<circle cx="384.57" cy="52.00" r="3.20" fill="#2a78d6"/>
+<circle cx="413.14" cy="52.00" r="3.20" fill="#2a78d6"/>
+<circle cx="441.71" cy="52.00" r="3.20" fill="#2a78d6"/>
+<circle cx="470.29" cy="52.00" r="3.20" fill="#2a78d6"/>
+<circle cx="498.86" cy="52.00" r="3.20" fill="#2a78d6"/>
+<circle cx="527.43" cy="52.00" r="3.20" fill="#2a78d6"/>
+<circle cx="556.00" cy="52.00" r="3.20" fill="#2a78d6"/>
+<circle cx="584.57" cy="52.00" r="3.20" fill="#2a78d6"/>
+<circle cx="613.14" cy="52.00" r="3.20" fill="#2a78d6"/>
+<circle cx="641.71" cy="52.00" r="3.20" fill="#2a78d6"/>
+<path d="M56.00,376.00 L70.29,376.00 L70.29,375.74 L98.86,375.74 L98.86,373.53 L127.43,373.53 L127.43,364.50 L156.00,364.50 L156.00,341.30 L184.57,341.30 L184.57,299.05 L213.14,299.05 L213.14,241.10 L241.71,241.10 L241.71,179.00 L270.29,179.00 L270.29,125.78 L298.86,125.78 L298.86,88.72 L327.43,88.72 L327.43,67.54 L356.00,67.54 L356.00,57.55 L384.57,57.55 L384.57,53.66 L413.14,53.66 L413.14,52.41 L441.71,52.41 L441.71,52.08 L470.29,52.08 L470.29,52.01 L498.86,52.01 L498.86,52.00 L527.43,52.00 L527.43,52.00 L556.00,52.00 L556.00,52.00 L584.57,52.00 L584.57,52.00 L613.14,52.00 L613.14,52.00 L641.71,52.00 L641.71,52.00 L656.00,52.00" fill="none" stroke="#1baf7a" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="9 4"/>
+<rect x="67.09" y="372.54" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="95.66" y="370.33" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="124.23" y="361.30" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="152.80" y="338.10" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="181.37" y="295.85" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="209.94" y="237.90" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="238.51" y="175.80" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="267.09" y="122.58" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="295.66" y="85.52" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="324.23" y="64.34" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="352.80" y="54.35" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="381.37" y="50.46" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="409.94" y="49.21" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="438.51" y="48.88" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="467.09" y="48.81" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="495.66" y="48.80" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="524.23" y="48.80" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="552.80" y="48.80" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="581.37" y="48.80" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="609.94" y="48.80" width="6.40" height="6.40" fill="#1baf7a"/>
+<rect x="638.51" y="48.80" width="6.40" height="6.40" fill="#1baf7a"/>
+<path d="M56.00,376.00 L70.29,376.00 L70.29,376.00 L98.86,376.00 L98.86,376.00 L127.43,376.00 L127.43,376.00 L156.00,376.00 L156.00,376.00 L184.57,376.00 L184.57,376.00 L213.14,376.00 L213.14,376.00 L241.71,376.00 L241.71,376.00 L270.29,376.00 L270.29,376.00 L298.86,376.00 L298.86,375.97 L327.43,375.97 L327.43,375.82 L356.00,375.82 L356.00,375.16 L384.57,375.16 L384.57,372.77 L413.14,372.77 L413.14,365.59 L441.71,365.59 L441.71,347.91 L470.29,347.91 L470.29,312.56 L498.86,312.56 L498.86,256.01 L527.43,256.01 L527.43,185.31 L556.00,185.31 L556.00,118.77 L584.57,118.77 L584.57,74.41 L613.14,74.41 L613.14,55.74 L641.71,55.74 L641.71,52.00 L656.00,52.00" fill="none" stroke="#eda100" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="2 4"/>
+<path d="M70.29,371.52 L74.77,376.00 L70.29,380.48 L65.81,376.00 Z" fill="#eda100"/>
+<path d="M98.86,371.52 L103.34,376.00 L98.86,380.48 L94.38,376.00 Z" fill="#eda100"/>
+<path d="M127.43,371.52 L131.91,376.00 L127.43,380.48 L122.95,376.00 Z" fill="#eda100"/>
+<path d="M156.00,371.52 L160.48,376.00 L156.00,380.48 L151.52,376.00 Z" fill="#eda100"/>
+<path d="M184.57,371.52 L189.05,376.00 L184.57,380.48 L180.09,376.00 Z" fill="#eda100"/>
+<path d="M213.14,371.52 L217.62,376.00 L213.14,380.48 L208.66,376.00 Z" fill="#eda100"/>
+<path d="M241.71,371.52 L246.19,376.00 L241.71,380.48 L237.23,376.00 Z" fill="#eda100"/>
+<path d="M270.29,371.52 L274.77,376.00 L270.29,380.48 L265.81,376.00 Z" fill="#eda100"/>
+<path d="M298.86,371.49 L303.34,375.97 L298.86,380.45 L294.38,375.97 Z" fill="#eda100"/>
+<path d="M327.43,371.34 L331.91,375.82 L327.43,380.30 L322.95,375.82 Z" fill="#eda100"/>
+<path d="M356.00,370.68 L360.48,375.16 L356.00,379.64 L351.52,375.16 Z" fill="#eda100"/>
+<path d="M384.57,368.29 L389.05,372.77 L384.57,377.25 L380.09,372.77 Z" fill="#eda100"/>
+<path d="M413.14,361.11 L417.62,365.59 L413.14,370.07 L408.66,365.59 Z" fill="#eda100"/>
+<path d="M441.71,343.43 L446.19,347.91 L441.71,352.39 L437.23,347.91 Z" fill="#eda100"/>
+<path d="M470.29,308.08 L474.77,312.56 L470.29,317.04 L465.81,312.56 Z" fill="#eda100"/>
+<path d="M498.86,251.53 L503.34,256.01 L498.86,260.49 L494.38,256.01 Z" fill="#eda100"/>
+<path d="M527.43,180.83 L531.91,185.31 L527.43,189.79 L522.95,185.31 Z" fill="#eda100"/>
+<path d="M556.00,114.29 L560.48,118.77 L556.00,123.25 L551.52,118.77 Z" fill="#eda100"/>
+<path d="M584.57,69.93 L589.05,74.41 L584.57,78.89 L580.09,74.41 Z" fill="#eda100"/>
+<path d="M613.14,51.26 L617.62,55.74 L613.14,60.22 L608.66,55.74 Z" fill="#eda100"/>
+<path d="M641.71,47.52 L646.19,52.00 L641.71,56.48 L637.23,52.00 Z" fill="#eda100"/>
+</svg>

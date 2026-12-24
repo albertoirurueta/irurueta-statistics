@@ -7,6 +7,7 @@ NOTE: This page was generated with the assistance of AI. Please report any inacc
 
 Given some samples, a detector estimates by maximum likelihood the parameters of every candidate distribution and ranks the results, the best fit first.
 It supports all the distributions described in xref:distributions.adoc[].
+The page of each candidate, linked from the overviews of the xref:continuous-distributions-algorithm.adoc[continuous] and xref:discrete-distributions-algorithm.adoc[discrete] distributions, explains what it models and how its parameters are estimated.
 The estimator equations are in xref:distribution-detection-algorithm.adoc[].
 
 The type of the samples selects the detector, and therefore the candidates, because probability densities and probability masses cannot be compared:

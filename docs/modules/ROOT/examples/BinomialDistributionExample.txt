@@ -1,0 +1,10 @@
+p(6) = 0.191639
+cdf(6) = 0.608010
+invcdf(0.95) = 9
+mean = 6.00000
+variance = 4.20000
+median = 6
+p(14) with q = 0.7 = 0.191639
+sample mean = 6.02150
+estimated n = 20
+estimated q = 0.301075

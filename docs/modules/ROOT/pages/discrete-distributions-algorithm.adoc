@@ -1,62 +1,69 @@
 = Discrete Distributions
-:description: Probability mass, cumulative distribution, inverse and moments of the Poisson, binomial and geometric distributions.
+:description: Overview of the Poisson, binomial and geometric distributions, with their classes, supports, parameters, typical uses, relationships and quantile search.
 :keywords: discrete distributions, Poisson distribution, binomial distribution, geometric distribution, probability mass function, quantile search
 :stem: latexmath
 
 NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
 
-This page gives the formulas of the discrete distributions.
+This page is an overview of the discrete distributions and of how they are related.
 For usage and the shared conventions, see xref:distributions.adoc[].
 The c.d.f. is stem:[\operatorname{cdf}(k) = P(X \le k)], whereas _Numerical Recipes_ uses stem:[P(X < k)].
 
-== Poisson
+== Distributions
 
-`PoissonDist(lambda)`, support stem:[k = 0, 1, 2, \ldots] (section 6.14.13). stem:[Q] is the regularized upper incomplete gamma function of xref:gamma-function.adoc[].
+Each distribution has its own page with the derivation of its mass, cumulative distribution, inverse and moments, figures, sampling, estimation and an example.
+The parameters of each class are listed in constructor order.
 
-[stem]
-++++
-\begin{aligned}
-p(k) &= \frac{\lambda^k e^{-\lambda}}{k!} \\
-\operatorname{cdf}(k) &= Q(k+1, \lambda) \\
-\operatorname{Mean} &= \lambda \\
-\operatorname{Var} &= \lambda
-\end{aligned}
-++++
+[cols="2,3,2,3,3", options="header"]
+|===
+| Distribution
+| Class
+| Support
+| Parameters
+| Typical use
 
-== Binomial
+| xref:poisson-distribution.adoc[Poisson]
+| `PoissonDist(lambda)`
+| stem:[k = 0, 1, 2, \ldots]
+| Mean `lambda > 0`
+| Number of events in an interval, such as calls in an hour
 
-`BinomialDist(n, q)`, support stem:[0 \le k \le n] (section 6.14.14), where stem:[q] is the success probability.
+| xref:binomial-distribution.adoc[Binomial]
+| `BinomialDist(n, successProbability)`
+| stem:[0 \le k \le n]
+| `n > 0` trials, probability in `(0, 1)`
+| Number of successes in a fixed number of independent trials
 
-[stem]
-++++
-\begin{aligned}
-p(k) &= \binom{n}{k} q^k (1-q)^{n-k} \\
-\operatorname{cdf}(k) &= I_{1-q}(n-k, k+1) \quad (k < n) \\
-\operatorname{Mean} &= nq \\
-\operatorname{Var} &= nq(1-q)
-\end{aligned}
-++++
+| xref:geometric-distribution.adoc[Geometric]
+| `GeometricDist(successProbability)`
+| stem:[k = 0, 1, 2, \ldots]
+| Probability in `(0, 1)`
+| Number of failures before the first success
+|===
 
-The mass is computed through logarithms of factorials, so its relative error grows with stem:[n] (about stem:[2 \times 10^{-6}] for stem:[n = 10^9]).
-The c.d.f. uses the xref:incomplete-beta-function.adoc[incomplete beta function] and shares its accuracy limits.
+== Relationships
 
-== Geometric
+The diagram also shows how the discrete distributions are related to some xref:continuous-distributions-algorithm.adoc[continuous] ones.
+The dashed arrow is a limit.
+The pages above give the exact conditions on the parameters.
 
-`GeometricDist(q)`: number of failures before the first success, stem:[k = 0, 1, 2, \ldots].
+[mermaid]
+----
+flowchart TD
+    Binomial["Binomial"]
+    Poisson["Poisson"]
+    Geometric["Geometric"]
+    Exponential["Exponential (continuous)"]
+    Gamma["Gamma (continuous)"]
+    Beta["Beta (continuous)"]
 
-[stem]
-++++
-\begin{aligned}
-p(k) &= q(1-q)^k \\
-\operatorname{cdf}(k) &= 1 - (1-q)^{k+1} \\
-\operatorname{invcdf}(p) &= \left\lceil \frac{\ln(1-p)}{\ln(1-q)} \right\rceil - 1 \\
-\operatorname{Mean} &= \frac{1-q}{q} \\
-\operatorname{Var} &= \frac{1-q}{q^2}
-\end{aligned}
-++++
-
-`invcdf` starts at the closed form and refines it against `cdf` with the same search used by the other discrete distributions, so it returns the smallest `k` even where many consecutive values of the c.d.f. round to the same `double`.
-Results are limited to `Integer.MAX_VALUE`.
+    Binomial -.->|"large n, small q, nq = lambda"| Poisson
+    Binomial ---|"same independent trials"| Geometric
+    Exponential -->|"integer part"| Geometric
+    Exponential -->|"events up to time lambda, rate 1"| Poisson
+    Gamma ---|"tail P(G > lambda) is the Poisson c.d.f."| Poisson
+    Beta ---|"binomial c.d.f. is a beta c.d.f."| Binomial
+----
 
 == Quantile search
 

@@ -240,6 +240,16 @@ cd docs
 npx antora antora-playbook.yml
 ```
 
+The output of the documentation examples and the figures of the distributions are generated from the library.
+After changing either, regenerate them:
+
+```bash
+mvn -q compile            # in the repository root
+cd docs
+npm run examples          # or npm run examples:check to only verify the stored output
+npm run figures
+```
+
 ## 🧮 Supported statistical building blocks
 
 | Class | Purpose | Javadoc | Source |

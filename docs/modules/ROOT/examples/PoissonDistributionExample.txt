@@ -1,0 +1,11 @@
+p(3) = 0.195367
+p(4) = 0.195367
+cdf(3) = 0.433470
+invcdf(0.95) = 8
+mean = 4.00000
+variance = 4.00000
+median = 4
+binomial p(3), n = 100 = 0.197333
+binomial p(3), n = 10000 = 0.195386
+sample mean = 3.97730
+estimated lambda = 3.97730

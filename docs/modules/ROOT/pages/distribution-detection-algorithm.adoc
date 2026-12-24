@@ -1,36 +1,63 @@
 = Distribution Detection Algorithm
-:description: Maximum likelihood estimators, selection criteria and bounded sample summary used to detect statistical distributions.
-:keywords: maximum likelihood, BIC, AIC, AICc, Kolmogorov-Smirnov distance, Brent method, Nelder-Mead, t-digest, profile likelihood
+:description: Derivation of the maximum likelihood estimators, selection criteria and bounded sample summary used to detect statistical distributions.
+:keywords: maximum likelihood, BIC, AIC, AICc, Kolmogorov-Smirnov distance, Brent method, Nelder-Mead, t-digest, profile likelihood, digamma function
 :stem: latexmath
 
 NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
 
-This page describes how the detectors of xref:distribution-detection.adoc[] work.
-Every candidate is evaluated on the same summary of the samples, so that the approximation made for large data sets affects all of them alike.
-For each candidate the parameters are estimated, the log likelihood stem:[\ln L = \sum_i w_i \ln p(x_i)] is computed over the points stem:[x_i] of the summary with weights stem:[w_i], and the Kolmogorov-Smirnov distance is measured.
-Log densities are computed directly, so that they remain finite where the density underflows.
+This page explains the mathematics behind `ContinuousDistributionDetector`, `DiscreteDistributionDetector` and their estimators.
+How to use the detectors is described in xref:distribution-detection.adoc[].
 
-== Criteria
+== The pipeline
 
-With stem:[k] parameters and stem:[n] samples:
+Samples are kept in a summary of bounded size.
+For each candidate, an estimator computes the parameters, then the log likelihood and the Kolmogorov-Smirnov distance of the estimated distribution are evaluated, and the fits are sorted by the score of the selected criterion.
+Every candidate is evaluated on the same summary, so that the approximation made for large data sets affects all of them alike.
+
+[mermaid]
+----
+graph TD
+    Samples["Samples: values, arrays or blocks"] --> Summary["Summary: distinct values and their counts"]
+    Summary --> Estimator["One estimator per candidate: parameters"]
+    Estimator --> Evaluation["Log likelihood and Kolmogorov-Smirnov distance"]
+    Estimator -- "cannot be fitted" --> Out["Candidate left out"]
+    Evaluation -- "not finite or not computable" --> Out
+    Evaluation --> Criterion["Score given by the SelectionCriterion"]
+    Criterion --> Ranking["Fits sorted by score, best first"]
+----
+
+A candidate is fitted only when there are more samples than it has parameters.
+It is left out, without any exception, when its estimator gives no estimate, when an iterative method does not converge, or when the log likelihood or the distance is not finite.
+
+== Maximum likelihood
+
+Let stem:[x_1, \dots, x_n] be independent samples of a distribution with density, or probability mass, stem:[p(x; \theta)], where stem:[\theta] are its parameters.
+The _likelihood_ of stem:[\theta] is the joint density of the observed samples, and the _log likelihood_ is its logarithm:
 
 [stem]
 ++++
-\begin{aligned}
-\mathrm{BIC} &= k \ln n - 2 \ln L \\
-\mathrm{AIC} &= 2k - 2 \ln L \\
-\mathrm{AICc} &= \mathrm{AIC} + \frac{2k(k+1)}{n-k-1}
-\end{aligned}
+L(\theta) = \prod_{i=1}^{n} p(x_i; \theta), \qquad
+\ln L(\theta) = \sum_{i=1}^{n} \ln p(x_i; \theta)
 ++++
 
-AICc is stem:[+\infty] when stem:[n \le k+1].
+The maximum likelihood estimate stem:[\hat\theta] is the value of stem:[\theta] that maximizes either of them, since the logarithm is increasing.
+When the samples come from stem:[p(x; \theta_0)], the law of large numbers gives stem:[\tfrac{1}{n} \ln L(\theta) \to \mathbb{E} \ln p(X; \theta)], and that expectation is largest at stem:[\theta = \theta_0].
+Under regularity conditions (among them that the support does not depend on stem:[\theta] and that the true value is not on the boundary of the parameter space) the following holds (xref:reference.adoc#nist-mle[NIST/SEMATECH]; see also xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995]), stated here without proof:
 
-The Kolmogorov-Smirnov distance is stem:[D = \sup_x |F(x) - F_n(x)|], where stem:[F] is the fitted c.d.f. and stem:[F_n] the empirical one.
-Continuous fits compare them just before and at every point, and discrete fits at every point and at the integer before it.
+* _consistency_: stem:[\hat\theta] converges to stem:[\theta_0] as stem:[n] grows;
+* _asymptotic normality_: stem:[\sqrt{n} (\hat\theta - \theta_0)] tends to a normal distribution of mean 0 and covariance stem:[I(\theta_0)^{-1}], where stem:[I] is the Fisher information of one sample. No consistent regular estimator has a smaller asymptotic variance.
+
+In the following sections, sums stem:[\sum] run over all samples, stem:[\bar{x}] is their mean, stem:[\tilde{x}] their median and an overline, as in stem:[\overline{\ln x}], the mean of a function of them.
+
+=== Why log densities are computed directly
+
+No log likelihood of a fit is computed as `Math.log(p(x))`; that expression only remains in the gamma and Weibull estimators for a value of exactly 0, which they never fit.
+A density far in a tail is often smaller than the smallest positive `double`, about stem:[4.9 \cdot 10^{-324}].
+For instance, the standard normal density at 40 is about stem:[10^{-348}]: `p` returns 0, its logarithm is stem:[-\infty], and a single such sample would discard the candidate, although the logarithm of its density is just about stem:[-801].
+Each estimator therefore writes stem:[\ln p] analytically, for instance stem:[-z^2/2 - \ln \sigma - \ln \sqrt{2 \pi}] for the normal distribution.
+Logarithms of sums close to 1 use `log1p`, and ratios of gamma functions use Stirling's series where their logarithms would cancel.
 
 == Closed-form estimators
-
-Below, stem:[\bar{x}] is the mean of the samples and stem:[\tilde{x}] their median.
 
 [stem]
 ++++
@@ -47,11 +74,134 @@ Below, stem:[\bar{x}] is the mean of the samples and stem:[\tilde{x}] their medi
 \end{aligned}
 ++++
 
-The Kolmogorov-Smirnov distribution has no parameters.
+The Kolmogorov-Smirnov distribution has no parameters, so there is nothing to estimate: it only requires all samples to be positive.
+
+=== Uniform
+
+See xref:uniform-distribution.adoc[].
+The density is stem:[1/(b-a)] inside stem:[a \le x \le b] and 0 outside, so
+
+[stem]
+++++
+L(a, b) = \begin{cases} (b - a)^{-n} & a \le \min x \text{ and } b \ge \max x \\ 0 & \text{otherwise} \end{cases}
+++++
+
+Setting derivatives to zero does not work: stem:[\partial \ln L / \partial a = n/(b-a)] is never zero.
+The likelihood is monotone, it grows as the interval shrinks, until a sample would be left outside.
+Hence the maximum is at stem:[a = \min x] and stem:[b = \max x], on the boundary of the feasible region, where the likelihood is not differentiable.
+The samples must not be all equal and their range must be finite.
+
+=== Normal
+
+See xref:normal-distribution-algorithm.adoc[].
+
+[stem]
+++++
+\ln L(\mu, \sigma) = -n \ln \sigma - \frac{n}{2} \ln 2\pi - \frac{1}{2\sigma^2} \sum (x - \mu)^2
+++++
+
+The derivative with respect to stem:[\mu] is stem:[\sum (x - \mu)/\sigma^2], which is zero only at stem:[\mu = \bar{x}], whatever stem:[\sigma] is.
+Substituting it, and writing stem:[S = \sum (x - \bar{x})^2],
+
+[stem]
+++++
+\frac{\partial \ln L}{\partial \sigma} = -\frac{n}{\sigma} + \frac{S}{\sigma^3} = 0 \quad \Longrightarrow \quad \hat\sigma^2 = \frac{S}{n}
+++++
+
+The derivative is positive below this value and negative above it, so it is the global maximum.
+This estimator divides by stem:[n], not by stem:[n-1]: it is biased, since stem:[\mathbb{E}(\hat\sigma^2) = \sigma^2 (n-1)/n].
+The samples must not be all equal.
+
+=== Laplace
+
+See xref:laplace-distribution.adoc[].
+
+[stem]
+++++
+\ln L(\mu, b) = -n \ln 2b - \frac{1}{b} \sum |x - \mu|
+++++
+
+For any stem:[b], the location must minimize stem:[h(\mu) = \sum |x - \mu|].
+This function is convex and piecewise linear, and between samples its slope is the number of samples below stem:[\mu] minus the number above it.
+The slope is negative before the median and positive after it, so the median minimizes stem:[h].
+With an even number of samples every point between the two central ones is a minimum; the library takes their midpoint.
+Then stem:[\partial \ln L/\partial b = -n/b + h/b^2] changes sign from positive to negative at stem:[\hat b = h(\tilde{x})/n], the mean absolute deviation from the median.
+The samples must not be all equal.
+
+=== Exponential
+
+See xref:exponential-distribution.adoc[].
+From stem:[\ln L = n \ln \beta - \beta \sum x], the derivative stem:[n/\beta - \sum x] is zero at stem:[\beta = 1/\bar{x}], and the second derivative, stem:[-n/\beta^2], is negative.
+The samples must not be negative, and not all zero.
+
+=== Rayleigh
+
+See xref:rayleigh-distribution.adoc[].
+
+[stem]
+++++
+\ln L(\sigma) = \sum \ln x - 2n \ln \sigma - \frac{\sum x^2}{2 \sigma^2},
+\qquad
+\frac{d \ln L}{d\sigma} = -\frac{2n}{\sigma} + \frac{\sum x^2}{\sigma^3}
+++++
+
+The derivative changes sign once, from positive to negative, at stem:[\hat\sigma^2 = \sum x^2/(2n)].
+The samples must be positive; they are divided by their maximum so that the squares do not overflow.
+
+=== Log-normal
+
+See xref:lognormal-distribution.adoc[].
+
+[stem]
+++++
+\ln L(\mu, \sigma) = -\sum \ln x - n \ln \sigma - \frac{n}{2} \ln 2\pi - \frac{1}{2\sigma^2} \sum (\ln x - \mu)^2
+++++
+
+The first term does not depend on the parameters, and the rest is the log likelihood of a normal distribution for the values stem:[\ln x].
+Therefore stem:[\mu] is the mean of the logarithms and stem:[\sigma^2] their variance, divided by stem:[n].
+The samples must be positive and not all equal.
+
+=== Pareto
+
+See xref:pareto-distribution.adoc[].
+With stem:[x_m \le \min x],
+
+[stem]
+++++
+\ln L(x_m, \alpha) = n \ln \alpha + n \alpha \ln x_m - (\alpha + 1) \sum \ln x
+++++
+
+It increases with stem:[x_m] for every stem:[\alpha > 0], so again a monotonicity argument gives stem:[\hat x_m = \min x], the largest value allowed by the support.
+Then stem:[n/\alpha - \sum \ln(x/x_m) = 0] gives stem:[\hat\alpha = n / \sum \ln(x/x_m)], a maximum because the second derivative is stem:[-n/\alpha^2].
+The samples must be positive and not all equal.
+
+=== Poisson
+
+See xref:poisson-distribution.adoc[].
+From stem:[\ln L = \ln \lambda \sum x - n \lambda - \sum \ln x!], the derivative stem:[\sum x/\lambda - n] is zero at stem:[\lambda = \bar{x}], and the second derivative, stem:[-\sum x/\lambda^2], is negative.
+The samples must not be negative, and not all zero.
+
+=== Geometric
+
+See xref:geometric-distribution.adoc[].
+Counting failures before the first success, stem:[p(k) = q (1-q)^k] and
+
+[stem]
+++++
+\begin{gathered}
+\ln L(q) = n \ln q + \ln(1 - q) \sum x \\
+\frac{n}{q} - \frac{\sum x}{1 - q} = 0
+\quad \Longrightarrow \quad
+\hat q = \frac{n}{n + \sum x} = \frac{1}{1 + \bar{x}}
+\end{gathered}
+++++
+
+which is a maximum, because the log likelihood is concave.
+The samples must not be negative, and not all zero, since stem:[q] would be 1.
 
 == Estimators solving one equation
 
-These equations are solved with Brent's method (_Numerical Recipes_, section 9.3). stem:[\psi] is the digamma function.
+Here one parameter is expressed in terms of the other from one of the derivatives, and the other derivative gives a single equation.
 
 [stem]
 ++++
@@ -65,50 +215,524 @@ These equations are solved with Brent's method (_Numerical Recipes_, section 9.3
 \end{aligned}
 ++++
 
-=== Binomial
+stem:[\psi] is the _digamma function_, the derivative of stem:[\ln \Gamma].
 
-For a given number of trials stem:[N], the success probability is stem:[q = \bar{x} / N].
-The integer stem:[N \ge \max x] maximizing the resulting profile likelihood is searched by doubling the step until the likelihood stops increasing, and then narrowing the bracket.
-There is no finite maximum when the variance of the samples is not smaller than their mean.
+=== Brent's method and the digamma function
+
+`RootFinder` solves these equations with Brent's method (xref:reference.adoc#brent-1973[Brent 1973]; section 9.3 of xref:reference.adoc#nr3[Press et al. 2007]).
+It starts from an interval where the function changes sign, and keeps the root inside it at every step.
+It tries a step by inverse quadratic interpolation, or by the secant method, and falls back to bisection when that step would leave the interval or converge too slowly.
+So it is as safe as bisection and, for smooth functions, much faster.
+It stops at double precision, or throws `MaxIterationsExceededException` after 200 iterations.
+Each equation below comes with an interval that provably contains the root.
+
+`Digamma` uses the recurrence stem:[\psi(x) = \psi(x+1) - 1/x] until the argument is at least 10, and then the asymptotic series (xref:reference.adoc#nist-dlmf[DLMF 5.15])
+
+[stem]
+++++
+\psi(x) \approx \ln x - \frac{1}{2x} - \frac{1}{12 x^2} + \frac{1}{120 x^4} - \frac{1}{252 x^6} + \frac{1}{240 x^8} - \frac{1}{132 x^{10}}
+++++
+
+Both proofs below use the derivative of this function, the trigamma function stem:[\psi'(x) = \sum_{j=0}^{\infty} (x+j)^{-2} > 0].
+
+=== Gamma
+
+See xref:gamma-distribution.adoc[].
+
+[stem]
+++++
+\frac{\ln L}{n} = \alpha \ln \beta + (\alpha - 1) \overline{\ln x} - \beta \bar{x} - \ln \Gamma(\alpha)
+++++
+
+The derivative with respect to stem:[\beta], stem:[\alpha/\beta - \bar{x}], gives the maximum stem:[\beta = \alpha/\bar{x}] for every stem:[\alpha].
+Substituting it and differentiating with respect to stem:[\alpha],
+
+[stem]
+++++
+\frac{1}{n} \frac{d \ln L}{d\alpha} = \ln \alpha - \psi(\alpha) - s,
+\qquad s = \ln \bar{x} - \overline{\ln x}
+++++
+
+Jensen's inequality gives stem:[s > 0] unless all samples are equal.
+
+_The root is unique._
+Let stem:[g(\alpha) = \ln \alpha - \psi(\alpha)].
+Then stem:[g'(\alpha) = 1/\alpha - \psi'(\alpha)], and since stem:[\psi'(\alpha) > \sum_{j \ge 0} \big( \tfrac{1}{\alpha+j} - \tfrac{1}{\alpha+j+1} \big) = 1/\alpha], stem:[g] is strictly decreasing.
+
+_The root exists, between_ stem:[1/(2s)] _and_ stem:[1/s].
+By the recurrence of stem:[\psi], stem:[g(y) - g(y+1) = 1/y - \ln(1 + 1/y)].
+With stem:[t = 1/y], elementary calculus gives
+
+[stem]
+++++
+\begin{gathered}
+\frac{t^2}{2 (1+t)} < t - \ln(1+t) < \frac{t^2}{1+t}, \quad\text{that is,} \\
+\frac{1}{2} \Big( \frac1y - \frac1{y+1} \Big) < g(y) - g(y+1) < \frac1y - \frac1{y+1}
+\end{gathered}
+++++
+
+Since stem:[g] tends to 0, adding these inequalities for stem:[y = \alpha, \alpha+1, \dots] gives stem:[1/(2\alpha) < g(\alpha) < 1/\alpha].
+So the derivative of the log likelihood is positive before the root and negative after it: the root is the global maximum.
+The library brackets it between stem:[0.25/s] and stem:[2/s].
+The equation is also studied by xref:reference.adoc#minka-2002[Minka 2002], who solves it with a different iteration.
+The samples must be positive and not all equal.
+
+=== Chi-squared
+
+See xref:chi-squared-distribution-algorithm.adoc[].
+It is a gamma distribution with stem:[\alpha = \nu/2] and fixed rate 1/2, so only one derivative is needed:
+
+[stem]
+++++
+\begin{gathered}
+\frac{1}{n} \frac{d \ln L}{d\nu} = \frac{1}{2} \Big( \overline{\ln x} - \ln 2 - \psi(\nu/2) \Big) = 0 \\
+\Longrightarrow \quad \psi(\nu/2) = m, \quad m = \overline{\ln (x/2)}
+\end{gathered}
+++++
+
+_The root is unique:_ stem:[\psi' > 0], so stem:[\psi] is strictly increasing, from stem:[-\infty] to stem:[+\infty].
+For the same reason the derivative of the log likelihood changes sign from positive to negative there.
+
+_Bracket._
+The inequalities of the gamma case give stem:[\psi(y) < \ln y], so the root stem:[y = \nu/2] is above stem:[e^m].
+Also stem:[h(y) = \psi(y) - \ln(y - 1/2)] satisfies, with stem:[u = 1/(2y)],
+stem:[h(y) - h(y+1) = \ln \tfrac{1+u}{1-u} - \tfrac1y = 2 (u + u^3/3 + \dots) - 2u > 0], and it tends to 0, so it is positive.
+Therefore the root is below stem:[e^m + 1/2].
+The library uses the wider interval from stem:[\max(e^m, 10^{-3})] to stem:[e^m + 1], and takes stem:[e^m + 1/2] directly when stem:[e^m \ge 10^8].
+The lower limit of stem:[10^{-3}] does not leave the root out, since stem:[\psi(10^{-3}) \approx -1000.6] and stem:[m] cannot be below about stem:[-745.2] for positive `double` samples.
+The samples must be positive; unlike the gamma case, they may all be equal, because there is no scale parameter.
+
+=== Weibull
+
+See xref:weibull-distribution.adoc[].
+
+[stem]
+++++
+\ln L(\lambda, k) = n \ln k - n k \ln \lambda + (k - 1) \sum \ln x - \lambda^{-k} \sum x^k
+++++
+
+The derivative with respect to stem:[\lambda] is zero at stem:[\lambda^k = \overline{x^k}], a maximum for every stem:[k].
+Substituting it,
+
+[stem]
+++++
+-\frac{1}{n} \frac{d \ln L}{dk} = E(k) = A(k) - \frac{1}{k} - \overline{\ln x},
+\qquad A(k) = \frac{\sum x^k \ln x}{\sum x^k}
+++++
+
+_The root is unique._
+stem:[A(k)] is the mean of stem:[\ln x] with weights proportional to stem:[x^k], and its derivative is the variance of stem:[\ln x] with the same weights, which is not negative.
+Hence stem:[E] is strictly increasing.
+It tends to stem:[-\infty] as stem:[k \to 0^+], and to stem:[\ln \max x - \overline{\ln x} > 0] as stem:[k \to \infty] unless all samples are equal.
+So the derivative of the log likelihood is positive before the root and negative after it, and the root is the global maximum.
+
+_Bracket._
+The library works with stem:[l = \ln(x / \max x) \le 0] and stem:[d = -\overline{l} > 0], so that powers never overflow; the equation becomes stem:[A_l(k) - 1/k + d = 0].
+As stem:[A_l \le 0], stem:[E < 0] for stem:[k < 1/d].
+As each stem:[|l| e^{k l}] is at most stem:[1/(e k)] and the denominator is at least 1, stem:[|A_l| \le n/(e k)], so stem:[E > 0] for stem:[k > (n/e + 1)/d].
+The library searches between stem:[0.5/d] and stem:[(n+2)/d].
+The samples must be positive and not all equal.
+
+=== Gumbel
+
+See xref:gumbel-distribution.adoc[].
+With stem:[z = (x - \mu)/\beta],
+
+[stem]
+++++
+\ln L(\mu, \beta) = -n \ln \beta - \sum z - \sum e^{-z}
+++++
+
+The derivative with respect to stem:[\mu] is stem:[(n - \sum e^{-z})/\beta]; it is zero at stem:[\mu = -\beta \ln M(\beta)], where stem:[M(\beta) = \overline{e^{-x/\beta}}], a maximum for every stem:[\beta].
+With this location stem:[\sum e^{-z} = n], and
+
+[stem]
+++++
+\begin{gathered}
+\frac{\ln L}{n} = -\ln \beta - \frac{\bar{x}}{\beta} - \ln M(\beta) - 1 \\
+\frac{1}{n} \frac{d \ln L}{d\beta} = -\frac{E(\beta)}{\beta^2},
+\qquad
+E(\beta) = \beta - \bar{x} + B(\beta)
+\end{gathered}
+++++
+
+where stem:[B(\beta) = \sum x e^{-x/\beta} / \sum e^{-x/\beta}].
+
+_The root is unique._
+stem:[B(\beta)] is a weighted mean of the samples, and its derivative is their weighted variance divided by stem:[\beta^2], so stem:[E' \ge 1].
+As stem:[\beta \to 0^+], stem:[B \to \min x] and stem:[E \to \min x - \bar{x} < 0]; as stem:[\beta \to \infty], stem:[E \to \infty].
+The sign of stem:[E] shows that the root is the global maximum.
+
+_Bracket._
+The samples are shifted by their minimum and divided by their range, so that all lie between 0 and 1.
+Then stem:[B \ge 0] gives stem:[E(\bar{x}) \ge 0].
+At stem:[\beta = \bar{x}/(n+2)], since the smallest sample contributes 1 to the denominator and each stem:[x e^{-x/\beta}] is at most stem:[\beta/e], stem:[B \le n\beta/e], which makes stem:[E] negative.
+The samples must not be all equal and their range must be finite.
+
+== Binomial
+
+See xref:binomial-distribution.adoc[].
+For a given number of trials stem:[N \ge \max x], the derivative with respect to the success probability gives stem:[q = \bar{x}/N].
+What remains is the _profile likelihood_
+
+[stem]
+++++
+\ln L(N) = \sum \ln \binom{N}{x} + n \bar{x} \ln \frac{\bar{x}}{N} + n (N - \bar{x}) \ln \Big( 1 - \frac{\bar{x}}{N} \Big)
+++++
+
+over the integer stem:[N].
+The estimate is the first stem:[N] for which stem:[\ln L(N+1) \le \ln L(N)].
+It is bracketed by doubling the step from stem:[\max x], and then found by bisection.
+This search finds the maximum when the profile likelihood has a single peak; the code relies on it and this page does not prove it.
+The difference is not computed by subtracting two large numbers but, with stem:[m = \bar{x}], stem:[u = (m - x)/(N + 1 - m)] and stem:[g(t) = t \ln(1 + 1/t)], as
+
+[stem]
+++++
+\ln L(N+1) - \ln L(N) = \sum \big( u - \ln(1 + u) \big) + n \big( g(N - m) - g(N) \big)
+++++
+
+_Why the variance must be smaller than the mean._
+Let stem:[v] be the variance of the samples, dividing by stem:[n].
+Expanding stem:[\ln L(N)] for large stem:[N] gives
+
+[stem]
+++++
+\ln L(N) = \ln L_{\text{Poisson}}(\bar{x}) + \frac{n (\bar{x} - v)}{2 N} + O(N^{-2})
+++++
+
+where the first term is the log likelihood of a Poisson distribution of mean stem:[\bar{x}], the limit of the binomial as stem:[N \to \infty].
+If stem:[v < \bar{x}], large values of stem:[N] are above that limit and decrease towards it, so a finite maximum exists.
+If stem:[v > \bar{x}], the likelihood increases towards the limit for large stem:[N].
+This expansion only describes large values of stem:[N]: that no finite stem:[N] does better than the limit when stem:[v \ge \bar{x}] is not proved here.
+The library considers that there is no finite maximum in that case, and leaves the candidate out.
+It also leaves it out when a sample is negative, when all samples are equal (stem:[q] would be 1), or when stem:[N] would exceed `Integer.MAX_VALUE`.
 
 == Estimators minimizing the negative log likelihood
 
-These use the downhill simplex method (_Numerical Recipes_, section 10.5).
+No equation in one unknown is available for the remaining distributions, so stem:[-\ln L] is minimized numerically.
+`NelderMead` implements the _downhill simplex method_ (xref:reference.adoc#nelder-mead-1965[Nelder and Mead 1965]; section 10.5 of xref:reference.adoc#nr3[Press et al. 2007]).
+In dimension stem:[d] it keeps stem:[d+1] points, and repeatedly reflects the worst one through the centre of the others, expanding that move when it gives the best value, contracting it when it does not help, and shrinking all points towards the best one when nothing else works.
+It needs no derivatives.
+It stops when the simplex is very small and its values are almost equal, or when it has collapsed to a point, and restarts once from the solution found.
+`LikelihoodMinimizer` runs it from one or several starting points and keeps the lowest value; the candidate is left out if no search converges within its limit of evaluations.
+The method does not guarantee that the point found is the global minimum; what is known about each distribution is noted below.
 
-Logistic and Cauchy::
-Location and logarithm of the scale, on samples standardized with their median and interquartile range.
-The Cauchy likelihood is unbounded when at least half of the samples are equal.
+Parameters are changed into unconstrained ones, typically stem:[\ln \sigma] instead of a scale stem:[\sigma], so that every point the method tries is valid and steps are relative.
 
-Student's t::
-Location, logarithm of the scale and stem:[u = \ln(1 + 1/\nu)], because the likelihood is flat in stem:[\ln \nu] for large stem:[\nu].
-With stem:[m] the number of repetitions of the most repeated value, stem:[\nu] is restricted to stem:[\max(0.1, \; 2/(n-1), \; 2m/(n-m)) \le \nu \le 10^6].
-Searches start from stem:[\nu] equal to 1, 5 and 30.
+For location and scale families, `StandardizedSamples` first replaces each sample by stem:[z = (x - c)/w], where stem:[c] is the median and stem:[w] the interquartile range, or the standard deviation when that range is zero.
+Since stem:[\ln L_x(c + w \mu, w \sigma) = \ln L_z(\mu, \sigma) - n \ln w], the maximum for stem:[x] is recovered exactly from that for stem:[z].
+The search then starts near the solution and does not depend on the units of the data.
+The median and the quartiles are used instead of the mean and the variance because they are not dominated by heavy tails.
 
-Beta::
-Logarithms of stem:[\alpha] and stem:[\beta]. The objective only needs two means:
-+
+=== Logistic
+
+See xref:logistic-distribution.adoc[].
+With scale stem:[\tau = \sqrt{3} \sigma/\pi] and stem:[t = (z - \mu)/\tau], the objective, in the unknowns stem:[\mu] and stem:[\ln \tau], is
+
+[stem]
+++++
+-\frac{\ln L}{n} = \ln \tau + \overline{|t| + 2 \ln(1 + e^{-|t|})}
+++++
+
+The search starts at stem:[\mu = 0], stem:[\tau = 0.5].
+_The minimum is unique._
+In the variables stem:[a = 1/\tau] and stem:[b = \mu/\tau], the log likelihood is stem:[n \ln a + \sum \ln f(a z - b)], where stem:[f] is the standard logistic density, whose logarithm is concave.
+It is therefore strictly concave.
+When the samples are not all equal it also has a maximum, because it tends to stem:[-\infty] as stem:[a] tends to 0 or to stem:[\infty], or as stem:[|b|] grows.
+As the change of variables is smooth and one to one, any local minimum found is the global one.
+The samples must not be all equal.
+
+=== Cauchy
+
+See xref:cauchy-distribution.adoc[].
+The unknowns are stem:[\mu] and stem:[\ln \sigma], starting at 0 and stem:[\ln 0.5]:
+
+[stem]
+++++
+-\frac{\ln L}{n} = \ln \sigma + \overline{\ln \Big( 1 + \big( (z - \mu)/\sigma \big)^2 \Big)} + \ln \pi
+++++
+
+_Unbounded case._
+Let stem:[m] samples be equal to stem:[v], set stem:[\mu = v] and let stem:[\sigma \to 0].
+The stem:[m] samples contribute stem:[-\ln \sigma] each to the log likelihood and the other ones stem:[+\ln \sigma] each, up to constants, so stem:[\ln L = (n - 2m) \ln \sigma + O(1)].
+If stem:[m > n/2] the likelihood grows without limit.
+
+For what follows, take stem:[\theta = \mu + i \sigma] in the upper half plane, and write each sample term as
+
+[stem]
+++++
+-\ln p(x; \mu, \sigma) = \ln \pi + b_x(\theta), \qquad b_x(\theta) = \ln \frac{|\theta - x|^2}{\sigma}
+++++
+
+_Half of the samples equal._
+If stem:[m = n/2], the likelihood is bounded.
+Pair each sample equal to stem:[v] with one of the other samples stem:[x].
+The triangle of vertices stem:[v], stem:[x] and stem:[\theta] has area stem:[|x - v| \sigma / 2], which is at most stem:[|\theta - v| \, |\theta - x| / 2].
+Therefore stem:[b_v(\theta) + b_x(\theta) \ge 2 \ln |x - v|].
+But there is no single maximum.
+If the other samples are all equal to stem:[w], equality holds on the whole semicircle of diameter stem:[[v, w\]], where the angle at stem:[\theta] is a right angle, so every point of it is a maximum.
+If they are not all equal, there is no maximum at all, as shown after the next argument.
+The library leaves the candidate out both in this case and in the unbounded one, that is, when at least half of the samples are equal.
+
+_Convexity._
+Give the half plane its hyperbolic metric, stem:[(d\mu^2 + d\sigma^2)/\sigma^2], whose geodesics are the vertical half lines and the semicircles centred on the real axis.
+The map stem:[\theta \mapsto -1/(\theta - x)] preserves that metric and takes stem:[x] to infinity, and the imaginary part of the image is stem:[\sigma / |\theta - x|^2].
+So stem:[b_x] is minus the logarithm of the height of the image.
+With stem:[s] the arc length along a geodesic of the image, a vertical line has height stem:[e^{\pm s}], and then stem:[b_x = \mp s]; a semicircle of radius stem:[R] has height stem:[R / \cosh s], and then stem:[b_x = \ln \cosh s - \ln R], whose second derivative is stem:[1/\cosh^2 s > 0].
+Hence stem:[b_x] is convex along every geodesic, and strictly convex unless the geodesic ends at stem:[x].
+(It is the _Busemann function_ of the boundary point stem:[x].)
+
+_Otherwise the maximum exists and is unique._
+When no value holds half of the samples, there are at least three distinct values, so no geodesic has all of them among its two ends, and the sum stem:[S(\theta) = \sum b_{x_i}(\theta)] is strictly convex along every geodesic.
+It also grows without limit towards the boundary.
+If stem:[\theta] tends to a real point held by stem:[m] samples (possibly none), each of those terms is at least stem:[\ln \sigma], because stem:[|\theta - x| \ge \sigma], and each of the others is at least stem:[-\ln \sigma] plus a constant, so stem:[S \ge (n - 2m)(-\ln \sigma) + C \to \infty].
+If stem:[|\theta| \to \infty], every term is at least stem:[\ln |\theta - x|], which tends to infinity.
+So stem:[S] has a minimum, and strict convexity along the geodesic that joins two points shows that it cannot have two local minima.
+
+_No maximum with half of the samples equal and the rest not all equal._
+There are again at least three distinct values, so stem:[S] is strictly convex along every geodesic.
+Follow the one from any stem:[\theta] towards stem:[v].
+The derivative of stem:[S] increases strictly and tends to stem:[-m + (n - m) = 0], since the terms of the samples equal to stem:[v] have slope stem:[-1] and the slope of each other one tends to 1.
+So the derivative is negative everywhere, stem:[S] keeps decreasing towards stem:[v], and no point is a minimum.
+
+=== Student's t
+
+See xref:student-t-distribution.adoc[].
+The unknowns are stem:[\mu], stem:[\ln \sigma] and stem:[u = \ln(1 + 1/\nu)].
+With stem:[t = (z - \mu)/\sigma] the objective is
+
+[stem]
+++++
+-\frac{\ln L}{n} = \ln \sigma + \ln B \Big( \frac{\nu}{2}, \frac12 \Big) + \frac{\ln \nu}{2}
+    + \frac{\nu + 1}{2} \overline{\ln \Big( 1 + \frac{t^2}{\nu} \Big)}
+++++
+
+_Why stem:[u]._
+For large stem:[\nu] the distribution is almost normal and the likelihood hardly changes with stem:[\ln \nu]; stem:[u \approx 1/\nu] turns that flat region, unbounded in stem:[\nu], into a short interval next to 0.
+For small stem:[\nu], stem:[u \approx -\ln \nu].
+
+_Why stem:[\nu] is bounded._
+As in the Cauchy case (stem:[\nu = 1]), put the location at a value repeated stem:[m] times and let stem:[\sigma \to 0].
+Each of those samples contributes stem:[-\ln \sigma] and each of the other ones stem:[\nu \ln \sigma], up to constants, so stem:[\ln L = ((n - m) \nu - m) \ln \sigma + O(1)], which is unbounded when stem:[\nu < m/(n - m)].
+With stem:[m] the number of repetitions of the most repeated value (in a compressed summary, the largest number of samples held by one point), stem:[\nu] is restricted to stem:[\max(0.1, \; 2/(n-1), \; 2m/(n-m)) \le \nu \le 10^6].
+The last bound is twice the critical value of that path; it is never smaller than stem:[2/(n-1)].
+It keeps the likelihood bounded: at most stem:[m] samples can be close to stem:[\mu], closer than half the smallest distance between distinct values, and each of the others contributes at most stem:[\nu \ln \sigma] plus a constant, so stem:[\ln L] stays bounded as stem:[\sigma \to 0] when stem:[\nu \ge m/(n-m)].
+Points outside the range are evaluated at its end, plus a quadratic penalty.
+The candidate is left out if the range is empty.
+An estimate on an end of the range is not an unrestricted maximum; stem:[10^6] means that the samples cannot be told from normal ones.
+
+Searches start from stem:[\nu] equal to 1, 5 and 30, with the location 0 and scales 0.5, 0.69 and 0.73, which match an interquartile range of 1.
+This likelihood is not known here to have a single local maximum, so the several starts only make finding the best one more likely.
+
+=== Beta
+
+See xref:beta-distribution.adoc[].
+The unknowns are the logarithms of stem:[\alpha] and stem:[\beta].
+The objective only needs two means:
+
 [stem]
 ++++
 -\frac{\ln L}{n} = \ln B(\alpha, \beta) - (\alpha - 1) \overline{\ln x} - (\beta - 1) \overline{\ln (1 - x)}
 ++++
 
-F::
-stem:[\ln(1 + 1/\nu_1)] and stem:[\ln(1 + 1/\nu_2)], with both degrees of freedom between 0.01 and stem:[10^6], from the most likely of several starting points.
+Its gradient in stem:[(\alpha, \beta)] vanishes when stem:[\psi(\alpha) - \psi(\alpha+\beta) = \overline{\ln x}] and stem:[\psi(\beta) - \psi(\alpha+\beta) = \overline{\ln(1-x)}].
 
-Triangular::
-For given ends stem:[a] and stem:[b], the best mode is one of the samples, so all of them are evaluated in one pass with cumulative sums of logarithms.
-The ends are searched over stem:[\ln(\min x - a)] and stem:[\ln(b - \max x)].
-The cases with the mode at one end, stem:[a = c = \min x] or stem:[b = c = \max x], are solved separately as one equation.
+_There is at most one minimum._
+The beta distributions are an exponential family with natural parameters stem:[\alpha] and stem:[\beta], and statistics stem:[\ln x] and stem:[\ln(1-x)].
+The Hessian of stem:[\ln B] is the covariance matrix of those statistics, which is positive definite, so the objective is strictly convex in stem:[(\alpha, \beta)].
+It has at most one stationary point, and taking logarithms, a one to one change, does not add any.
+That the minimum exists for samples that are not all equal is a property of this kind of family which is not proved here.
+
+The search starts from the method of moments, stem:[\alpha + \beta = \bar{x} (1 - \bar{x})/v - 1] and stem:[\alpha = \bar{x} (\alpha + \beta)], where stem:[v] is the variance (with stem:[\alpha + \beta = 2] if that is not positive).
+The samples must be strictly between 0 and 1 and not all equal.
+Estimates not strictly between stem:[10^{-8}] and stem:[10^{8}] are rejected.
+
+=== F
+
+See xref:f-distribution.adoc[].
+With stem:[a = \nu_1/2] and stem:[b = \nu_2/2],
+
+[stem]
+++++
+-\frac{\ln L}{n} = \ln B(a, b) - a \ln \frac{a}{b} - (a - 1) \overline{\ln x}
+    + (a + b) \overline{\ln \Big( 1 + \frac{a}{b} x \Big)}
+++++
+
+The unknowns are stem:[u_j = \ln(1 + 1/\nu_j)], for the reason given for Student's t, with both degrees of freedom between 0.01 and stem:[10^6].
+The last term is computed as stem:[\ln(1 + e^{v})] with stem:[v = \ln(a/b) + \ln x], without overflow.
+The objective is evaluated at every combination of stem:[\nu_1] in 1, 5 and 50 with stem:[\nu_2] in 1, 10, 100 and the value given by the mean, stem:[2\bar{x}/(\bar{x}-1)] (since the mean of the distribution is stem:[\nu_2/(\nu_2-2)]; stem:[10^6] if stem:[\bar{x} \le 1]).
+The search starts from the two best of those points.
+Uniqueness of the minimum is not guaranteed.
+The samples must be positive and not all equal.
+
+=== Triangular
+
+See xref:triangular-distribution.adoc[].
+For minimum stem:[a], maximum stem:[b] and mode stem:[c], the density is stem:[2 (x-a) / ((b-a)(c-a))] below the mode and stem:[2 (b-x) / ((b-a)(b-c))] above it, so
+
+[stem]
+++++
+\ln L = n \ln \frac{2}{b - a} + \sum_{x < c} \ln \frac{x - a}{c - a} + \sum_{x > c} \ln \frac{b - x}{b - c}
+++++
+
+_The best mode is a sample._
+While stem:[c] moves between two consecutive samples, the numbers stem:[n_L] below and stem:[n_R] above stay fixed, and the second derivative with respect to stem:[c] is stem:[n_L/(c-a)^2 + n_R/(b-c)^2 > 0].
+A convex function on an interval takes its maximum at an end of it, and stem:[\ln L] is continuous at the samples.
+Before the first sample and after the last one it is monotone towards that sample.
+So only samples need to be tried as modes, and cumulative sums of logarithms evaluate all of them in one pass.
+
+The ends of the support are searched over stem:[\ln(\min x - a)] and stem:[\ln(b - \max x)], in units of the range of the samples, choosing for each pair the best mode other than the two extreme samples.
+The simplex method is started from distances of 0.01, 0.2 and 1 times the range, and the candidate is left out if one of these searches does not converge.
+The search is not guaranteed to find the global maximum.
+
+_Mode at an end._
+With the mode at the smallest sample the likelihood increases with stem:[a] up to it, so stem:[a = c = \min x] on the boundary; similarly stem:[b = c = \max x].
+These cases are solved apart.
+For stem:[a = c = \min x], let stem:[d_i] be the distances of the samples to the minimum and stem:[w] the width stem:[b - a], both divided by the range:
+
+[stem]
+++++
+\begin{gathered}
+\ln L(w) = n \ln 2 - 2 n \ln w + \sum \ln (w - d_i) \\
+\frac{d \ln L}{dw} = \frac{1}{w} \Big( \sum \frac{d_i}{w - d_i} - n \Big)
+\end{gathered}
+++++
+
+The sum is strictly decreasing in stem:[w > 1], tends to stem:[+\infty] at 1 because some stem:[d_i = 1], and is smaller than stem:[n] at stem:[w = 2] because stem:[d_i = 0] for the smallest sample.
+So the root is unique, it lies between 1 and 2, and it is the maximum.
+The most likely of the three solutions is kept.
+The samples must not be all equal.
+
+== Selection criteria
+
+The log likelihood alone cannot choose a distribution: maximizing over more parameters never gives a smaller maximum, so it favours the more flexible family even when the extra parameters only follow noise.
+The criteria correct this.
+With stem:[k] parameters and stem:[n] samples:
+
+[stem]
+++++
+\begin{aligned}
+\mathrm{BIC} &= k \ln n - 2 \ln L \\
+\mathrm{AIC} &= 2k - 2 \ln L \\
+\mathrm{AICc} &= \mathrm{AIC} + \frac{2k(k+1)}{n-k-1}
+\end{aligned}
+++++
+
+AICc is stem:[+\infty] when stem:[n \le k+1].
+For every criterion, lower is better, and only fits of the same samples can be compared.
+
+[cols="1,3", options="header"]
+|===
+| stem:[k]
+| `DistributionType`
+
+| 0
+| Kolmogorov-Smirnov
+
+| 1
+| exponential, Rayleigh, chi-squared, Poisson, geometric
+
+| 2
+| uniform, normal, Cauchy, logistic, log-normal, Weibull, Laplace, Pareto, Gumbel, gamma, beta, F, binomial
+
+| 3
+| triangular, Student's t
+|===
+
+=== BIC
+
+The Bayesian information criterion (xref:reference.adoc#schwarz-1978[Schwarz 1978]), the default, approximates the probability of the data under a model, stem:[m(x) = \int L(\theta) \pi(\theta)\, d\theta], where stem:[\pi] is a prior density of the parameters.
+For large stem:[n] the integrand is concentrated around stem:[\hat\theta] and is approximately Gaussian, with precision stem:[n I(\hat\theta)].
+Integrating that Gaussian (Laplace's method) gives
+
+[stem]
+++++
+\ln m(x) = \ln L(\hat\theta) - \frac{k}{2} \ln n + O(1)
+++++
+
+so stem:[\mathrm{BIC} = -2 \ln m(x) + O(1)].
+With equal prior probabilities and many samples, the smallest BIC therefore points to the most probable candidate, and stem:[e^{-\Delta/2}] is a rough ratio of the probabilities of two candidates whose BIC differ by stem:[\Delta].
+Choose BIC to identify the family that generated the data: if it is among the candidates and the regularity conditions hold, it is selected with probability tending to 1, a property stated here without proof.
+
+=== AIC
+
+The Akaike information criterion (xref:reference.adoc#akaike-1974[Akaike 1974]) estimates how well the fitted distribution predicts _new_ samples.
+The log likelihood of the samples used for fitting is optimistic.
+If the true value stem:[\theta_0] is in the family and stem:[\delta = \hat\theta - \theta_0], second order expansions give
+
+[stem]
+++++
+\ln L(\hat\theta) \approx \ln L(\theta_0) + \frac{n}{2} \delta^T I \delta,
+\qquad
+\mathbb{E}_{new} \ln L_{new}(\hat\theta) \approx \mathbb{E} \ln L(\theta_0) - \frac{n}{2} \delta^T I \delta
+++++
+
+and stem:[n \delta^T I \delta] tends to a chi-squared variable with stem:[k] degrees of freedom, whose mean is stem:[k].
+The expected optimism is then stem:[k], and stem:[-2 (\ln L(\hat\theta) - k)] is the AIC.
+Choose it when predicting well matters more than naming the family; it keeps unnecessary parameters more often than BIC, whose penalty per parameter, stem:[\ln n], exceeds 2 from stem:[n = 8] on.
+
+=== AICc
+
+With few samples the penalty of AIC is too small.
+For linear models with normal errors the expected optimism can be computed exactly for any stem:[n], instead of only as a limit, and this gives the correction of xref:reference.adoc#hurvich-tsai-1989[Hurvich and Tsai 1989].
+It is used as an approximation for other families.
+The total penalty is stem:[2kn/(n-k-1)], which tends to that of AIC as stem:[n] grows.
+xref:reference.adoc#burnham-anderson-2002[Burnham and Anderson 2002] recommend it when stem:[n/k] is below about 40.
+
+=== Ties
+
+Fits with equal scores are sorted by their number of parameters, fewest first, and then by the order of the constants of `DistributionType`.
+
+== Kolmogorov-Smirnov distance
+
+The distance between the fitted c.d.f. stem:[F] and the empirical one, stem:[F_n(x)], the fraction of samples not greater than stem:[x], is
+
+[stem]
+++++
+D = \sup_x |F(x) - F_n(x)|
+++++
+
+See the xref:reference.adoc#nist-ks-test[NIST/SEMATECH description of the test].
+For a continuous stem:[F], stem:[F_n] is constant between samples while stem:[F] does not decrease, so the largest difference is reached just before or at a sample.
+The library compares stem:[F(x_i)] with the value of stem:[F_n] before and at every point stem:[x_i].
+For discrete distributions both functions are steps that change at integers, and they are compared at every point and at the integer before it.
+
+.Empirical c.d.f. of 30 samples and the normal c.d.f. fitted to them, with the distance between them.
+image::ks-distance.svg["Step function of the empirical c.d.f. and smooth fitted normal c.d.f. with a vertical segment marking the largest difference of 0.239",width=680]
+
+`DistributionFit.getKolmogorovSmirnovDistance()` reports it for every fit, whatever the criterion.
+`SelectionCriterion.KOLMOGOROV_SMIRNOV` ranks by it.
+Unlike BIC, AIC and AICc it does not penalize the number of parameters, so among nested families it tends to favour the larger one.
+It measures how close the shapes are where probability accumulates, and is little affected by the tails, where both functions are close to 0 or 1.
+Prefer it when the closeness of the c.d.f. is what matters, and compare preferably candidates with the same number of parameters.
+
+=== Relation with KSDist, and why there is no p-value
+
+If the samples come from a continuous distribution stem:[F] that is completely specified beforehand, stem:[\sqrt{n} D] tends to the Kolmogorov distribution (xref:reference.adoc#billingsley-1999[Billingsley 1999]), implemented by `KSDist`:
+
+[stem]
+++++
+P(z) = 1 - 2 \sum_{j=1}^{\infty} (-1)^{j-1} e^{-2 j^2 z^2}
+++++
+
+and the probability of a distance at least stem:[D] is approximately stem:[Q = 1 - P] evaluated at stem:[(\sqrt{n} + 0.12 + 0.11/\sqrt{n}) D], a correction for finite samples (section 14.3 of xref:reference.adoc#nr3[Press et al. 2007]; see also xref:reference.adoc#marsaglia-tsang-wang-2003[Marsaglia, Tsang and Wang 2003] on evaluating the exact distribution).
+
+The detector does not report this p-value, because here the parameters of stem:[F] are estimated from the same samples.
+The fitted stem:[F] is then closer to stem:[F_n] than the true one, stem:[D] is smaller than the theory assumes, and the p-value would be too large.
+The xref:reference.adoc#nist-ks-test[NIST/SEMATECH handbook] warns that the test is not valid in this situation.
+
+This use of `KSDist` is unrelated to the `KOLMOGOROV_SMIRNOV` candidate, which checks whether the samples themselves follow that distribution.
 
 == Summary of the samples
 
-The summary (`SampleSummary`) keeps distinct values in ascending order with the number of samples of each one, so it is exact while there are at most as many distinct values as its capacity (16384 by default).
+The summary (`SampleSummary`) keeps distinct values in ascending order with the number of samples of each one, so it is exact while there are at most as many distinct values as its capacity (16384 by default, at least 1000 in a detector).
+`isExact()` tells whether that is still the case.
 New values are buffered and merged with the rest when the buffer, of the same size as the capacity, is full.
 
-When more distinct values than the capacity remain, neighbouring points are merged into their weighted mean, in the manner of the t-digest (Dunning and Ertl).
-A cluster around the cumulative fraction stem:[q] can hold at most about stem:[c \, q (1 - q) n] samples, so clusters are smaller towards both tails.
-The factor stem:[c] starts from stem:[\ln n] and is doubled until at most half of the capacity remains.
-The first and last points are never merged.
+When more distinct values than the capacity remain, neighbouring points are merged into their weighted mean, in the manner of the t-digest (xref:reference.adoc#dunning-ertl-2019[Dunning and Ertl 2019]).
+A merged point around the cumulative fraction stem:[r] holds at most about stem:[c \, r (1 - r) n] samples, so clusters are smaller towards both tails.
+With capacity stem:[C], the factor stem:[c] starts from stem:[8 \ln n / C] and is doubled until at most stem:[C/2] points remain.
+The first and last points are never merged, so the minimum and maximum stay exact.
 
 A merged point also keeps the range of its samples, from stem:[l] to stem:[h], and the sum of squared deviations of its samples.
 Sums over the samples, such as the log likelihood, replace a merged point of mean stem:[m] and standard deviation stem:[s] by two points with the same mean and variance:
@@ -119,10 +743,186 @@ m - s t \text{ with probability } \frac{1}{1 + t^2}, \qquad m + \frac{s}{t} \tex
 ++++
 
 where stem:[t] is the value closest to 1 that keeps both points between stem:[l] and stem:[h].
-This removes the error of second order of evaluating a function only at the mean, which grows with the number of samples and differs between distributions, so it would otherwise favour the distribution with more parameters.
+
+_Why two points._
+A Taylor expansion of the average of a function over the samples of a cluster gives
+
+[stem]
+++++
+\overline{f(x)} = f(m) + \tfrac{1}{2} f''(m)\, s^2 + O(|x - m|^3)
+++++
+
+since the deviations from stem:[m] add up to zero.
+Evaluating only stem:[f(m)] therefore misses a term of second order in the width of every cluster.
+Multiplied by the weights, which add up to stem:[n], it grows with the number of samples, and it depends on stem:[f''], which differs between distributions, so it could favour the wrong one.
+The two points have mean stem:[m] and variance stem:[s^2], so their average matches the first two terms, and is exact for polynomials of second degree.
+A suitable stem:[t] always exists: both points are inside the range when stem:[s/(h-m) \le t \le (m-l)/s], and the variance of values in a range never exceeds stem:[(h-m)(m-l)].
+
+_Where only the means are used._
+The replacement applies to the sums: the log likelihood, the sums of values, squares, logarithms or absolute deviations used by the estimators, and the differences of the binomial profile likelihood.
+The mean of the merged points is already that of the samples.
+The variance (used by the normal estimator, the starting point of beta and the check of the binomial), the quantiles (used by Laplace and by the standardization), the standardized samples, the equations of Weibull and Gumbel, the objectives of F and triangular and the Kolmogorov-Smirnov distance use the points alone.
+In particular, `variance()` ignores the spread inside the merged points, so it is slightly smaller than that of the samples.
+With 200000 normal samples, the fitted normal standard deviation is smaller than the exact one by a relative amount of about stem:[1.8 \cdot 10^{-4}] with a capacity of 1000, and about stem:[10^{-6}] with the default one.
+
+Reading the summary does not change later results: it works on a merged view, and the stored points are only compressed at fixed sample counts.
 
 == Cumulative distribution of huge shapes
 
-For gamma shapes from stem:[10^8] (chi-squared degrees of freedom from stem:[2 \cdot 10^8]) the incomplete gamma function loses accuracy, so the Kolmogorov-Smirnov distance uses the approximation of Wilson and Hilferty: stem:[(\beta x / \alpha)^{1/3}] is nearly normal with mean stem:[1 - 1/(9\alpha)] and variance stem:[1/(9\alpha)].
+For gamma shapes from stem:[10^8] (chi-squared degrees of freedom from stem:[2 \cdot 10^8]) the incomplete gamma function loses accuracy, so the Kolmogorov-Smirnov distance uses the approximation of xref:reference.adoc#wilson-hilferty-1931[Wilson and Hilferty 1931]: stem:[(\beta x / \alpha)^{1/3}] is nearly normal with mean stem:[1 - 1/(9\alpha)] and variance stem:[1/(9\alpha)].
+Its error is of the order of stem:[1/\alpha].
+It is only used for the distance, not for the log likelihood.
 
-Reading the summary does not change later results: it works on a merged view, and the stored points are only compressed at fixed sample counts.
+== Limits of the method
+
+Best is not good.::
+The first fit is the best _among the candidates_ that could be fitted.
+If none of them resembles the data, one is still ranked first.
+Look at the distance, and plot the data.
+
+Nested and near-equivalent families.::
+The exponential distribution is a particular case of the gamma and Weibull ones, Rayleigh of Weibull, and chi-squared of gamma; Cauchy is Student's t with stem:[\nu = 1], and the normal distribution is its limit for large stem:[\nu].
+When the data follow the smaller family, the larger one fits them at least as well, and telling them apart relies on the penalty alone.
+For one extra parameter, under regularity conditions, twice the gain in log likelihood tends to a chi-squared variable with one degree of freedom, so AIC still prefers the larger family with probability about 0.16, however many samples there are, while for BIC it tends to 0.
+Conversely, when the data follow the larger family but are close to the smaller one, many samples are needed to show it.
+
+Supports that depend on the parameters.::
+The uniform, Pareto and triangular distributions do not satisfy the regularity conditions behind the derivations of AIC and BIC: their likelihood is not smooth at the maximum, or the maximum is on the boundary.
+The ends of the uniform distribution and the minimum of the Pareto one, for instance, converge at a rate of stem:[1/n] instead of stem:[1/\sqrt{n}].
+Their scores are computed in the same way, but the penalties lack that justification.
+
+Local and restricted estimates.::
+Student's t, F and triangular searches are not guaranteed to find the global maximum, and some estimates are limited to the ranges given above.
+
+Large data sets.::
+Once values are merged, all results are approximations.
+
+== Examples
+
+=== Detection
+
+The samples of this example are those of the two figures below.
+
+[source,java,indent=0]
+----
+include::example$DetectionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$DetectionExample.txt[]
+....
+
+The gamma distribution, which generated the data, comes first, 15.4 units of BIC ahead of Gumbel.
+The estimates, 3.43 and 1.70, differ from the true values 3 and 1.5 because of sampling.
+The order by distance is not the order by BIC: log-normal is closer in distance than Weibull.
+
+.Histogram of the samples with the densities of the three best fits by BIC.
+image::detection-fits.svg["Histogram skewed to the right with the fitted gamma density close to it and the Gumbel and Rayleigh densities further away",width=680]
+
+.Difference between the BIC of each candidate and the best one. Long bars are cut, and beta is absent because some samples are greater than 1.
+image::detection-bic.svg["Horizontal bars with gamma at zero followed by Gumbel and Rayleigh and Weibull and log-normal and the other candidates far behind",width=680]
+
+=== Streaming samples
+
+Values, arrays and parts of arrays can be mixed.
+The summary stops being exact once there are more distinct values than its capacity.
+
+[source,java,indent=0]
+----
+include::example$StreamingDetectionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$StreamingDetectionExample.txt[]
+....
+
+=== Candidates and criteria
+
+The samples follow a xref:logistic-distribution.adoc[logistic distribution].
+
+[source,java,indent=0]
+----
+include::example$CandidatesAndCriterionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$CandidatesAndCriterionExample.txt[]
+....
+
+The three information criteria choose the logistic distribution.
+The distance, which does not penalize the third parameter of Student's t, puts that one first.
+
+=== Fitting one distribution
+
+[source,java,indent=0]
+----
+include::example$SingleFitExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$SingleFitExample.txt[]
+....
+
+=== Discrete samples
+
+[source,java,indent=0]
+----
+include::example$DiscreteDetectionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$DiscreteDetectionExample.txt[]
+....
+
+For the Poisson samples the binomial candidate is absent: their variance is not smaller than their mean.
+
+=== An exponential fit by hand
+
+The estimator, the log likelihood and the BIC of the exponential distribution need only the number and the sum of the samples.
+
+[source,java,indent=0]
+----
+include::example$ExponentialFitByHandExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$ExponentialFitByHandExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+
+| `DiscreteDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DiscreteDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DiscreteDistributionDetector.java[source]
+
+| `DistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionDetector.java[source]
+
+| `DistributionFit`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionFit.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionFit.java[source]
+
+| `SelectionCriterion`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/SelectionCriterion.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/SelectionCriterion.java[source]
+
+| `DistributionType`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionType.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionType.java[source]
+|===

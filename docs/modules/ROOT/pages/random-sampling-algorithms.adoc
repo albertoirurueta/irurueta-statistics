@@ -1,66 +1,451 @@
 = Random Sampling Algorithms
-:description: Algorithms used by the randomizers to generate values of each probability distribution.
-:keywords: inverse transform sampling, Marsaglia Tsang, gamma sampling, PTRS, BTRS, Hörmann, transformed rejection, random variate generation
+:description: Why each randomizer produces its probability distribution, with proofs of inverse transform and rejection sampling, the gamma, Poisson and binomial samplers, and Java examples.
+:keywords: inverse transform sampling, rejection sampling, polar method, Box-Muller, Marsaglia Tsang, gamma sampling, PTRS, BTRS, Hörmann, transformed rejection, random variate generation
 :stem: latexmath
 
 NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
 
-This page describes how the randomizers of xref:random-generation.adoc[] generate a value.
-Below, stem:[U] and stem:[V] are independent uniform values in the open interval stem:[(0, 1)] (zeros returned by the internal `Random` are discarded), and stem:[Z] is a standard Gaussian value from `Random.nextGaussian()`.
+This page explains how the randomizers of xref:random-generation.adoc[random generation] produce a value, and why that value follows the intended distribution.
+The general references are xref:reference.adoc#devroye-1986[Devroye 1986] and section 7.3 of xref:reference.adoc#nr3[Press et al. 2007].
 
-== Inverse transform
+Below, stem:[U], stem:[V] and stem:[U_i] are independent uniform values in the open interval stem:[(0, 1)], and stem:[Z] is a standard Gaussian value from `Random.nextGaussian()`.
 
-Distributions whose inverse c.d.f. has a closed form return stem:[\operatorname{invcdf}(U)], using the `invcdf` of the matching `*Dist` class:
+== Sources of randomness
+
+Every randomizer takes its randomness from an internal `java.util.Random`, which may be a `SecureRandom`.
+Most samplers start from uniform values, but *not all of them transform a single one*.
+They belong to four families:
+
+[cols="1,2,2", options="header"]
+|===
+| Family
+| Randomizers
+| Basis of each value
+
+| Direct
+| `UniformRandomizer`
+| `Random.nextDouble()`, a value in stem:[[0, 1)], scaled to a range.
+
+| Inverse transform
+| `ExponentialRandomizer`, `CauchyRandomizer`, `LogisticRandomizer`, `RayleighRandomizer`, `WeibullRandomizer`, `LaplaceRandomizer`, `TriangularRandomizer`, `ParetoRandomizer`, `GumbelRandomizer`, `KSRandomizer`, `GeometricRandomizer`
+| One uniform value in the open interval stem:[(0, 1)].
+
+| Gaussian based
+| `GaussianRandomizer`, `LognormalRandomizer`
+| One value of `Random.nextGaussian()`.
+
+| Rejection
+| `GammaRandomizer` and, built on the same gamma values, `ChiSqRandomizer`, `BetaRandomizer`, `FRandomizer` and `StudentTRandomizer`; `PoissonRandomizer` and `BinomialRandomizer` for large means
+| A variable number of uniform values, and also Gaussian values for the gamma based ones.
+|===
+
+Below their thresholds, `PoissonRandomizer` and `BinomialRandomizer` do not use rejection: the first multiplies a variable number of uniform values, and the second inverts the c.d.f. by a sequential search.
+
+== Uniform values
+
+`Random.nextDouble()` returns one of the stem:[2^{53}] values stem:[m \cdot 2^{-53}] with stem:[0 \le m < 2^{53}], approximately with the same probability (xref:reference.adoc#java-random[Java SE 21 API]).
+The samplers treat it as a uniform value stem:[W] on stem:[[0, 1)].
+
+`UniformRandomizer.nextDouble()` returns it unchanged.
+`nextDouble(min, max)`, and the requests that receive a `UniformDist`, scale it:
 
 [stem]
 ++++
-\begin{aligned}
-\text{Exponential}(\beta) &: & x &= -\ln(1-U)/\beta \\
-\text{Cauchy}(\mu, \sigma) &: & x &= \mu + \sigma \tan(\pi (U - 1/2)) \\
-\text{Logistic}(\mu, \sigma) &: & x &= \mu + \frac{\sqrt{3}}{\pi} \sigma \ln\frac{U}{1-U} \\
-\text{Rayleigh}(\sigma) &: & x &= \sigma \sqrt{-2 \ln(1-U)} \\
-\text{Weibull}(\lambda, k) &: & x &= \lambda (-\ln(1-U))^{1/k} \\
-\text{Laplace}(\mu, b) &: & x &= \begin{cases} \mu + b \ln(2U) & U \le 1/2 \\ \mu - b \ln(2(1-U)) & U > 1/2 \end{cases} \\
-\text{Pareto}(x_m, \alpha) &: & x &= x_m (1-U)^{-1/\alpha} \\
-\text{Gumbel}(\mu, \beta) &: & x &= \mu - \beta \ln(-\ln U) \\
-\text{Triangular}(a, b, c) &: & x &= \begin{cases} a + \sqrt{U (b-a)(c-a)} & U \le \frac{c-a}{b-a} \\ b - \sqrt{(1-U)(b-a)(b-c)} & U > \frac{c-a}{b-a} \end{cases}
-\end{aligned}
+X = \text{min} + (\text{max} - \text{min})\, W
 ++++
 
-The distribution classes evaluate some of these expressions in an algebraically equivalent form that is more accurate close to the tails or the mode.
+stem:[X] is uniform between `min` and `max`, because for stem:[x] in that range
 
-`KSRandomizer` also uses inversion, stem:[x = \operatorname{invpks}(U)], but `KSDist.invpks` has no closed form and solves the equation iteratively.
+[stem]
+++++
+P(X \le x) = P\!\left(W \le \frac{x - \text{min}}{\text{max} - \text{min}}\right) = \frac{x - \text{min}}{\text{max} - \text{min}},
+++++
+
+which is the c.d.f. of the xref:uniform-distribution.adoc[uniform distribution].
+The range is half open in exact arithmetic, but rounding the sum can give `max` itself: for `min` 1 and `max` 2, the largest stem:[W] gives stem:[2 - 2^{-53}], which rounds to 2 in a `double`.
+
+`UniformRandomizer` also has methods for other types: `nextInt()`, `nextLong()`, `nextFloat()` and `nextBoolean()` return what the internal random returns, and `nextInt(min, max)` uses `Random.nextInt(max - min)`.
+`nextLong(min, max)` takes the remainder of the absolute value of a random `long`, so its values are only approximately uniform, with a bias that matters for very wide ranges only.
+The range of the integer versions must fit in the type, that is, `max - min` must not overflow.
+
+== Gaussian values
+
+If stem:[Z] is standard Gaussian and stem:[\sigma > 0], then stem:[X = \mu + \sigma Z] follows the xref:normal-distribution-algorithm.adoc[normal distribution] with mean stem:[\mu] and standard deviation stem:[\sigma], since
+
+[stem]
+++++
+P(\mu + \sigma Z \le x) = P\!\left(Z \le \frac{x - \mu}{\sigma}\right) = \Phi\!\left(\frac{x - \mu}{\sigma}\right),
+++++
+
+where stem:[\Phi] is the standard normal c.d.f.
+This is all `GaussianRandomizer` does.
+
+.Histogram of 10000 samples of `GaussianRandomizer` with mean 0 and standard deviation 1 (seed 1) under the normal density.
+image::samples-normal.svg[Histogram of the samples following the bell shaped normal density,width=680]
+
+=== The polar method of nextGaussian
+
+The library does not compute stem:[Z] itself: it calls `Random.nextGaussian()`.
+Java 21 specifies that the class `java.util.Random` implements it with the _polar method_, and `SecureRandom` inherits that method (xref:reference.adoc#java-random[Java SE 21 API]).
+Another subclass of `Random` passed to a randomizer may override it, and then its method is used.
+
+The method draws stem:[V_1 = 2 W_1 - 1] and stem:[V_2 = 2 W_2 - 1] from two calls to `nextDouble()`, and repeats until stem:[S = V_1^2 + V_2^2] satisfies stem:[0 < S < 1].
+It then returns the two values
+
+[stem]
+++++
+Z_1 = V_1 \sqrt{\frac{-2 \ln S}{S}}, \qquad Z_2 = V_2 \sqrt{\frac{-2 \ln S}{S}},
+++++
+
+the second one on the next call.
+
+*Proof.* The points stem:[(V_1, V_2)] are uniform on the square stem:[(-1, 1)^2], so the accepted ones are uniform on the unit disk, with density stem:[1/\pi].
+In polar coordinates stem:[(r, \theta)], and then with stem:[s = r^2] (so that stem:[ds = 2r\,dr]),
+
+[stem]
+++++
+\frac{1}{\pi}\, r \, dr\, d\theta = \frac{1}{2\pi}\, ds\, d\theta .
+++++
+
+Therefore stem:[S] is uniform on stem:[(0, 1)], the angle stem:[\Theta] of the point is uniform on stem:[(0, 2\pi)], and they are independent.
+Since stem:[V_1 = \sqrt{S}\cos\Theta] and stem:[V_2 = \sqrt{S}\sin\Theta],
+
+[stem]
+++++
+Z_1 = \sqrt{-2 \ln S}\, \cos\Theta, \qquad Z_2 = \sqrt{-2 \ln S}\, \sin\Theta ,
+++++
+
+which is the Box-Muller transform of the independent uniform values stem:[S] and stem:[\Theta / (2\pi)].
+The polar method avoids computing the sine and cosine, at the price of rejecting a fraction stem:[1 - \pi/4] of the points.
+
+=== The Box-Muller transform
+
+The library does not use it directly, but it shows why the values above are Gaussian (xref:reference.adoc#box-muller-1958[Box and Muller 1958]).
+For independent uniform stem:[U_1] and stem:[U_2], let
+
+[stem]
+++++
+Z_1 = \sqrt{-2 \ln U_1}\, \cos(2\pi U_2), \qquad Z_2 = \sqrt{-2 \ln U_1}\, \sin(2\pi U_2) .
+++++
+
+*Proof that stem:[Z_1] and stem:[Z_2] are independent standard Gaussian values.*
+The map is invertible up to sets of probability zero.
+With stem:[r^2 = z_1^2 + z_2^2], its inverse is stem:[u_1 = e^{-r^2/2}] and stem:[u_2 = \operatorname{atan2}(z_2, z_1) / (2\pi)], taken modulo 1.
+The Jacobian matrix of the inverse is
+
+[stem]
+++++
+\frac{\partial(u_1, u_2)}{\partial(z_1, z_2)} =
+\begin{pmatrix} -z_1 u_1 & -z_2 u_1 \\ -\dfrac{z_2}{2\pi r^2} & \dfrac{z_1}{2\pi r^2} \end{pmatrix},
+++++
+
+and its determinant is stem:[-u_1 (z_1^2 + z_2^2) / (2\pi r^2) = -u_1/(2\pi)].
+The density of stem:[(U_1, U_2)] is 1, so the density of stem:[(Z_1, Z_2)] is the absolute value of the determinant:
+
+[stem]
+++++
+\frac{1}{2\pi}\, e^{-(z_1^2 + z_2^2)/2} = \left(\frac{1}{\sqrt{2\pi}} e^{-z_1^2/2}\right) \left(\frac{1}{\sqrt{2\pi}} e^{-z_2^2/2}\right)
+++++
+
+It is the product of two standard normal densities.
 
 == Log-normal
+
+`LognormalRandomizer` returns
 
 [stem]
 ++++
 x = e^{\mu + \sigma Z}
 ++++
 
+By definition, stem:[X] follows the xref:lognormal-distribution.adoc[log-normal distribution] when stem:[\ln X] is normal.
+By change of variable, for stem:[x > 0],
+
+[stem]
+++++
+P(e^{\mu + \sigma Z} \le x) = P(\mu + \sigma Z \le \ln x) = \Phi\!\left(\frac{\ln x - \mu}{\sigma}\right),
+++++
+
+and differentiating gives the density stem:[\dfrac{1}{x \sigma \sqrt{2\pi}} \exp\!\left(-\dfrac{(\ln x - \mu)^2}{2\sigma^2}\right)].
+
+== Inverse transform
+
+=== Theorem
+
+For any c.d.f. stem:[F], define the _generalized inverse_
+
+[stem]
+++++
+F^{-}(u) = \min\{x : F(x) \ge u\}, \qquad 0 < u < 1 .
+++++
+
+*If stem:[U] is uniform on stem:[(0, 1)], then stem:[F^{-}(U)] has c.d.f. stem:[F]* (xref:reference.adoc#devroye-1986[Devroye 1986], chapter II.2).
+
+*Proof.* The set stem:[\{x : F(x) \ge u\}] is not empty and is bounded below, because stem:[F] tends to 1 and to 0 at the two ends.
+It contains every value larger than one of its elements, because stem:[F] does not decrease, and it contains its infimum, because stem:[F] is continuous from the right.
+So the minimum exists, and
+
+[stem]
+++++
+F^{-}(u) \le x \iff u \le F(x) .
+++++
+
+Indeed, if stem:[u \le F(x)] then stem:[x] belongs to the set, so the minimum is not larger than stem:[x].
+Conversely, if stem:[F^{-}(u) \le x] then stem:[F(x) \ge F(F^{-}(u)) \ge u].
+Therefore
+
+[stem]
+++++
+P\bigl(F^{-}(U) \le x\bigr) = P\bigl(U \le F(x)\bigr) = F(x). \qquad \blacksquare
+++++
+
+When stem:[F] is continuous and strictly increasing, stem:[F^{-}] is its ordinary inverse, the `invcdf` of the library.
+For a discrete distribution on the integers, stem:[F^{-}(u)] is the smallest stem:[k] with stem:[F(k) \ge u], and it equals stem:[k] exactly when stem:[F(k-1) < u \le F(k)], an interval whose length is the probability of stem:[k].
+
+.Four uniform values on the vertical axis mapped through the exponential c.d.f. with rate 1 to samples on the horizontal axis.
+image::inverse-transform.svg[Dashed lines from four values u on the vertical axis across to the c.d.f. curve and down to the samples x on the horizontal axis,width=680]
+
+=== The samplers
+
+The inversion samplers return stem:[\operatorname{invcdf}(U)], using the `invcdf` of the matching `*Dist` class; `GeometricRandomizer` is the exception explained below.
+Each formula follows from solving stem:[u = F(x)] for stem:[x].
+
+[cols="1,2,2", options="header"]
+|===
+| Distribution
+| Solving stem:[u = F(x)]
+| Sample
+
+| xref:exponential-distribution.adoc[Exponential] stem:[(\beta)]
+| stem:[u = 1 - e^{-\beta x}], so stem:[e^{-\beta x} = 1 - u]
+| stem:[x = -\ln(1-U)/\beta]
+
+| xref:cauchy-distribution.adoc[Cauchy] stem:[(\mu, \sigma)]
+| stem:[u = \frac12 + \frac1\pi \arctan\frac{x-\mu}{\sigma}]
+| stem:[x = \mu + \sigma \tan(\pi (U - 1/2))]
+
+| xref:logistic-distribution.adoc[Logistic] stem:[(\mu, \sigma)]
+| stem:[u = \frac{1}{1 + e^{-z}}] with stem:[z = \frac{\pi (x - \mu)}{\sqrt3 \sigma}], so stem:[z = \ln\frac{u}{1-u}]
+| stem:[x = \mu + \frac{\sqrt{3}}{\pi} \sigma \ln\frac{U}{1-U}]
+
+| xref:rayleigh-distribution.adoc[Rayleigh] stem:[(\sigma)]
+| stem:[u = 1 - e^{-x^2/(2\sigma^2)}], so stem:[x^2 = -2\sigma^2 \ln(1-u)]
+| stem:[x = \sigma \sqrt{-2 \ln(1-U)}]
+
+| xref:weibull-distribution.adoc[Weibull] stem:[(\lambda, k)]
+| stem:[u = 1 - e^{-(x/\lambda)^k}], so stem:[(x/\lambda)^k = -\ln(1-u)]
+| stem:[x = \lambda (-\ln(1-U))^{1/k}]
+
+| xref:laplace-distribution.adoc[Laplace] stem:[(\mu, b)]
+| stem:[u = \frac12 e^{(x-\mu)/b}] below stem:[\mu] (stem:[u \le \frac12]) and stem:[u = 1 - \frac12 e^{-(x-\mu)/b}] above
+| stem:[x = \mu + b \ln(2U)] if stem:[U \le 1/2], else stem:[x = \mu - b \ln(2(1-U))]
+
+| xref:pareto-distribution.adoc[Pareto] stem:[(x_m, \alpha)]
+| stem:[u = 1 - (x_m/x)^\alpha], so stem:[(x_m/x)^\alpha = 1 - u]
+| stem:[x = x_m (1-U)^{-1/\alpha}]
+
+| xref:gumbel-distribution.adoc[Gumbel] stem:[(\mu, \beta)]
+| stem:[u = \exp(-e^{-(x-\mu)/\beta})], so stem:[e^{-(x-\mu)/\beta} = -\ln u]
+| stem:[x = \mu - \beta \ln(-\ln U)]
+
+| xref:triangular-distribution.adoc[Triangular] stem:[(a, b, c)]
+| stem:[u = \frac{(x-a)^2}{(b-a)(c-a)}] up to the mode stem:[c], where stem:[u = \frac{c-a}{b-a}], and stem:[u = 1 - \frac{(b-x)^2}{(b-a)(b-c)}] above
+| stem:[x = a + \sqrt{U (b-a)(c-a)}] if stem:[U \le \frac{c-a}{b-a}], else stem:[x = b - \sqrt{(1-U)(b-a)(b-c)}]
+|===
+
+The distribution classes evaluate some of these expressions in an algebraically equivalent form that is more accurate close to the tails or the mode.
+For instance, the Cauchy quantile is computed as stem:[\mu - \sigma/\tan(\pi u)] in the lower tail.
+
+xref:kolmogorov-smirnov-distribution.adoc[Kolmogorov-Smirnov] values are also obtained by inversion, stem:[x = \operatorname{invpks}(U)], but `KSDist.invpks` has no closed form and solves the equation iteratively.
+
+.Histogram of 10000 samples of `ExponentialRandomizer` with rate 1 (seed 1) under the exponential density.
+image::samples-exponential.svg[Histogram of the samples following the decreasing exponential density,width=680]
+
+=== Geometric
+
+The value of the xref:geometric-distribution.adoc[geometric distribution] with success probability stem:[q] is the number of failures before the first success, with stem:[F(k) = 1 - (1-q)^{k+1}].
+`GeometricRandomizer` does not call `invcdf`; it evaluates directly, saturated at `Integer.MAX_VALUE`,
+
+[stem]
+++++
+k = \left\lfloor \frac{\ln U}{\ln(1-q)} \right\rfloor
+++++
+
+*Proof.* The logarithm stem:[\ln(1-q)] is negative, so dividing by it reverses the inequality.
+For stem:[0 < q < 1] and every integer stem:[k \ge 0],
+
+[stem]
+++++
+P(K \ge k) = P\!\left(\frac{\ln U}{\ln(1-q)} \ge k\right) = P\bigl(\ln U \le k \ln(1-q)\bigr) = P\bigl(U \le (1-q)^k\bigr) = (1-q)^k ,
+++++
+
+so stem:[P(K \le k) = 1 - (1-q)^{k+1} = F(k)]. stem:[\blacksquare]
+
+With stem:[q = 1], stem:[\ln(1-q)] is stem:[-\infty] and every value is 0, as it must be.
+
+=== Zeros, and U against 1 - U
+
+The theorem needs stem:[U] in the open interval, but `Random.nextDouble()` can return 0.
+`invcdf` rejects 0 with an `IllegalArgumentException`, because the quantile there is infinite or a limit, and stem:[\ln 0] is stem:[-\infty].
+The samplers therefore take uniform values from `nextOpenUniform()`, which draws again while the value is 0.
+Conditioning a uniform value on not being 0 leaves it uniform.
+`nextDouble()` never returns 1, so each uniform value used lies between stem:[2^{-53}] and stem:[1 - 2^{-53}], which also limits how far into a tail a sample can reach.
+
+If stem:[U] is uniform on stem:[(0, 1)], so is stem:[1 - U], because stem:[P(1 - U \le t) = P(U \ge 1 - t) = t].
+Replacing one by the other keeps the distribution but changes the sequence produced by a given seed.
+The library uses the form that matches `invcdf`, which grows with stem:[U]: an exponential sample is stem:[-\ln(1-U)/\beta], not stem:[-\ln U / \beta].
+The geometric sampler uses the other form, so its value is `invcdf` of stem:[1 - U].
+
+== Rejection
+
+=== Theorem
+
+Let stem:[f] be the target density and stem:[g] a density that can be sampled, with stem:[f(x) \le M g(x)] for every stem:[x] and a constant stem:[M].
+Draw stem:[X] from stem:[g] and an independent uniform stem:[V], and _accept_ stem:[X] when stem:[V M g(X) \le f(X)]; otherwise start again.
+*The accepted value has density stem:[f], each attempt is accepted with probability stem:[1/M], and the expected number of attempts is stem:[M]* (xref:reference.adoc#devroye-1986[Devroye 1986], chapter II.3).
+
+*Proof.* For every set stem:[A], since stem:[f(x) / (M g(x))] is between 0 and 1 wherever stem:[g(x) > 0],
+
+[stem]
+++++
+P(X \in A,\ \text{accept}) = \int_A g(x)\, \frac{f(x)}{M g(x)}\, dx = \frac{1}{M} \int_A f(x)\, dx .
+++++
+
+With stem:[A] the whole line, the probability of accepting is stem:[1/M].
+The attempts are independent, so the probability that the value finally returned is in stem:[A] is
+
+[stem]
+++++
+\sum_{n=1}^{\infty} \left(1 - \frac1M\right)^{n-1} \frac1M \int_A f = \int_A f ,
+++++
+
+and the number of attempts is geometric with success probability stem:[1/M], whose mean is stem:[M]. stem:[\blacksquare]
+
+Neither density needs to be normalized: with a function stem:[\tilde f] proportional to the target and an envelope stem:[h \ge \tilde f], the accepted values still follow the target, and the acceptance rate is stem:[\int \tilde f / \int h].
+The same proof holds for discrete values, with sums instead of integrals.
+
+Geometrically, stem:[(X, V M g(X))] is a point uniformly distributed below the envelope, and the accepted points are those that are also below the density.
+The next figure illustrates it with a constant envelope over a beta density; it is only an illustration, since `BetaRandomizer` uses gamma values instead.
+There stem:[M = 2.458], so about stem:[1/M = 41\,\%] of the points should be accepted, and 159 of the 400 are.
+
+.Rejection sampling of a beta distribution with shapes 2 and 5 below a constant envelope.
+image::rejection-sampling.svg[Points below a horizontal envelope with circles for those under the beta density and crosses for those above it,width=680]
+
+A _squeeze_ is a cheap condition that implies acceptance, so that the costly evaluation of stem:[f] is skipped when it holds.
+It does not change the distribution of the accepted values, provided every point that satisfies it would also pass the full test.
+
 == Gamma
 
-The standard gamma values (rate 1) use the rejection method of Marsaglia and Tsang (2000), as _Numerical Recipes_ section 7.3 does.
-For stem:[\alpha \ge 1], with
+The standard gamma values (rate 1) of the library, used by every sampler of the next section, come from the rejection method of xref:reference.adoc#marsaglia-tsang-2000[Marsaglia and Tsang 2000], as in section 7.3 of xref:reference.adoc#nr3[Press et al. 2007].
+
+=== Shape at least 1
+
+For stem:[\alpha \ge 1], let
 
 [stem]
 ++++
-d = \alpha - \frac{1}{3}, \qquad c = \frac{1}{3\sqrt{d}} = \frac{1}{\sqrt{9d}},
+d = \alpha - \frac{1}{3}, \qquad c = \frac{1}{3\sqrt{d}} = \frac{1}{\sqrt{9d}} .
 ++++
 
-draw stem:[Z] until stem:[v = (1 + cZ)^3 > 0], and accept stem:[g_\alpha = d v] when
-
-[stem]
-++++
-\ln U < \frac{Z^2}{2} + d (1 - v + \ln v).
-++++
-
-For stem:[\alpha < 1] the value is obtained from one of shape stem:[\alpha + 1], working with logarithms because the value itself underflows for small shapes:
+Draw stem:[Z]; if stem:[v = (1 + cZ)^3 > 0], draw stem:[U] and accept stem:[g_\alpha = d v] when
 
 [stem]
 ++++
-\ln g_\alpha = \ln g_{\alpha+1} + \frac{\ln U}{\alpha}
+\ln U < \frac{Z^2}{2} + d (1 - v + \ln v) ,
 ++++
+
+and otherwise start again.
+
+*Derivation of the transformation.* Write the wanted value as stem:[y = h(x) = d (1 + c x)^3] with stem:[x > -1/c].
+If stem:[Y = h(X)] must have the gamma density stem:[y^{\alpha-1} e^{-y}/\Gamma(\alpha)], then stem:[X] must have density
+
+[stem]
+++++
+f(x) = \frac{h(x)^{\alpha-1}\, e^{-h(x)}\, h'(x)}{\Gamma(\alpha)}, \qquad h'(x) = 3 c d (1+cx)^2 .
+++++
+
+The powers of stem:[1 + cx] add to stem:[3(\alpha-1) + 2 = 3\alpha - 1 = 3d], so with stem:[v = (1+cx)^3]
+
+[stem]
+++++
+f(x) = \frac{3 c\, d^{\alpha}}{\Gamma(\alpha)}\, v^{d} e^{-d v}
+= \frac{3 c\, d^{\alpha} e^{-d}}{\Gamma(\alpha)}\, e^{d (1 - v + \ln v)} .
+++++
+
+*Derivation of the acceptance test.* The density stem:[f] is close to a Gaussian one, and is bounded by it because
+
+[stem]
+++++
+r(x) = \frac{x^2}{2} + d (1 - v + \ln v) \le 0 .
+++++
+
+To prove it, let stem:[t = cx > -1].
+Then stem:[x^2/2 = t^2/(2c^2) = 9 d t^2 / 2] and
+
+[stem]
+++++
+r = d \left( 3 \ln(1+t) - 3t + \frac32 t^2 - t^3 \right), \qquad
+\frac{dr}{dt} = d \left( \frac{3}{1+t} - 3 + 3t - 3t^2 \right) = -\frac{3 d\, t^3}{1+t} .
+++++
+
+The derivative is positive for stem:[-1 < t < 0] and negative for stem:[t > 0], so the maximum of stem:[r] is stem:[r(0) = 0].
+
+Hence stem:[f(x) \le K e^{-x^2/2}], with stem:[K = 3 c d^\alpha e^{-d}/\Gamma(\alpha)].
+This is the rejection method with a standard Gaussian proposal and stem:[M = K\sqrt{2\pi}]: the ratio stem:[f(x) / (K e^{-x^2/2})] equals stem:[e^{r(x)}], and stem:[U < e^{r(Z)}] is the test above.
+Proposals with stem:[Z \le -1/c] lie outside the support and are rejected.
+
+*Acceptance rate.* Since stem:[3c = d^{-1/2}],
+
+[stem]
+++++
+\frac1M = \frac{\Gamma(\alpha)\, e^{d}}{\sqrt{2\pi}\, d^{\alpha - 1/2}} ,
+++++
+
+which is about 0.952 for stem:[\alpha = 1], 0.982 for stem:[\alpha = 2], and tends to 1 as stem:[\alpha] grows.
+Marsaglia and Tsang also propose a squeeze that avoids most logarithms; the library does not use it.
+
+`GammaSampler` evaluates stem:[1 - v + \ln v] as stem:[3 (\ln(1+t) - t) - t^2 (3 + t)], computing stem:[\ln(1+t)] with `Math.log1p`, to avoid cancellation when stem:[t] is small.
+
+=== Shape below 1
+
+For stem:[\alpha < 1] the value is obtained from one of shape stem:[\alpha + 1]:
+
+[stem]
+++++
+g_\alpha = g_{\alpha+1}\, U^{1/\alpha}
+++++
+
+*Proof.* Let stem:[G] be gamma with shape stem:[\alpha+1], stem:[W = U^{1/\alpha}], whose density is stem:[\alpha w^{\alpha-1}] on stem:[(0, 1)], and stem:[Y = G W].
+The density of the product is
+
+[stem]
+++++
+f_Y(y) = \int_0^1 f_G\!\left(\frac{y}{w}\right) \frac1w\, \alpha w^{\alpha-1}\, dw
+= \frac{\alpha\, y^{\alpha}}{\Gamma(\alpha+1)} \int_0^1 \frac{e^{-y/w}}{w^2}\, dw .
+++++
+
+With stem:[s = y/w], so that stem:[ds = -y\, dw / w^2], the integral is stem:[\frac1y \int_y^\infty e^{-s}\, ds = e^{-y}/y].
+Since stem:[\Gamma(\alpha+1) = \alpha \Gamma(\alpha)],
+
+[stem]
+++++
+f_Y(y) = \frac{y^{\alpha-1} e^{-y}}{\Gamma(\alpha)} . \qquad \blacksquare
+++++
+
+=== Why logarithms
+
+For a small shape the value itself underflows: with stem:[\alpha = 0.001], stem:[U^{1/\alpha} = U^{1000}] is below the smallest `double` for almost half of the values of stem:[U].
+`GammaSampler` can therefore return the logarithm
+
+[stem]
+++++
+\ln g_\alpha = \ln g_{\alpha+1} + \frac{\ln U}{\alpha} ,
+++++
+
+which stays finite, so that ratios of two such values remain meaningful.
+
+.Histogram of 10000 samples of `GammaRandomizer` with shape 2 and rate 1 (seed 1) under the gamma density.
+image::samples-gamma.svg[Histogram of the samples following the skewed gamma density with its peak near 1,width=680]
 
 == Distributions built on gamma values
 
@@ -79,12 +464,153 @@ stem:[g_a] denotes an independent standard gamma value of shape stem:[a].
 
 The right hand forms are the ones computed, so that small shapes do not underflow.
 Student's t returns stem:[\mu] when stem:[Z = 0].
+For shapes so tiny that both logarithms of a beta or F value are stem:[-\infty], the randomizer returns one of the two ends of the support: 1 with probability stem:[\alpha/(\alpha+\beta)] and 0 otherwise for beta, and infinity with probability stem:[\nu_1/(\nu_1+\nu_2)] and 0 otherwise for F.
+
+=== Gamma with a rate
+
+If stem:[G] is standard gamma and stem:[X = G/\beta], then the density of the xref:gamma-distribution.adoc[gamma distribution] with rate stem:[\beta] follows by change of variable:
+
+[stem]
+++++
+f_X(x) = \beta\, f_G(\beta x) = \frac{\beta^{\alpha} x^{\alpha-1} e^{-\beta x}}{\Gamma(\alpha)}
+++++
+
+=== Chi-squared
+
+The density of stem:[X = 2 g_{\nu/2}] is
+
+[stem]
+++++
+f_X(x) = \frac12\, \frac{(x/2)^{\nu/2 - 1} e^{-x/2}}{\Gamma(\nu/2)} = \frac{x^{\nu/2 - 1} e^{-x/2}}{2^{\nu/2}\, \Gamma(\nu/2)},
+++++
+
+the density of the xref:chi-squared-distribution-algorithm.adoc[chi-squared distribution] with stem:[\nu] degrees of freedom.
+
+=== Beta
+
+Let stem:[A = g_\alpha], stem:[B = g_\beta], stem:[S = A + B] and stem:[X = A/S].
+The inverse map is stem:[a = x s], stem:[b = s (1 - x)], whose Jacobian determinant is stem:[s], so the joint density of stem:[(X, S)] is
+
+[stem]
+++++
+\frac{(x s)^{\alpha-1} e^{-x s}}{\Gamma(\alpha)}\, \frac{(s (1-x))^{\beta-1} e^{-s (1-x)}}{\Gamma(\beta)}\, s
+= \frac{x^{\alpha-1} (1-x)^{\beta-1}}{\Gamma(\alpha)\Gamma(\beta)}\; s^{\alpha+\beta-1} e^{-s} .
+++++
+
+Integrating over stem:[s > 0] gives stem:[\Gamma(\alpha+\beta)], so
+
+[stem]
+++++
+f_X(x) = \frac{\Gamma(\alpha+\beta)}{\Gamma(\alpha)\Gamma(\beta)}\, x^{\alpha-1} (1-x)^{\beta-1},
+++++
+
+the density of the xref:beta-distribution.adoc[beta distribution].
+
+=== F
+
+The xref:f-distribution.adoc[F distribution] is the ratio of two independent chi-squared values divided by their degrees of freedom, and each chi-squared value is twice a gamma value:
+
+[stem]
+++++
+X = \frac{2 g_{\nu_1/2} / \nu_1}{2 g_{\nu_2/2} / \nu_2} = \frac{\nu_2}{\nu_1}\, \frac{B}{1-B},
+\qquad B = \frac{g_{\nu_1/2}}{g_{\nu_1/2} + g_{\nu_2/2}} .
+++++
+
+By the previous proof stem:[B] is beta with parameters stem:[a = \nu_1/2] and stem:[b = \nu_2/2].
+Then stem:[B = \nu_1 x / (\nu_1 x + \nu_2)] and stem:[dB/dx = \nu_1 \nu_2 / (\nu_1 x + \nu_2)^2], which give
+
+[stem]
+++++
+f_X(x) = \frac{B^{a-1} (1-B)^{b-1}}{\mathrm{B}(a, b)}\, \frac{dB}{dx}
+= \frac{\nu_1^{a}\, \nu_2^{b}\, x^{a-1}}{\mathrm{B}(a, b)\, (\nu_1 x + \nu_2)^{a+b}},
+++++
+
+the F density, where stem:[\mathrm{B}(a, b)] is the beta function.
+
+=== Student's t
+
+Let stem:[Z] be standard Gaussian, stem:[W] chi-squared with stem:[\nu] degrees of freedom, independent of stem:[Z], and stem:[T = Z \sqrt{\nu / W}].
+Given stem:[W = w], stem:[T] is Gaussian with mean 0 and variance stem:[\nu / w].
+Averaging over stem:[w],
+
+[stem]
+++++
+f_T(t) = \int_0^\infty \sqrt{\frac{w}{2\pi\nu}}\, e^{-t^2 w/(2\nu)}\, \frac{w^{\nu/2-1} e^{-w/2}}{2^{\nu/2}\Gamma(\nu/2)}\, dw
+= \frac{\displaystyle\int_0^\infty w^{\frac{\nu+1}{2}-1} e^{-\frac{w}{2}\left(1 + t^2/\nu\right)}\, dw}{\sqrt{2\pi\nu}\; 2^{\nu/2}\, \Gamma(\nu/2)} .
+++++
+
+The integral is stem:[\Gamma\!\left(\frac{\nu+1}{2}\right) \left(\frac{2}{1 + t^2/\nu}\right)^{(\nu+1)/2}], and the powers of 2 cancel:
+
+[stem]
+++++
+f_T(t) = \frac{\Gamma\!\left(\frac{\nu+1}{2}\right)}{\sqrt{\pi\nu}\, \Gamma(\nu/2)} \left(1 + \frac{t^2}{\nu}\right)^{-(\nu+1)/2}
+++++
+
+This is the density of xref:student-t-distribution.adoc[Student's t distribution], and stem:[X = \mu + \sigma T] adds location and scale.
+Writing stem:[W = 2 g_{\nu/2}] gives stem:[\sqrt{\nu/W} = \sqrt{(\nu/2)/g_{\nu/2}}], the form used in the list above.
 
 == Poisson
 
+`PoissonRandomizer` generates values of the xref:poisson-distribution.adoc[Poisson distribution] with mean stem:[\lambda] in two ways.
+
+=== Small means
+
 For stem:[\lambda < 10], uniform values are multiplied together until the product falls below stem:[e^{-\lambda}]; the result is the number of factors minus one.
 
-For stem:[\lambda \ge 10], the transformed rejection method with squeeze (PTRS) of Hörmann (1993) is used, with
+*Proof.* The values stem:[E_i = -\ln U_i] are independent exponential with rate 1: they are the waiting times between events that happen at a constant rate of one per unit of time.
+Taking logarithms, stem:[U_1 \cdots U_{k} \ge e^{-\lambda}] means stem:[S_k = E_1 + \dots + E_k \le \lambda].
+So the result stem:[K] satisfies stem:[K \ge k] exactly when stem:[S_k \le \lambda]: it counts the events in the time stem:[\lambda].
+The sum stem:[S_k] is gamma with shape stem:[k] and rate 1, so for stem:[k \ge 1]
+
+[stem]
+++++
+P(K = k) = P(S_k \le \lambda) - P(S_{k+1} \le \lambda)
+= \int_0^\lambda \frac{s^{k-1} e^{-s}}{(k-1)!}\, ds - \int_0^\lambda \frac{s^{k} e^{-s}}{k!}\, ds .
+++++
+
+Integrating the second integral by parts gives the first one minus stem:[\lambda^k e^{-\lambda}/k!], hence
+
+[stem]
+++++
+P(K = k) = \frac{\lambda^k e^{-\lambda}}{k!} ,
+++++
+
+and stem:[P(K = 0) = P(E_1 > \lambda) = e^{-\lambda}]. stem:[\blacksquare]
+
+Each value takes stem:[\lambda + 1] uniform values on average, which is why another method is used for larger means.
+
+.Relative frequencies of 10000 samples of `PoissonRandomizer` with mean 4 (seed 1) against the probability mass.
+image::samples-poisson.svg[Bars with the frequencies of the samples matching the points of the Poisson mass,width=680]
+
+=== Transformed rejection
+
+For large means both `PoissonRandomizer` and `BinomialRandomizer` use the methods of Hörmann, which combine inversion and rejection.
+A uniform value stem:[u] in stem:[(-1/2, 1/2)] is mapped by a simple increasing function
+
+[stem]
+++++
+x = G(u) + c, \qquad G(u) = \left(\frac{2a}{u_s} + b\right) u, \qquad u_s = \frac12 - |u|, \qquad G'(u) = \frac{a}{u_s^2} + b ,
+++++
+
+that goes from stem:[-\infty] to stem:[\infty] for positive stem:[a] and stem:[b], and resembles the inverse c.d.f. of the target.
+The candidate is stem:[k = \lfloor x \rfloor].
+Let stem:[\tilde f(k)] be proportional to the wanted probability, let stem:[\kappa] be a constant, and accept stem:[k] when an independent uniform stem:[v] satisfies stem:[v \le \tilde f(k)\, G'(u) / \kappa].
+
+*Proof.* If stem:[\tilde f(\lfloor G(u) + c \rfloor)\, G'(u) \le \kappa] for every stem:[u], substituting stem:[x = G(u) + c] in the probability that one attempt returns stem:[k] gives
+
+[stem]
+++++
+P(k, \text{accept}) = \int_{\{u\,:\,\lfloor G(u)+c \rfloor = k\}} \frac{\tilde f(k)\, G'(u)}{\kappa}\, du = \int_k^{k+1} \frac{\tilde f(k)}{\kappa}\, dx = \frac{\tilde f(k)}{\kappa} .
+++++
+
+It is proportional to the wanted probability, and repeating independent attempts until one is accepted gives exactly that distribution. stem:[\blacksquare]
+
+The closer stem:[G] is to the inverse c.d.f., the fewer attempts are rejected.
+The constants of stem:[G], stem:[\kappa] and the squeeze were fitted by Hörmann; this page takes them from his work and from the code, and does not derive them.
+
+=== Large means
+
+For stem:[\lambda \ge 10], the transformed rejection method with squeeze (PTRS) of xref:reference.adoc#hormann-1993-poisson[Hörmann 1993] is used, with
 
 [stem]
 ++++
@@ -95,20 +621,37 @@ b &= 0.931 + 2.53 \sqrt{\lambda} & a &= -0.059 + 0.02483\, b \\
 ++++
 
 Each attempt takes stem:[u = U - 1/2], stem:[v = V], stem:[u_s = 1/2 - |u|] and the candidate stem:[k = \lfloor (2a/u_s + b) u + \lambda + 0.43 \rfloor].
-It is accepted at once if stem:[u_s \ge 0.07] and stem:[v \le v_r]; rejected if stem:[k < 0], or if stem:[u_s < 0.013] and stem:[v > u_s]; and otherwise accepted when
+It is accepted at once if stem:[u_s \ge 0.07] and stem:[v \le v_r], which is the squeeze; rejected if stem:[k < 0], or if stem:[u_s < 0.013] and stem:[v > u_s]; and otherwise accepted when
 
 [stem]
 ++++
 \ln\frac{v / \alpha}{a/u_s^2 + b} \le k \ln\lambda - \lambda - \ln k!
 ++++
 
-From stem:[\lambda = 2^{32}] every value exceeds `Integer.MAX_VALUE`, which is returned without iterating.
+This is the test above with stem:[\tilde f(k) = \lambda^k e^{-\lambda}/k!] and stem:[\kappa = 1/\alpha].
+The bound stem:[\tilde f(k)\, G'(u) \le \kappa] of the proof is not exact for these fitted constants.
+A numerical check of means from 10 upwards, which is not a proof, finds it exceeded by at most about 0.6 % at isolated values of stem:[u], where the candidate is then accepted with probability 1.
+For the means checked between 10 and 200, this lowers the probability of a value by a relative amount of at most about stem:[4 \cdot 10^{-5}].
+The squeeze and the early rejection above must also agree with the full test; a check of means from 10 to 3000 finds no point for which they do not, but this is not proved here.
+
+From stem:[\lambda = 2^{32}] the probability of a value not exceeding `Integer.MAX_VALUE` is negligible, so `Integer.MAX_VALUE` is returned without iterating.
+Below that limit, larger candidates are saturated at `Integer.MAX_VALUE`.
 
 == Binomial
 
-Values are generated for stem:[s = \min(p, 1-p)], returning stem:[n - k] instead of stem:[k] when stem:[p > 1/2].
+`BinomialRandomizer` generates values of the xref:binomial-distribution.adoc[binomial distribution] with stem:[n] trials and success probability stem:[p].
+It works with stem:[s = \min(p, 1-p)] and returns stem:[n - k] instead of stem:[k] when stem:[p > 1/2].
+This is valid because the number of failures of stem:[n] trials is binomial with probability stem:[1-p]:
 
-For stem:[n s < 10], the c.d.f. is inverted sequentially, starting at stem:[P(0) = e^{n \ln(1-s)}] with the recurrence
+[stem]
+++++
+P(n - K = k) = \binom{n}{n-k} p^{n-k} (1-p)^{k} = \binom{n}{k} (1-p)^{k} p^{n-k}
+++++
+
+=== Sequential inversion
+
+For stem:[n s < 10], the c.d.f. is inverted by adding probabilities from stem:[P(0) = e^{n \ln(1-s)}], computed with `Math.log1p`, until they reach stem:[U]: the result is the smallest stem:[k] with stem:[U \le F(k)], the generalized inverse.
+The probabilities follow from the ratio of consecutive binomial coefficients:
 
 [stem]
 ++++
@@ -117,7 +660,9 @@ P(k) = P(k-1) \frac{s}{1-s} \frac{n-k+1}{k}
 
 The search starts again with a new uniform value if rounding errors exhaust the support or the term underflows.
 
-For stem:[n s \ge 10], the method BTRS of Hörmann (1993) is used, with
+=== BTRS
+
+For stem:[n s \ge 10], the method BTRS of xref:reference.adoc#hormann-1993-binomial[Hörmann 1993] is used, with
 
 [stem]
 ++++
@@ -137,13 +682,162 @@ It is rejected if stem:[k < 0] or stem:[k > n]; accepted at once if stem:[u_s \g
 \ln\frac{v \alpha}{a/u_s^2 + b} \le h - \ln k! - \ln (n-k)! + (k - m) \ln\frac{s}{1-s}
 ++++
 
-== Geometric
+The right hand side is stem:[\ln (P(k)/P(m))], where stem:[m] is the mode.
+So this is the transformed rejection test with stem:[\tilde f(k) = P(k)/P(m)] and stem:[\kappa = \alpha].
+The bound of the proof and the validity of the squeeze are not proved here for these constants; a numerical check of values of stem:[ns] from 10 to 3000 finds no violation of either.
 
-The value is the number of failures before the first success, saturated at `Integer.MAX_VALUE`:
+== Integers, floats and booleans
 
-[stem]
-++++
-k = \left\lfloor \frac{\ln U}{\ln(1-p)} \right\rfloor
-++++
+`DistributionRandomizer`, the base class of every randomizer of this page except `UniformRandomizer` and `GaussianRandomizer`, derives other types from `nextDouble()`:
 
-See xref:reference.adoc[] for the bibliography.
+* `nextInt()` and `nextLong()` cast the value with `(int)` and `(long)`, which truncate towards zero and saturate at the limits of the type.
+Truncation is not rounding down: every value in stem:[(-1, 1)] gives 0.
+* `nextFloat()` casts to `float`, which rounds to the nearest value and gives an infinity on overflow.
+* `nextBoolean(threshold)` is `nextDouble() < threshold`, so it is `true` with probability stem:[F(\text{threshold})] for a continuous distribution, and stem:[P(X < \text{threshold})] in general.
+* `nextBoolean()`, without arguments, is *not* derived from the distribution: it returns `nextBoolean()` of the internal random.
+
+The requests of `ParametricRandomizer` that receive a distribution, such as `nextInt(distribution)`, convert in the same way.
+`GaussianRandomizer` converts its own values likewise, and its `nextBoolean()` is `true` when the value is below the mean.
+
+== Examples
+
+=== Inversion from first principles
+
+Two generators with the same seed produce the same uniform values, so applying `invcdf` to them reproduces a randomizer.
+The geometric sampler matches `invcdf` of stem:[1 - U] instead.
+
+[source,java,indent=0]
+----
+include::example$InverseTransformExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$InverseTransformExample.txt[]
+....
+
+=== One randomizer of each family
+
+A request that receives a `*Dist` samples that distribution without changing the parameters of the randomizer.
+
+[source,java,indent=0]
+----
+include::example$SamplingFamiliesExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$SamplingFamiliesExample.txt[]
+....
+
+=== Validating a sampler
+
+The Kolmogorov-Smirnov statistic stem:[D = \sup_x |F_n(x) - F(x)|] is the largest difference between the empirical c.d.f. stem:[F_n] of stem:[n] samples and the c.d.f. stem:[F] of the distribution.
+For a correct sampler of a continuous distribution, stem:[\sqrt{n}\, D] follows approximately the xref:kolmogorov-smirnov-distribution.adoc[Kolmogorov-Smirnov distribution], so `KSDist.qks` gives a p-value (xref:reference.adoc#nist-ks-test[NIST/SEMATECH]).
+The test is valid here because the parameters are not estimated from the samples; for discrete distributions, such as Poisson, it is conservative.
+The tests of the library check their randomizers in the same way.
+
+[source,java,indent=0]
+----
+include::example$SamplerValidationExample.java[tag=usage]
+----
+
+The helper methods compute the statistic:
+
+[source,java,indent=0]
+----
+include::example$SamplerValidationExample.java[tag=distance]
+----
+
+Output:
+
+....
+include::example$SamplerValidationExample.txt[]
+....
+
+The three samplers give small statistics, while comparing the gamma samples with a different distribution is rejected without doubt.
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `Randomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Randomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Randomizer.java[source]
+
+| `DistributionRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionRandomizer.java[source]
+
+| `ParametricRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ParametricRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ParametricRandomizer.java[source]
+
+| `UniformRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/UniformRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/UniformRandomizer.java[source]
+
+| `GaussianRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GaussianRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GaussianRandomizer.java[source]
+
+| `ExponentialRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ExponentialRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ExponentialRandomizer.java[source]
+
+| `CauchyRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/CauchyRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/CauchyRandomizer.java[source]
+
+| `LogisticRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LogisticRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LogisticRandomizer.java[source]
+
+| `LognormalRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LognormalRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LognormalRandomizer.java[source]
+
+| `RayleighRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/RayleighRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/RayleighRandomizer.java[source]
+
+| `WeibullRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/WeibullRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/WeibullRandomizer.java[source]
+
+| `LaplaceRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LaplaceRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LaplaceRandomizer.java[source]
+
+| `TriangularRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/TriangularRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/TriangularRandomizer.java[source]
+
+| `ParetoRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ParetoRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ParetoRandomizer.java[source]
+
+| `GumbelRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GumbelRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GumbelRandomizer.java[source]
+
+| `GammaRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GammaRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GammaRandomizer.java[source]
+
+| `ChiSqRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ChiSqRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ChiSqRandomizer.java[source]
+
+| `BetaRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BetaRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BetaRandomizer.java[source]
+
+| `StudentTRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/StudentTRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/StudentTRandomizer.java[source]
+
+| `FRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/FRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/FRandomizer.java[source]
+
+| `KSRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/KSRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/KSRandomizer.java[source]
+
+| `PoissonRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/PoissonRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/PoissonRandomizer.java[source]
+
+| `BinomialRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BinomialRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BinomialRandomizer.java[source]
+
+| `GeometricRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GeometricRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GeometricRandomizer.java[source]
+
+| `GammaSampler` (package private)
+| link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GammaSampler.java[source]
+|===
