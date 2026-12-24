@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DistributionFit.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">DistributionFit.java</span></div><h1>DistributionFit.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Result of fitting one statistical distribution to a set of samples: the distribution with the parameters estimated by
+ * maximum likelihood, and the values telling how well it fits those samples.
+ * &lt;p&gt;
+ * For every score, the lower its value, the better the distribution fits the samples. Scores can only be compared
+ * between fits of the same samples: likelihoods, and hence the information criteria, depend on the number of samples
+ * and on their values.
+ * &lt;p&gt;
+ * The values of a fit never change. The distribution returned by {@link #getDistribution()} is however the instance
+ * held by this fit, and distributions are mutable: modifying it does not update the likelihood, the distance or the
+ * scores, so copy it before changing its parameters.
+ *
+ * @param &lt;D&gt; type of the fitted distribution.
+ */
+public final class DistributionFit&lt;D&gt; {
+
+    /**
+     * Type of the fitted distribution.
+     */
+    private final DistributionType type;
+
+    /**
+     * Fitted distribution.
+     */
+    private final D distribution;
+
+    /**
+     * Number of samples the distribution has been fitted to.
+     */
+    private final long sampleCount;
+
+    /**
+     * Natural logarithm of the likelihood of the samples.
+     */
+    private final double logLikelihood;
+
+    /**
+     * Kolmogorov-Smirnov distance between the samples and the distribution.
+     */
+    private final double kolmogorovSmirnovDistance;
+
+    /**
+     * Constructor.
+     *
+     * @param type                      type of the fitted distribution, not {@code null}.
+     * @param distribution              fitted distribution, not {@code null}. It is not copied.
+     * @param sampleCount               number of samples the distribution has been fitted to.
+     * @param logLikelihood             natural logarithm of the likelihood of the samples.
+     * @param kolmogorovSmirnovDistance Kolmogorov-Smirnov distance between the samples and the distribution.
+     */
+    DistributionFit(final DistributionType type, final D distribution, final long sampleCount,
+<span class="fc" id="L69">                    final double logLikelihood, final double kolmogorovSmirnovDistance) {</span>
+<span class="fc" id="L70">        this.type = type;</span>
+<span class="fc" id="L71">        this.distribution = distribution;</span>
+<span class="fc" id="L72">        this.sampleCount = sampleCount;</span>
+<span class="fc" id="L73">        this.logLikelihood = logLikelihood;</span>
+<span class="fc" id="L74">        this.kolmogorovSmirnovDistance = kolmogorovSmirnovDistance;</span>
+<span class="fc" id="L75">    }</span>
+
+    /**
+     * Gets the type of the fitted distribution.
+     *
+     * @return type of the distribution.
+     */
+    public DistributionType getType() {
+<span class="fc" id="L83">        return type;</span>
+    }
+
+    /**
+     * Gets the fitted distribution, holding the estimated parameters.
+     *
+     * @return the distribution held by this fit, not a copy.
+     */
+    public D getDistribution() {
+<span class="fc" id="L92">        return distribution;</span>
+    }
+
+    /**
+     * Gets the number of samples the distribution has been fitted to.
+     *
+     * @return number of samples.
+     */
+    public long getSampleCount() {
+<span class="fc" id="L101">        return sampleCount;</span>
+    }
+
+    /**
+     * Gets the natural logarithm of the likelihood of the samples for the fitted distribution.
+     *
+     * @return log likelihood.
+     */
+    public double getLogLikelihood() {
+<span class="fc" id="L110">        return logLikelihood;</span>
+    }
+
+    /**
+     * Gets the Kolmogorov-Smirnov distance, the largest difference between the empirical cumulative distribution of the
+     * samples and that of the fitted distribution.
+     *
+     * @return Kolmogorov-Smirnov distance.
+     */
+    public double getKolmogorovSmirnovDistance() {
+<span class="fc" id="L120">        return kolmogorovSmirnovDistance;</span>
+    }
+
+    /**
+     * Gets the Bayesian information criterion, {@code k ln n - 2 ln L}, for {@code k} parameters, {@code n} samples and
+     * likelihood {@code L}.
+     * &lt;p&gt;
+     * It can only be compared between fits of the same samples.
+     *
+     * @return Bayesian information criterion.
+     */
+    public double getBic() {
+<span class="fc" id="L132">        return type.getParameterCount() * Math.log(sampleCount) - 2.0 * logLikelihood;</span>
+    }
+
+    /**
+     * Gets the Akaike information criterion, {@code 2k - 2 ln L}, for {@code k} parameters and likelihood {@code L}.
+     * &lt;p&gt;
+     * It can only be compared between fits of the same samples.
+     *
+     * @return Akaike information criterion.
+     */
+    public double getAic() {
+<span class="fc" id="L143">        return 2.0 * type.getParameterCount() - 2.0 * logLikelihood;</span>
+    }
+
+    /**
+     * Gets the Akaike information criterion corrected for small sample sizes,
+     * {@code AIC + 2k(k + 1) / (n - k - 1)}, for {@code k} parameters and {@code n} samples.
+     * &lt;p&gt;
+     * It can only be compared between fits of the same samples.
+     *
+     * @return corrected Akaike information criterion, or positive infinity if {@code n &lt;= k + 1}, when the correction
+     * is not defined.
+     */
+    public double getAicc() {
+<span class="fc" id="L156">        final var k = type.getParameterCount();</span>
+<span class="fc" id="L157">        final var degreesOfFreedom = sampleCount - k - 1;</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        if (degreesOfFreedom &lt;= 0) {</span>
+<span class="fc" id="L159">            return Double.POSITIVE_INFINITY;</span>
+        }
+<span class="fc" id="L161">        return getAic() + 2.0 * k * (k + 1) / degreesOfFreedom;</span>
+    }
+
+    /**
+     * Gets the score of this fit according to provided criterion. The lower the score, the better the fit.
+     * &lt;p&gt;
+     * Scores can only be compared between fits of the same samples, and obtained with the same criterion.
+     *
+     * @param criterion criterion used to score the fit.
+     * @return the value of {@link #getBic()}, {@link #getAic()}, {@link #getAicc()} or
+     * {@link #getKolmogorovSmirnovDistance()}, depending on the criterion.
+     * @throws NullPointerException if {@code criterion} is {@code null}.
+     */
+    public double getScore(final SelectionCriterion criterion) {
+<span class="fc bfc" id="L175" title="All 4 branches covered.">        return switch (criterion) {</span>
+<span class="fc" id="L176">            case BIC -&gt; getBic();</span>
+<span class="fc" id="L177">            case AIC -&gt; getAic();</span>
+<span class="fc" id="L178">            case AICC -&gt; getAicc();</span>
+<span class="fc" id="L179">            case KOLMOGOROV_SMIRNOV -&gt; getKolmogorovSmirnovDistance();</span>
+        };
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

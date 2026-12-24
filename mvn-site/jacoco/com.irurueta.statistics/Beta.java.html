@@ -1,0 +1,340 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Beta.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">Beta.java</span></div><h1>Beta.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Regularized incomplete beta function I_x(a, b) and its inverse, following
+ * Numerical Recipes, 3rd Edition, section 6.4.
+ * This class is stateless and thread safe.
+ */
+public final class Beta {
+
+    /**
+     * Quadrature is used instead of the continued fraction when both parameters exceed this value.
+     */
+    private static final double SWITCH = 3000.0;
+
+    /**
+     * Maximum number of iterations of the continued fraction.
+     */
+    private static final int MAX_FRACTION_ITERATIONS = 10000;
+
+    /**
+     * Maximum number of iterations to invert the function. It is large enough to bisect the whole [0, 1]
+     * interval down to the smallest double.
+     */
+    private static final int MAX_INVERSE_ITERATIONS = 2000;
+
+    /**
+     * Relative size of a Halley step below which the inverse is considered converged.
+     */
+    private static final double INVERSE_TOLERANCE = 1e-10;
+
+    /**
+     * Epsilon for double. It is related to machine precision.
+     */
+<span class="fc" id="L49">    private static final double EPS = Math.ulp(1.0);</span>
+
+    /**
+     * Smallest magnitude allowed for the terms of the continued fraction.
+     */
+<span class="fc" id="L54">    private static final double FPMIN = Double.MIN_VALUE / EPS;</span>
+
+    /**
+     * Number of standard deviations from the mean to the far integration limit of the quadrature.
+     */
+    private static final double LIMIT_MEAN_FACTOR = 10.0;
+
+    /**
+     * Number of standard deviations from x to the far integration limit of the quadrature.
+     */
+    private static final double LIMIT_X_FACTOR = 5.0;
+
+    /**
+     * First numerator coefficient of the normal quantile approximation used by the initial guess.
+     */
+    private static final double GUESS_A0 = 2.30753;
+
+    /**
+     * Second numerator coefficient of the normal quantile approximation used by the initial guess.
+     */
+    private static final double GUESS_A1 = 0.27061;
+
+    /**
+     * First denominator coefficient of the normal quantile approximation used by the initial guess.
+     */
+    private static final double GUESS_B1 = 0.99229;
+
+    /**
+     * Second denominator coefficient of the normal quantile approximation used by the initial guess.
+     */
+    private static final double GUESS_B2 = 0.04481;
+
+    /**
+     * Constant 3 of the initial guess.
+     */
+    private static final double THREE = 3.0;
+
+    /**
+     * Constant 5 of the initial guess.
+     */
+    private static final double FIVE = 5.0;
+
+    /**
+     * Constant 6 of the initial guess.
+     */
+    private static final double SIX = 6.0;
+
+    /**
+     * Constructor.
+     * Prevents instantiation.
+     */
+    private Beta() {
+    }
+
+    /**
+     * Returns the regularized incomplete beta function I_x(a, b).
+     *
+     * @param a first parameter, must be greater than zero.
+     * @param b second parameter, must be greater than zero.
+     * @param x point where the function is evaluated, between 0 and 1.
+     * @return value of the incomplete beta function, between 0 and 1.
+     * @throws IllegalArgumentException       if either a or b are not positive or x is outside [0, 1].
+     * @throws MaxIterationsExceededException if convergence cannot be reached.
+     */
+    public static double betai(final double a, final double b, final double x)
+            throws MaxIterationsExceededException {
+<span class="fc" id="L120">        checkParameters(a, b);</span>
+<span class="fc bfc" id="L121" title="All 4 branches covered.">        if (!(x &gt;= 0.0 &amp;&amp; x &lt;= 1.0)) {</span>
+<span class="fc" id="L122">            throw new IllegalArgumentException(&quot;x must be between 0 and 1&quot;);</span>
+        }
+
+<span class="fc bfc" id="L125" title="All 4 branches covered.">        if (x == 0.0 || x == 1.0) {</span>
+<span class="fc" id="L126">            return x;</span>
+        }
+<span class="fc bfc" id="L128" title="All 4 branches covered.">        if (a &gt; SWITCH &amp;&amp; b &gt; SWITCH) {</span>
+<span class="fc" id="L129">            return betaiapprox(a, b, x);</span>
+        }
+
+<span class="fc" id="L132">        final var bt = Math.exp(Gamma.gammln(a + b) - Gamma.gammln(a) - Gamma.gammln(b)</span>
+<span class="fc" id="L133">                + a * Math.log(x) + b * Math.log1p(-x));</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        if (x &lt; (a + 1.0) / (a + b + 2.0)) {</span>
+<span class="fc" id="L135">            return bt * betacf(a, b, x) / a;</span>
+        } else {
+<span class="fc" id="L137">            return 1.0 - bt * betacf(b, a, 1.0 - x) / b;</span>
+        }
+    }
+
+    /**
+     * Inverse function on x of I_x(a, b).
+     * Returns x such that I_x(a, b) = p.
+     *
+     * @param p probability. Values of 0 or less return 0, and values of 1 or greater return 1.
+     * @param a first parameter, must be greater than zero.
+     * @param b second parameter, must be greater than zero.
+     * @return inverse value, between 0 and 1.
+     * @throws IllegalArgumentException       if either a or b are not positive or p is not a number.
+     * @throws MaxIterationsExceededException if convergence cannot be reached.
+     */
+    public static double invbetai(final double p, final double a, final double b)
+            throws MaxIterationsExceededException {
+<span class="fc" id="L154">        checkParameters(a, b);</span>
+<span class="fc bfc" id="L155" title="All 2 branches covered.">        if (Double.isNaN(p)) {</span>
+<span class="fc" id="L156">            throw new IllegalArgumentException(&quot;p must be a number&quot;);</span>
+        }
+
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        if (p &lt;= 0.0) {</span>
+<span class="fc" id="L160">            return 0.0;</span>
+        }
+<span class="fc bfc" id="L162" title="All 2 branches covered.">        if (p &gt;= 1.0) {</span>
+<span class="fc" id="L163">            return 1.0;</span>
+        }
+
+<span class="fc" id="L166">        final var a1 = a - 1.0;</span>
+<span class="fc" id="L167">        final var b1 = b - 1.0;</span>
+<span class="fc" id="L168">        final var afac = Gamma.gammln(a + b) - Gamma.gammln(a) - Gamma.gammln(b);</span>
+<span class="fc" id="L169">        var lo = 0.0;</span>
+<span class="fc" id="L170">        var hi = 1.0;</span>
+<span class="fc" id="L171">        var x = initialGuess(p, a, b);</span>
+<span class="fc bfc" id="L172" title="All 4 branches covered.">        if (!(x &gt; lo &amp;&amp; x &lt; hi)) {</span>
+<span class="fc" id="L173">            x = 0.5;</span>
+        }
+
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">        for (var i = 0; i &lt; MAX_INVERSE_ITERATIONS; i++) {</span>
+<span class="fc" id="L177">            final var err = betai(a, b, x) - p;</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">            if (err == 0.0) {</span>
+<span class="fc" id="L179">                return x;</span>
+            }
+<span class="fc bfc" id="L181" title="All 2 branches covered.">            if (err &lt; 0.0) {</span>
+<span class="fc" id="L182">                lo = x;</span>
+            } else {
+<span class="fc" id="L184">                hi = x;</span>
+            }
+
+            // Halley step
+<span class="fc" id="L188">            final var pdf = Math.exp(a1 * Math.log(x) + b1 * Math.log1p(-x) + afac);</span>
+<span class="fc" id="L189">            final var u = err / pdf;</span>
+            // u is divided before the subtraction because a1 / x overflows for tiny values of x
+<span class="fc" id="L191">            final var t = u / (1.0 - 0.5 * Math.min(1.0, a1 * (u / x) - b1 * (u / (1.0 - x))));</span>
+<span class="fc" id="L192">            var next = x - t;</span>
+            // x may be very close to 1, so the step is compared to the distance to the closest end
+<span class="fc bfc" id="L194" title="All 2 branches covered.">            if (Double.isFinite(pdf)</span>
+<span class="fc bfc" id="L195" title="All 4 branches covered.">                    &amp;&amp; (Math.abs(t) &lt;= INVERSE_TOLERANCE * Math.min(x, 1.0 - x) || Double.compare(next, x) == 0)) {</span>
+<span class="fc" id="L196">                return Math.min(Math.max(next, lo), hi);</span>
+            }
+<span class="fc bfc" id="L198" title="All 4 branches covered.">            if (!(next &gt; lo &amp;&amp; next &lt; hi)) {</span>
+<span class="fc" id="L199">                next = 0.5 * (lo + hi);</span>
+<span class="fc bfc" id="L200" title="All 4 branches covered.">                if (next &lt;= lo || next &gt;= hi) {</span>
+                    // there is no representable value left inside the bracket
+<span class="fc" id="L202">                    return x;</span>
+                }
+            }
+<span class="fc" id="L205">            x = next;</span>
+        }
+
+<span class="nc" id="L208">        throw new MaxIterationsExceededException();</span>
+    }
+
+    /**
+     * Checks that the parameters of the beta function are positive.
+     *
+     * @param a first parameter.
+     * @param b second parameter.
+     * @throws IllegalArgumentException if either a or b are not positive.
+     */
+    private static void checkParameters(final double a, final double b) {
+<span class="fc bfc" id="L219" title="All 4 branches covered.">        if (!(a &gt; 0.0 &amp;&amp; b &gt; 0.0)) {</span>
+<span class="fc" id="L220">            throw new IllegalArgumentException(&quot;a and b must be positive&quot;);</span>
+        }
+<span class="fc" id="L222">    }</span>
+
+    /**
+     * Evaluates the continued fraction of the incomplete beta function by the modified Lentz's method.
+     *
+     * @param a first parameter.
+     * @param b second parameter.
+     * @param x point where the fraction is evaluated.
+     * @return value of the continued fraction.
+     * @throws MaxIterationsExceededException if maximum number of iterations is exceeded.
+     */
+    private static double betacf(final double a, final double b, final double x)
+            throws MaxIterationsExceededException {
+<span class="fc" id="L235">        final var qab = a + b;</span>
+<span class="fc" id="L236">        final var qap = a + 1.0;</span>
+<span class="fc" id="L237">        final var qam = a - 1.0;</span>
+<span class="fc" id="L238">        var c = 1.0;</span>
+<span class="fc" id="L239">        var d = 1.0 / awayFromZero(1.0 - qab * x / qap);</span>
+<span class="fc" id="L240">        var h = d;</span>
+<span class="fc bfc" id="L241" title="All 2 branches covered.">        for (var m = 1; m &lt; MAX_FRACTION_ITERATIONS; m++) {</span>
+<span class="fc" id="L242">            final var m2 = 2.0 * m;</span>
+            // even step of the recurrence
+<span class="fc" id="L244">            var aa = m * (b - m) * x / ((qam + m2) * (a + m2));</span>
+<span class="fc" id="L245">            d = 1.0 / awayFromZero(1.0 + aa * d);</span>
+<span class="fc" id="L246">            c = awayFromZero(1.0 + aa / c);</span>
+<span class="fc" id="L247">            h *= d * c;</span>
+            // odd step of the recurrence
+<span class="fc" id="L249">            aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));</span>
+<span class="fc" id="L250">            d = 1.0 / awayFromZero(1.0 + aa * d);</span>
+<span class="fc" id="L251">            c = awayFromZero(1.0 + aa / c);</span>
+<span class="fc" id="L252">            final var del = d * c;</span>
+<span class="fc" id="L253">            h *= del;</span>
+<span class="fc bfc" id="L254" title="All 2 branches covered.">            if (Math.abs(del - 1.0) &lt;= EPS) {</span>
+<span class="fc" id="L255">                return h;</span>
+            }
+        }
+<span class="fc" id="L258">        throw new MaxIterationsExceededException();</span>
+    }
+
+    /**
+     * Replaces values too close to zero, which would break the continued fraction.
+     *
+     * @param value a term of the continued fraction.
+     * @return the value, or a tiny positive number if its magnitude is too small.
+     */
+    private static double awayFromZero(final double value) {
+<span class="pc bpc" id="L268" title="1 of 2 branches missed.">        return Math.abs(value) &lt; FPMIN ? FPMIN : value;</span>
+    }
+
+    /**
+     * Incomplete beta by quadrature, for large values of both parameters.
+     *
+     * @param a first parameter.
+     * @param b second parameter.
+     * @param x point where the function is evaluated, strictly between 0 and 1.
+     * @return incomplete beta by quadrature.
+     */
+    private static double betaiapprox(final double a, final double b, final double x) {
+<span class="fc" id="L280">        final var a1 = a - 1.0;</span>
+<span class="fc" id="L281">        final var b1 = b - 1.0;</span>
+<span class="fc" id="L282">        final var mu = a / (a + b);</span>
+<span class="fc" id="L283">        final var lnmu = Math.log(mu);</span>
+<span class="fc" id="L284">        final var lnmuc = Math.log1p(-mu);</span>
+<span class="fc" id="L285">        final var t = Math.sqrt(a * b / ((a + b) * (a + b) * (a + b + 1.0)));</span>
+<span class="fc bfc" id="L286" title="All 2 branches covered.">        final var upperTail = x &gt; mu;</span>
+        final double xu;
+<span class="fc bfc" id="L288" title="All 2 branches covered.">        if (upperTail) {</span>
+<span class="fc" id="L289">            xu = Math.min(1.0, Math.max(mu + LIMIT_MEAN_FACTOR * t, x + LIMIT_X_FACTOR * t));</span>
+        } else {
+<span class="fc" id="L291">            xu = Math.max(0.0, Math.min(mu - LIMIT_MEAN_FACTOR * t, x - LIMIT_X_FACTOR * t));</span>
+        }
+
+<span class="fc" id="L294">        var sum = 0.0;</span>
+<span class="fc bfc" id="L295" title="All 2 branches covered.">        for (var j = 0; j &lt; GaussLegendreQuadrature.N_GAU; j++) {</span>
+<span class="fc" id="L296">            final var node = x + (xu - x) * GaussLegendreQuadrature.Y[j];</span>
+<span class="fc" id="L297">            sum += GaussLegendreQuadrature.W[j]</span>
+<span class="fc" id="L298">                    * Math.exp(a1 * (Math.log(node) - lnmu) + b1 * (Math.log1p(-node) - lnmuc));</span>
+        }
+<span class="fc" id="L300">        final var ans = sum * (xu - x) * Math.exp(a1 * lnmu - Gamma.gammln(a) + b1 * lnmuc - Gamma.gammln(b)</span>
+<span class="fc" id="L301">                + Gamma.gammln(a + b));</span>
+
+        // the tail is given by the integration direction: the sign of ans cannot be used because ans may
+        // underflow to zero
+<span class="fc bfc" id="L305" title="All 2 branches covered.">        return upperTail ? 1.0 - ans : -ans;</span>
+    }
+
+    /**
+     * Returns an approximation of the inverse incomplete beta function used to start the iterations.
+     *
+     * @param p probability, strictly between 0 and 1.
+     * @param a first parameter.
+     * @param b second parameter.
+     * @return approximate inverse value.
+     */
+    private static double initialGuess(final double p, final double a, final double b) {
+<span class="fc bfc" id="L317" title="All 4 branches covered.">        if (a &gt;= 1.0 &amp;&amp; b &gt;= 1.0) {</span>
+<span class="fc bfc" id="L318" title="All 2 branches covered.">            final var pp = p &lt; 0.5 ? p : 1.0 - p;</span>
+<span class="fc" id="L319">            final var t = Math.sqrt(-2.0 * Math.log(pp));</span>
+<span class="fc" id="L320">            var z = (GUESS_A0 + t * GUESS_A1) / (1.0 + t * (GUESS_B1 + t * GUESS_B2)) - t;</span>
+<span class="fc bfc" id="L321" title="All 2 branches covered.">            if (p &lt; 0.5) {</span>
+<span class="fc" id="L322">                z = -z;</span>
+            }
+<span class="fc" id="L324">            final var al = (z * z - THREE) / SIX;</span>
+<span class="fc" id="L325">            final var h = 2.0 / (1.0 / (2.0 * a - 1.0) + 1.0 / (2.0 * b - 1.0));</span>
+<span class="fc" id="L326">            final var w = z * Math.sqrt(al + h) / h</span>
+                    - (1.0 / (2.0 * b - 1.0) - 1.0 / (2.0 * a - 1.0)) * (al + FIVE / SIX - 2.0 / (THREE * h));
+<span class="fc" id="L328">            return a / (a + b * Math.exp(2.0 * w));</span>
+        }
+
+<span class="fc" id="L331">        final var t = Math.exp(a * Math.log(a / (a + b))) / a;</span>
+<span class="fc" id="L332">        final var u = Math.exp(b * Math.log(b / (a + b))) / b;</span>
+<span class="fc" id="L333">        final var w = t + u;</span>
+<span class="fc bfc" id="L334" title="All 2 branches covered.">        if (p &lt; t / w) {</span>
+<span class="fc" id="L335">            return Math.pow(a * w * p, 1.0 / a);</span>
+        }
+<span class="fc" id="L337">        return 1.0 - Math.pow(b * w * (1.0 - p), 1.0 / b);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

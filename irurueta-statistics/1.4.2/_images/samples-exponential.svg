@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" class="nr-chart" role="img">
+<title>Samples of an exponential distribution (β = 1)</title>
+<desc>Histogram, normalized as a density, of 10000 seeded samples, with the probability density function of the distribution drawn over it.</desc>
+
+<style>
+  .nr-chart { --grid: #e1e0d9; --baseline: #c3c2b7; --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  }
+  :root[data-theme="dark"] .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  .nr-chart .grid { stroke: var(--grid); stroke-width: 1; }
+  .nr-chart .baseline { stroke: var(--baseline); stroke-width: 1.25; }
+  .nr-chart .tick-label { fill: var(--muted); font-size: 12px; }
+  .nr-chart .axis-label { fill: var(--text-secondary); font-size: 13px; }
+  .nr-chart .title { fill: var(--text-primary); font-size: 15px; font-weight: 600; }
+  .nr-chart .curve-label { fill: var(--text-secondary); font-size: 12.5px; font-weight: 600; }
+  .nr-chart .asymptote { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+</style>
+
+<text x="56" y="18" class="title">Samples of an exponential distribution (β = 1)</text>
+<rect x="60.00" y="27.00" width="20.00" height="12.00" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="90.00" y="38.00" class="curve-label">histogram of 10000 samples</text>
+<line x1="290.00" y1="34.00" x2="318.00" y2="34.00" stroke="#e34948" stroke-width="2.25" stroke-dasharray="10 3 2 3"/>
+<text x="324.00" y="38.00" class="curve-label">p(x)</text>
+<line x1="56.00" y1="52.00" x2="56.00" y2="376.00" class="grid"/>
+<text x="56.00" y="394" class="tick-label" text-anchor="middle">0</text>
+<line x1="156.00" y1="52.00" x2="156.00" y2="376.00" class="grid"/>
+<text x="156.00" y="394" class="tick-label" text-anchor="middle">1</text>
+<line x1="256.00" y1="52.00" x2="256.00" y2="376.00" class="grid"/>
+<text x="256.00" y="394" class="tick-label" text-anchor="middle">2</text>
+<line x1="356.00" y1="52.00" x2="356.00" y2="376.00" class="grid"/>
+<text x="356.00" y="394" class="tick-label" text-anchor="middle">3</text>
+<line x1="456.00" y1="52.00" x2="456.00" y2="376.00" class="grid"/>
+<text x="456.00" y="394" class="tick-label" text-anchor="middle">4</text>
+<line x1="556.00" y1="52.00" x2="556.00" y2="376.00" class="grid"/>
+<text x="556.00" y="394" class="tick-label" text-anchor="middle">5</text>
+<line x1="656.00" y1="52.00" x2="656.00" y2="376.00" class="grid"/>
+<text x="656.00" y="394" class="tick-label" text-anchor="middle">6</text>
+<line x1="56.00" y1="376.00" x2="656.00" y2="376.00" class="grid"/>
+<text x="48.00" y="380.00" class="tick-label" text-anchor="end">0</text>
+<line x1="56.00" y1="317.09" x2="656.00" y2="317.09" class="grid"/>
+<text x="48.00" y="321.09" class="tick-label" text-anchor="end">0.2</text>
+<line x1="56.00" y1="258.18" x2="656.00" y2="258.18" class="grid"/>
+<text x="48.00" y="262.18" class="tick-label" text-anchor="end">0.4</text>
+<line x1="56.00" y1="199.27" x2="656.00" y2="199.27" class="grid"/>
+<text x="48.00" y="203.27" class="tick-label" text-anchor="end">0.6</text>
+<line x1="56.00" y1="140.36" x2="656.00" y2="140.36" class="grid"/>
+<text x="48.00" y="144.36" class="tick-label" text-anchor="end">0.8</text>
+<line x1="56.00" y1="81.45" x2="656.00" y2="81.45" class="grid"/>
+<text x="48.00" y="85.45" class="tick-label" text-anchor="end">1</text>
+<line x1="56.00" y1="376.00" x2="656.00" y2="376.00" class="baseline"/>
+<line x1="56.00" y1="52.00" x2="56.00" y2="376.00" class="baseline"/>
+<text x="356.00" y="414" class="axis-label" text-anchor="middle">x</text>
+<text x="14" y="214.00" class="axis-label" text-anchor="middle" transform="rotate(-90 14 214.00)">density</text>
+<rect x="56.00" y="103.84" width="15.00" height="272.16" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="71.00" y="144.68" width="15.00" height="231.32" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="86.00" y="180.81" width="15.00" height="195.19" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="101.00" y="199.27" width="15.00" height="176.73" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="116.00" y="216.16" width="15.00" height="159.84" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="131.00" y="255.04" width="15.00" height="120.96" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="146.00" y="266.23" width="15.00" height="109.77" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="161.00" y="276.44" width="15.00" height="99.56" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="176.00" y="292.94" width="15.00" height="83.06" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="191.00" y="308.84" width="15.00" height="67.16" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="206.00" y="317.48" width="15.00" height="58.52" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="221.00" y="323.18" width="15.00" height="52.82" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="236.00" y="324.16" width="15.00" height="51.84" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="251.00" y="336.14" width="15.00" height="39.86" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="266.00" y="339.28" width="15.00" height="36.72" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="281.00" y="345.56" width="15.00" height="30.44" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="296.00" y="354.40" width="15.00" height="21.60" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="311.00" y="354.79" width="15.00" height="21.21" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="326.00" y="357.93" width="15.00" height="18.07" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="341.00" y="359.90" width="15.00" height="16.10" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="356.00" y="361.67" width="15.00" height="14.33" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="371.00" y="363.43" width="15.00" height="12.57" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="386.00" y="364.41" width="15.00" height="11.59" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="401.00" y="366.57" width="15.00" height="9.43" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="416.00" y="367.75" width="15.00" height="8.25" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="431.00" y="371.68" width="15.00" height="4.32" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="446.00" y="367.95" width="15.00" height="8.05" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="461.00" y="371.09" width="15.00" height="4.91" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="476.00" y="371.88" width="15.00" height="4.12" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="491.00" y="373.64" width="15.00" height="2.36" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="506.00" y="372.66" width="15.00" height="3.34" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="521.00" y="373.45" width="15.00" height="2.55" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="536.00" y="373.64" width="15.00" height="2.36" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="551.00" y="373.45" width="15.00" height="2.55" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="566.00" y="375.21" width="15.00" height="0.79" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="581.00" y="375.02" width="15.00" height="0.98" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="596.00" y="375.41" width="15.00" height="0.59" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="611.00" y="374.63" width="15.00" height="1.37" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="626.00" y="375.02" width="15.00" height="0.98" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="641.00" y="375.41" width="15.00" height="0.59" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<path d="M56.00,81.45 L58.73,89.38 L61.45,97.09 L64.18,104.59 L66.91,111.90 L69.64,119.00 L72.36,125.92 L75.09,132.64 L77.82,139.19 L80.55,145.56 L83.27,151.76 L86.00,157.80 L88.73,163.67 L91.45,169.38 L94.18,174.94 L96.91,180.35 L99.64,185.61 L102.36,190.73 L105.09,195.72 L107.82,200.57 L110.55,205.29 L113.27,209.88 L116.00,214.35 L118.73,218.70 L121.45,222.93 L124.18,227.05 L126.91,231.06 L129.64,234.96 L132.36,238.75 L135.09,242.44 L137.82,246.04 L140.55,249.53 L143.27,252.94 L146.00,256.25 L148.73,259.47 L151.45,262.60 L154.18,265.65 L156.91,268.62 L159.64,271.51 L162.36,274.32 L165.09,277.06 L167.82,279.72 L170.55,282.31 L173.27,284.83 L176.00,287.28 L178.73,289.67 L181.45,291.99 L184.18,294.25 L186.91,296.45 L189.64,298.59 L192.36,300.68 L195.09,302.70 L197.82,304.67 L200.55,306.59 L203.27,308.46 L206.00,310.28 L208.73,312.05 L211.45,313.77 L214.18,315.44 L216.91,317.07 L219.64,318.66 L222.36,320.20 L225.09,321.70 L227.82,323.16 L230.55,324.58 L233.27,325.97 L236.00,327.31 L238.73,328.62 L241.45,329.90 L244.18,331.14 L246.91,332.34 L249.64,333.52 L252.36,334.66 L255.09,335.77 L257.82,336.86 L260.55,337.91 L263.27,338.93 L266.00,339.93 L268.73,340.90 L271.45,341.85 L274.18,342.76 L276.91,343.66 L279.64,344.53 L282.36,345.38 L285.09,346.20 L287.82,347.00 L290.55,347.78 L293.27,348.54 L296.00,349.28 L298.73,350.00 L301.45,350.70 L304.18,351.38 L306.91,352.04 L309.64,352.69 L312.36,353.31 L315.09,353.92 L317.82,354.52 L320.55,355.10 L323.27,355.66 L326.00,356.20 L328.73,356.74 L331.45,357.26 L334.18,357.76 L336.91,358.25 L339.64,358.73 L342.36,359.19 L345.09,359.65 L347.82,360.09 L350.55,360.51 L353.27,360.93 L356.00,361.34 L358.73,361.73 L361.45,362.11 L364.18,362.49 L366.91,362.85 L369.64,363.20 L372.36,363.55 L375.09,363.88 L377.82,364.21 L380.55,364.53 L383.27,364.84 L386.00,365.14 L388.73,365.43 L391.45,365.71 L394.18,365.99 L396.91,366.26 L399.64,366.52 L402.36,366.78 L405.09,367.02 L407.82,367.27 L410.55,367.50 L413.27,367.73 L416.00,367.95 L418.73,368.17 L421.45,368.38 L424.18,368.58 L426.91,368.78 L429.64,368.98 L432.36,369.17 L435.09,369.35 L437.82,369.53 L440.55,369.70 L443.27,369.87 L446.00,370.04 L448.73,370.20 L451.45,370.35 L454.18,370.51 L456.91,370.65 L459.64,370.80 L462.36,370.94 L465.09,371.07 L467.82,371.21 L470.55,371.34 L473.27,371.46 L476.00,371.58 L478.73,371.70 L481.45,371.82 L484.18,371.93 L486.91,372.04 L489.64,372.15 L492.36,372.25 L495.09,372.35 L497.82,372.45 L500.55,372.54 L503.27,372.64 L506.00,372.73 L508.73,372.82 L511.45,372.90 L514.18,372.98 L516.91,373.07 L519.64,373.15 L522.36,373.22 L525.09,373.30 L527.82,373.37 L530.55,373.44 L533.27,373.51 L536.00,373.58 L538.73,373.64 L541.45,373.70 L544.18,373.77 L546.91,373.83 L549.64,373.88 L552.36,373.94 L555.09,374.00 L557.82,374.05 L560.55,374.10 L563.27,374.15 L566.00,374.20 L568.73,374.25 L571.45,374.30 L574.18,374.35 L576.91,374.39 L579.64,374.43 L582.36,374.48 L585.09,374.52 L587.82,374.56 L590.55,374.60 L593.27,374.63 L596.00,374.67 L598.73,374.71 L601.45,374.74 L604.18,374.77 L606.91,374.81 L609.64,374.84 L612.36,374.87 L615.09,374.90 L617.82,374.93 L620.55,374.96 L623.27,374.99 L626.00,375.01 L628.73,375.04 L631.45,375.07 L634.18,375.09 L636.91,375.12 L639.64,375.14 L642.36,375.16 L645.09,375.19 L647.82,375.21 L650.55,375.23 L653.27,375.25 L656.00,375.27" fill="none" stroke="#e34948" stroke-width="2.25" stroke-linejoin="round" stroke-dasharray="10 3 2 3"/>
+</svg>

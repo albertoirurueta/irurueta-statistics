@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LogisticEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">LogisticEstimator.java</span></div><h1>LogisticEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Optional;
+
+/**
+ * Maximum likelihood estimator of {@link LogisticDist}, found numerically on standardized samples.
+ */
+<span class="fc" id="L23">final class LogisticEstimator implements DistributionEstimator&lt;LogisticDist&gt; {</span>
+
+    /**
+     * Factor converting the standard deviation into the scale of the distribution.
+     */
+<span class="fc" id="L28">    private static final double SCALE_FACTOR = Math.sqrt(3.0) / Math.PI;</span>
+
+    /**
+     * Starting scale of standardized samples.
+     */
+    private static final double START_SCALE = 0.5;
+
+    /**
+     * Initial displacement of the search.
+     */
+    private static final double STEP = 0.25;
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public DistributionType getType() {
+<span class="fc" id="L45">        return DistributionType.LOGISTIC;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Optional&lt;LogisticDist&gt; estimate(final SampleSummary samples) throws MaxIterationsExceededException {
+<span class="fc" id="L53">        final var standardized = StandardizedSamples.of(samples);</span>
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (standardized.isEmpty()) {</span>
+<span class="fc" id="L55">            return Optional.empty();</span>
+        }
+
+        // parameters are the location and the logarithm of the scale
+<span class="fc" id="L59">        final var data = standardized.get();</span>
+<span class="fc" id="L60">        final var solution = LikelihoodMinimizer.minimize(</span>
+                v -&gt; {
+<span class="fc" id="L62">                    final var scale = Math.exp(v[1]);</span>
+<span class="fc" id="L63">                    return v[1] - data.mean(z -&gt; logKernel((z - v[0]) / scale));</span>
+                },
+<span class="fc" id="L65">                new double[]{STEP, STEP}, new double[]{0.0, Math.log(START_SCALE)});</span>
+
+<span class="fc" id="L67">        final var mu = data.location(solution[0]);</span>
+<span class="fc" id="L68">        final var sig = data.scale(Math.exp(solution[1])) / SCALE_FACTOR;</span>
+<span class="pc bpc" id="L69" title="3 of 6 branches missed.">        return Double.isFinite(mu) &amp;&amp; sig &gt; 0.0 &amp;&amp; Double.isFinite(sig)</span>
+<span class="pc" id="L70">                ? Optional.of(new LogisticDist(mu, sig)) : Optional.empty();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double logP(final double x, final LogisticDist distribution) {
+<span class="fc" id="L78">        final var scale = SCALE_FACTOR * distribution.getSig();</span>
+<span class="fc" id="L79">        return logKernel((x - distribution.getMu()) / scale) - Math.log(scale);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double cdf(final double x, final LogisticDist distribution) {
+<span class="fc" id="L87">        return distribution.cdf(x);</span>
+    }
+
+    /**
+     * Evaluates the logarithm of the density of the standard logistic distribution.
+     *
+     * @param t point to be evaluated.
+     * @return logarithm of the density.
+     */
+    private static double logKernel(final double t) {
+<span class="fc" id="L97">        final var u = Math.abs(t);</span>
+<span class="fc" id="L98">        return -u - 2.0 * Math.log1p(Math.exp(-u));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

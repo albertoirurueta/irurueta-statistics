@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GammaSampler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">GammaSampler.java</span></div><h1>GammaSampler.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Random;
+
+/**
+ * Generates values of the standard gamma distribution, that is, having shape {@code alpha &gt; 0} and rate 1, using the
+ * method of G. Marsaglia and W. W. Tsang, &quot;A simple method for generating gamma variables&quot;, ACM Transactions on
+ * Mathematical Software 26 (2000), as &lt;i&gt;Numerical Recipes, 3rd Edition&lt;/i&gt; does in section 7.3.
+ * &lt;p&gt;
+ * Shapes are not validated: callers must provide a finite value greater than zero.
+ * &lt;/p&gt;
+ */
+final class GammaSampler {
+
+    /**
+     * Offset subtracted from the shape by the method of Marsaglia and Tsang.
+     */
+    private static final double SHAPE_OFFSET = 1.0 / 3.0;
+
+    /**
+     * Factor of the scale applied to Gaussian values, and exponent of the transformation.
+     */
+    private static final double CUBE = 3.0;
+
+    /**
+     * Constructor. Prevents instantiation of this utility class.
+     */
+    private GammaSampler() {
+    }
+
+    /**
+     * Returns a value following a gamma distribution of rate 1.
+     *
+     * @param random instance in charge of generating pseudo-random values.
+     * @param alpha  shape parameter, finite and greater than zero.
+     * @return value greater than or equal to 0. It is 0 when the value underflows, which happens for small shapes.
+     */
+    static double next(final Random random, final double alpha) {
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        return alpha &lt; 1.0 ? Math.exp(nextLog(random, alpha)) : nextForLargeShape(random, alpha);</span>
+    }
+
+    /**
+     * Returns the natural logarithm of a value following a gamma distribution of rate 1. It remains accurate for
+     * small shapes, where the value itself underflows.
+     *
+     * @param random instance in charge of generating pseudo-random values.
+     * @param alpha  shape parameter, finite and greater than zero.
+     * @return logarithm of the value. It is {@link Double#NEGATIVE_INFINITY} when the logarithm does not fit in a
+     * double, which only happens for extremely small shapes.
+     */
+    static double nextLog(final Random random, final double alpha) {
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (alpha &lt; 1.0) {</span>
+            // a value of shape alpha is one of shape alpha + 1 times u^(1 / alpha)
+<span class="fc" id="L69">            final var boosted = nextForLargeShape(random, alpha + 1.0);</span>
+<span class="fc" id="L70">            return Math.log(boosted) + Math.log(DistributionRandomizer.openUniform(random)) / alpha;</span>
+        }
+<span class="fc" id="L72">        return Math.log(nextForLargeShape(random, alpha));</span>
+    }
+
+    /**
+     * Applies the rejection method of Marsaglia and Tsang, which requires a shape of at least 1.
+     *
+     * @param random instance in charge of generating pseudo-random values.
+     * @param alpha  shape parameter, finite and not lower than 1.
+     * @return value following a gamma distribution of rate 1.
+     */
+    private static double nextForLargeShape(final Random random, final double alpha) {
+<span class="fc" id="L83">        final var d = alpha - SHAPE_OFFSET;</span>
+        // equal to 1 / sqrt(9 d), written so that it does not overflow for huge shapes
+<span class="fc" id="L85">        final var c = 1.0 / (CUBE * Math.sqrt(d));</span>
+        while (true) {
+<span class="fc" id="L87">            final var x = random.nextGaussian();</span>
+<span class="fc" id="L88">            final var t = c * x;</span>
+<span class="fc" id="L89">            final var base = 1.0 + t;</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">            if (base &lt;= 0.0) {</span>
+<span class="fc" id="L91">                continue;</span>
+            }
+
+            // 1 - v + ln(v) with v = (1 + t)^3, expanded to avoid cancellation when t is small
+<span class="fc" id="L95">            final var remainder = CUBE * (Math.log1p(t) - t) - t * t * (CUBE + t);</span>
+<span class="fc" id="L96">            final var logU = Math.log(DistributionRandomizer.openUniform(random));</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">            if (logU &lt; 0.5 * x * x + d * remainder) {</span>
+<span class="fc" id="L98">                return d * base * base * base;</span>
+            }
+<span class="fc" id="L100">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

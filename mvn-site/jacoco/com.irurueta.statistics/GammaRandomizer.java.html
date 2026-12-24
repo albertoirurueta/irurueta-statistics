@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GammaRandomizer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">GammaRandomizer.java</span></div><h1>GammaRandomizer.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Random;
+
+/**
+ * Generates pseudo-random values following a gamma distribution of shape {@code alpha &gt; 0} and rate
+ * {@code beta &gt; 0}, whose support is {@code x &gt;= 0}. A value is a standard gamma value of shape {@code alpha}
+ * divided by {@code beta}.
+ * &lt;p&gt;
+ * Gamma values are generated with the method of G. Marsaglia and W. W. Tsang, &quot;A simple method for generating gamma
+ * variables&quot;, ACM Transactions on Mathematical Software 26 (2000), as &lt;i&gt;Numerical Recipes, 3rd Edition&lt;/i&gt; does in
+ * section 7.3.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * A value that does not fit in a double, which may happen for a very small rate, is returned as
+ * {@link Double#POSITIVE_INFINITY}, and a value too close to zero, which is frequent for a very small shape, is
+ * returned as 0.
+ * &lt;/p&gt;
+ */
+public final class GammaRandomizer extends ParametricRandomizer&lt;GammaDist&gt; {
+
+    /**
+     * Default shape parameter.
+     */
+    public static final double DEFAULT_ALPHA = 1.0;
+
+    /**
+     * Default rate parameter.
+     */
+    public static final double DEFAULT_BETA = 1.0;
+
+    /**
+     * Distribution followed by the generated values, which holds the parameters.
+     */
+    private final GammaDist distribution;
+
+    /**
+     * Constructor using default parameters.
+     */
+    public GammaRandomizer() {
+<span class="fc" id="L56">        this(DEFAULT_ALPHA, DEFAULT_BETA);</span>
+<span class="fc" id="L57">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param alpha shape parameter, finite and greater than zero.
+     * @param beta  rate parameter, finite and greater than zero.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+    public GammaRandomizer(final double alpha, final double beta) {
+<span class="fc" id="L67">        this(new Random(), alpha, beta);</span>
+<span class="fc" id="L68">    }</span>
+
+    /**
+     * Constructor using the parameters of a distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    public GammaRandomizer(final GammaDist distribution) {
+<span class="fc" id="L77">        this(new Random(), distribution);</span>
+<span class="fc" id="L78">    }</span>
+
+    /**
+     * Constructor using default parameters.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @throws NullPointerException if {@code internalRandom} is {@code null}.
+     */
+    public GammaRandomizer(final Random internalRandom) {
+<span class="fc" id="L87">        this(internalRandom, DEFAULT_ALPHA, DEFAULT_BETA);</span>
+<span class="fc" id="L88">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param alpha          shape parameter, finite and greater than zero.
+     * @param beta           rate parameter, finite and greater than zero.
+     * @throws NullPointerException     if {@code internalRandom} is {@code null}.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+    public GammaRandomizer(final Random internalRandom, final double alpha, final double beta) {
+<span class="fc" id="L100">        super(internalRandom);</span>
+<span class="fc" id="L101">        distribution = new GammaDist(alpha, beta);</span>
+<span class="fc" id="L102">    }</span>
+
+    /**
+     * Constructor using the parameters of a distribution, which are copied.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose parameters are copied.
+     * @throws NullPointerException if {@code internalRandom} or {@code distribution} is {@code null}.
+     */
+    public GammaRandomizer(final Random internalRandom, final GammaDist distribution) {
+<span class="fc" id="L112">        super(internalRandom);</span>
+<span class="fc" id="L113">        this.distribution = new GammaDist(distribution);</span>
+<span class="fc" id="L114">    }</span>
+
+    /**
+     * Gets the shape parameter.
+     *
+     * @return shape parameter.
+     */
+    public double getAlpha() {
+<span class="fc" id="L122">        return distribution.getAlpha();</span>
+    }
+
+    /**
+     * Sets the shape parameter.
+     *
+     * @param alpha shape parameter, finite and greater than zero.
+     * @throws IllegalArgumentException if the value is invalid.
+     */
+    public void setAlpha(final double alpha) {
+<span class="fc" id="L132">        distribution.setAlpha(alpha);</span>
+<span class="fc" id="L133">    }</span>
+
+    /**
+     * Gets the rate parameter.
+     *
+     * @return rate parameter.
+     */
+    public double getBeta() {
+<span class="fc" id="L141">        return distribution.getBeta();</span>
+    }
+
+    /**
+     * Sets the rate parameter.
+     *
+     * @param beta rate parameter, finite and greater than zero.
+     * @throws IllegalArgumentException if the value is invalid.
+     */
+    public void setBeta(final double beta) {
+<span class="fc" id="L151">        distribution.setBeta(beta);</span>
+<span class="fc" id="L152">    }</span>
+
+    /**
+     * Returns the distribution followed by the generated values.
+     *
+     * @return a new instance on each call, holding the parameters of this randomizer.
+     */
+    @Override
+    public GammaDist getDistribution() {
+<span class="fc" id="L161">        return new GammaDist(distribution);</span>
+    }
+
+    /**
+     * Sets the parameters of this randomizer to those of the provided distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    @Override
+    public void setDistribution(final GammaDist distribution) {
+<span class="fc" id="L172">        this.distribution.copyFrom(distribution);</span>
+<span class="fc" id="L173">    }</span>
+
+    /**
+     * Returns next random value following the distribution.
+     *
+     * @return next random value, greater than or equal to zero, possibly {@link Double#POSITIVE_INFINITY}.
+     */
+    @Override
+    public double nextDouble() {
+<span class="fc" id="L182">        return generate(distribution);</span>
+    }
+
+    /**
+     * Gets the type of this randomizer.
+     *
+     * @return {@link RandomizerType#GAMMA_RANDOMIZER}.
+     */
+    @Override
+    public RandomizerType getType() {
+<span class="fc" id="L192">        return RandomizerType.GAMMA_RANDOMIZER;</span>
+    }
+
+    /**
+     * Generates a value following the provided distribution, using the internal random.
+     *
+     * @param sampled distribution followed by the generated value, already validated.
+     * @return generated value, in the same range as the values of {@link #nextDouble()}.
+     */
+    @Override
+    protected double generate(final GammaDist sampled) {
+<span class="fc" id="L203">        return GammaSampler.next(getInternalRandom(), sampled.getAlpha()) / sampled.getBeta();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

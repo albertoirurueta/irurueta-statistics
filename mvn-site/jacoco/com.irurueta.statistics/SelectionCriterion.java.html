@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SelectionCriterion.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">SelectionCriterion.java</span></div><h1>SelectionCriterion.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Criterion used to rank the distributions fitted to a set of samples. For every criterion, the lower the score, the
+ * better the distribution fits the samples.
+ */
+<span class="fc" id="L22">public enum SelectionCriterion {</span>
+
+    /**
+     * Bayesian information criterion, {@code k ln n - 2 ln L}, for {@code k} parameters, {@code n} samples and
+     * likelihood {@code L}.
+     */
+<span class="fc" id="L28">    BIC,</span>
+
+    /**
+     * Akaike information criterion, {@code 2k - 2 ln L}, for {@code k} parameters and likelihood {@code L}.
+     */
+<span class="fc" id="L33">    AIC,</span>
+
+    /**
+     * Akaike information criterion corrected for small sample sizes, {@code AIC + 2k(k + 1) / (n - k - 1)}.
+     */
+<span class="fc" id="L38">    AICC,</span>
+
+    /**
+     * Kolmogorov-Smirnov distance, the largest difference between the empirical cumulative distribution of the samples
+     * and that of the fitted distribution.
+     */
+<span class="fc" id="L44">    KOLMOGOROV_SMIRNOV</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

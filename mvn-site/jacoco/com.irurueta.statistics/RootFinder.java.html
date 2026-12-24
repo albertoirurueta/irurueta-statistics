@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RootFinder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">RootFinder.java</span></div><h1>RootFinder.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.function.DoubleUnaryOperator;
+
+/**
+ * Finds a root of a one-dimensional function within a bracketing interval using Brent's method, which combines
+ * bisection, the secant method and inverse quadratic interpolation.
+ * &lt;p&gt;
+ * See Numerical Recipes (3rd Edition), section 9.3.
+ * &lt;/p&gt;
+ */
+final class RootFinder {
+
+    /**
+     * Maximum number of iterations.
+     */
+    private static final int MAX_ITERATIONS = 200;
+
+    /**
+     * Relative precision of the root.
+     */
+<span class="fc" id="L37">    private static final double RELATIVE_TOLERANCE = 2.0 * Math.ulp(1.0);</span>
+
+    /**
+     * Absolute precision of the root, only relevant for roots at or very close to zero.
+     */
+    private static final double ABSOLUTE_TOLERANCE = Double.MIN_NORMAL;
+
+    /**
+     * Factor used to compute half of a length.
+     */
+    private static final double HALF = 0.5;
+
+    /**
+     * Factor bounding the step obtained by interpolation with respect to the size of the bracket.
+     */
+    private static final double BRACKET_FACTOR = 3.0;
+
+    /**
+     * Constructor. Prevents instantiation of this utility class.
+     */
+    private RootFinder() {
+    }
+
+    /**
+     * Finds a root of a function between two points where it has different signs.
+     *
+     * @param f     continuous function whose root is searched.
+     * @param lower one end of the bracketing interval.
+     * @param upper the other end of the bracketing interval.
+     * @return a point of the interval where the function is zero, up to double precision.
+     * @throws IllegalArgumentException       if an end is not finite, if the function has the same sign at both ends
+     *                                        or if it evaluates to NaN.
+     * @throws MaxIterationsExceededException if the method does not converge.
+     */
+    static double find(final DoubleUnaryOperator f, final double lower, final double upper)
+            throws MaxIterationsExceededException {
+<span class="fc" id="L73">        var a = DistributionValidator.requireFinite(lower, &quot;lower&quot;);</span>
+<span class="fc" id="L74">        var b = DistributionValidator.requireFinite(upper, &quot;upper&quot;);</span>
+<span class="fc" id="L75">        var fa = evaluate(f, a);</span>
+<span class="fc" id="L76">        var fb = evaluate(f, b);</span>
+<span class="fc bfc" id="L77" title="All 8 branches covered.">        if (fa &gt; 0.0 &amp;&amp; fb &gt; 0.0 || fa &lt; 0.0 &amp;&amp; fb &lt; 0.0) {</span>
+<span class="fc" id="L78">            throw new IllegalArgumentException(&quot;function must change sign between lower and upper&quot;);</span>
+        }
+
+        // b is the best estimate, a is the previous one and the root is always between b and c
+<span class="fc" id="L82">        var c = b;</span>
+<span class="fc" id="L83">        var fc = fb;</span>
+<span class="fc" id="L84">        var d = 0.0;</span>
+<span class="fc" id="L85">        var e = 0.0;</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        for (var i = 0; i &lt; MAX_ITERATIONS; i++) {</span>
+<span class="fc bfc" id="L87" title="All 8 branches covered.">            if (fb &gt; 0.0 &amp;&amp; fc &gt; 0.0 || fb &lt; 0.0 &amp;&amp; fc &lt; 0.0) {</span>
+<span class="fc" id="L88">                c = a;</span>
+<span class="fc" id="L89">                fc = fa;</span>
+<span class="fc" id="L90">                d = b - a;</span>
+<span class="fc" id="L91">                e = d;</span>
+            }
+<span class="fc bfc" id="L93" title="All 2 branches covered.">            if (Math.abs(fc) &lt; Math.abs(fb)) {</span>
+<span class="fc" id="L94">                a = b;</span>
+<span class="fc" id="L95">                b = c;</span>
+<span class="fc" id="L96">                c = a;</span>
+<span class="fc" id="L97">                fa = fb;</span>
+<span class="fc" id="L98">                fb = fc;</span>
+<span class="fc" id="L99">                fc = fa;</span>
+            }
+
+<span class="fc" id="L102">            final var tolerance = RELATIVE_TOLERANCE * Math.abs(b) + ABSOLUTE_TOLERANCE;</span>
+<span class="fc" id="L103">            final var middle = HALF * (c - b);</span>
+<span class="fc bfc" id="L104" title="All 4 branches covered.">            if (Math.abs(middle) &lt;= tolerance || Math.abs(fb) &lt;= 0.0) {</span>
+<span class="fc" id="L105">                return b;</span>
+            }
+
+<span class="fc bfc" id="L108" title="All 4 branches covered.">            if (Math.abs(e) &gt;= tolerance &amp;&amp; Math.abs(fa) &gt; Math.abs(fb)) {</span>
+                // attempt inverse quadratic interpolation, or the secant method if only two points are distinct
+<span class="fc" id="L110">                final var s = fb / fa;</span>
+                double p;
+                double q;
+<span class="fc bfc" id="L113" title="All 2 branches covered.">                if (Double.compare(a, c) == 0) {</span>
+<span class="fc" id="L114">                    p = 2.0 * middle * s;</span>
+<span class="fc" id="L115">                    q = 1.0 - s;</span>
+                } else {
+<span class="fc" id="L117">                    final var t = fa / fc;</span>
+<span class="fc" id="L118">                    final var r = fb / fc;</span>
+<span class="fc" id="L119">                    p = s * (2.0 * middle * t * (t - r) - (b - a) * (r - 1.0));</span>
+<span class="fc" id="L120">                    q = (t - 1.0) * (r - 1.0) * (s - 1.0);</span>
+                }
+<span class="fc bfc" id="L122" title="All 2 branches covered.">                if (p &gt; 0.0) {</span>
+<span class="fc" id="L123">                    q = -q;</span>
+                }
+<span class="fc" id="L125">                p = Math.abs(p);</span>
+<span class="fc" id="L126">                final var bound = Math.min(BRACKET_FACTOR * middle * q - Math.abs(tolerance * q), Math.abs(e * q));</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">                if (2.0 * p &lt; bound) {</span>
+<span class="fc" id="L128">                    e = d;</span>
+<span class="fc" id="L129">                    d = p / q;</span>
+                } else {
+<span class="fc" id="L131">                    d = middle;</span>
+<span class="fc" id="L132">                    e = d;</span>
+                }
+<span class="fc" id="L134">            } else {</span>
+                // bounds are decreasing too slowly, use bisection
+<span class="fc" id="L136">                d = middle;</span>
+<span class="fc" id="L137">                e = d;</span>
+            }
+
+<span class="fc" id="L140">            a = b;</span>
+<span class="fc" id="L141">            fa = fb;</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">            b += Math.abs(d) &gt; tolerance ? d : Math.copySign(tolerance, middle);</span>
+<span class="fc" id="L143">            fb = evaluate(f, b);</span>
+        }
+<span class="fc" id="L145">        throw new MaxIterationsExceededException(&quot;root finding did not converge&quot;);</span>
+    }
+
+    /**
+     * Evaluates the function, rejecting undefined values.
+     *
+     * @param f function to be evaluated.
+     * @param x point where the function is evaluated.
+     * @return value of the function.
+     * @throws IllegalArgumentException if the function evaluates to NaN.
+     */
+    private static double evaluate(final DoubleUnaryOperator f, final double x) {
+<span class="fc" id="L157">        final var value = f.applyAsDouble(x);</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        if (Double.isNaN(value)) {</span>
+<span class="fc" id="L159">            throw new IllegalArgumentException(&quot;function must not evaluate to NaN&quot;);</span>
+        }
+<span class="fc" id="L161">        return value;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

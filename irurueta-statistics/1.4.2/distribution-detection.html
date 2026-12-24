@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Distribution Detection :: Irurueta Statistics</title>
+    <meta name="description" content="Detect which statistical distribution fits a set of samples best, estimating its parameters by maximum likelihood, from arrays, single values or blocks.">
+    <meta name="keywords" content="distribution detection, distribution fitting, maximum likelihood estimation, parameter estimation, BIC, AIC, AICc, Kolmogorov-Smirnov distance, streaming data, ContinuousDistributionDetector, DiscreteDistributionDetector">
+    <meta name="generator" content="Antora 3.2.2">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../pagefind/pagefind-ui.css">
+    <link rel="stylesheet" href="../../_/css/pagefind-site.css">
+<link rel="icon" type="image/svg+xml" href="../../_/img/logo.svg">
+  </head>
+  <body class="article">
+<script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs'; mermaid.initialize({"startOnLoad":true}); </script><header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../.."><img src="../../_/img/logo.svg" alt="Irurueta Statistics" class="navbar-brand-logo">Irurueta Statistics</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search"></div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="irurueta-statistics" data-version="1.4.2">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="index.html">Irurueta Statistics</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="index.html">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="whats-new.html">What&#8217;s new</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="installation.html">Installation</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="random-generation.html">Random value generation</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="distributions.html">Statistical distributions</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="distribution-detection.html">Distribution detection</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Algorithms</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="gamma-function.html">Gamma function</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="error-function.html">Error function</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="incomplete-beta-function.html">Incomplete beta function</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="continuous-distributions-algorithm.html">Continuous distributions</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="uniform-distribution.html">Uniform</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="normal-distribution-algorithm.html">Normal</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="exponential-distribution.html">Exponential</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="cauchy-distribution.html">Cauchy</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="logistic-distribution.html">Logistic</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="lognormal-distribution.html">Log-normal</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="rayleigh-distribution.html">Rayleigh</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="weibull-distribution.html">Weibull</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="laplace-distribution.html">Laplace</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="triangular-distribution.html">Triangular</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="pareto-distribution.html">Pareto</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="gumbel-distribution.html">Gumbel</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="gamma-distribution.html">Gamma</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="chi-squared-distribution-algorithm.html">Chi-squared</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="beta-distribution.html">Beta</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="student-t-distribution.html">Student&#8217;s t</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="f-distribution.html">F (Fisher-Snedecor)</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="kolmogorov-smirnov-distribution.html">Kolmogorov-Smirnov</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="discrete-distributions-algorithm.html">Discrete distributions</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="poisson-distribution.html">Poisson</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="binomial-distribution.html">Binomial</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="geometric-distribution.html">Geometric</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="random-sampling-algorithms.html">Random sampling</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="distribution-detection-algorithm.html">Distribution detection</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="reference.html">Reference</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Irurueta Statistics</span>
+    <span class="version">1.4.2</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="index.html">Irurueta Statistics</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="index.html">1.4.2</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="index.html">Irurueta Statistics</a></li>
+    <li><a href="distribution-detection.html">Distribution detection</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/albertoirurueta/irurueta-statistics/edit/develop/docs/modules/ROOT/pages/distribution-detection.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc" data-pagefind-body>
+<span data-pagefind-filter="component[data-component]" data-component="Irurueta Statistics" hidden></span>
+<h1 class="page">Distribution Detection</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+This page was generated with the assistance of AI. Please report any inaccuracies.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Given some samples, a detector estimates by maximum likelihood the parameters of every candidate distribution and ranks the results, the best fit first.
+It supports all the distributions described in <a href="distributions.html" class="xref page">Statistical Distributions</a>.
+The page of each candidate, linked from the overviews of the <a href="continuous-distributions-algorithm.html" class="xref page">continuous</a> and <a href="discrete-distributions-algorithm.html" class="xref page">discrete</a> distributions, explains what it models and how its parameters are estimated.
+The estimator equations are in <a href="distribution-detection-algorithm.html" class="xref page">Distribution Detection Algorithm</a>.</p>
+</div>
+<div class="paragraph">
+<p>The type of the samples selects the detector, and therefore the candidates, because probability densities and probability masses cannot be compared:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Detector</th>
+<th class="tableblock halign-left valign-top">Samples</th>
+<th class="tableblock halign-left valign-top">Candidates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ContinuousDistributionDetector</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>double</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The 18 continuous distributions</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>DiscreteDistributionDetector</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>int</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Poisson, binomial and geometric</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>A detector accumulates samples, and results can be requested at any time, adding more samples afterwards.
+A whole array, single values and blocks can be freely combined: the same samples in the same order always give the same results.</p>
+</div>
+<div class="imageblock"><div class="mermaid content" style=" ">graph LR
+    Samples["Samples: array, values or blocks"] --> Summary["Bounded summary"]
+    Summary --> Estimators["One estimator per candidate"]
+    Estimators --> Ranking["Fits ranked by the criterion"]</div></div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_detect_from_an_array"><a class="anchor" href="#_detect_from_an_array"></a>Detect from an array</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.ContinuousDistributionDetector;
+import com.irurueta.statistics.WeibullDist;
+import com.irurueta.statistics.WeibullRandomizer;
+import java.util.Random;
+
+final var samples = new double[10000];
+new WeibullRandomizer(new Random(1L), 2.0, 1.5).fill(samples);
+
+final var detector = new ContinuousDistributionDetector();
+detector.add(samples);
+
+detector.detect().ifPresent(fit -&gt; {
+    System.out.println(fit.getType() + " BIC=" + fit.getBic());
+    if (fit.getDistribution() instanceof WeibullDist weibull) {
+        System.out.println("scale " + weibull.getLambda() + ", shape " + weibull.getK());
+    }
+});</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>detect</code> returns an empty <code>Optional</code> when no candidate can be fitted, for instance when there are no samples.
+The distribution of a fit is an instance of the class named by its type, such as <code>WeibullDist</code> for <code>DistributionType.WEIBULL</code>.</p>
+</div>
+<div class="paragraph">
+<p><code>fit</code> returns every candidate that can be fitted, best first:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">for (final var fit : detector.fit()) {
+    System.out.printf("%s log likelihood %.1f, KS distance %.4f%n",
+            fit.getType(), fit.getLogLikelihood(), fit.getKolmogorovSmirnovDistance());
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_add_samples_one_by_one"><a class="anchor" href="#_add_samples_one_by_one"></a>Add samples one by one</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.ContinuousDistributionDetector;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+final var detector = new ContinuousDistributionDetector();
+try (var lines = Files.lines(Path.of("samples.txt"))) {
+    lines.mapToDouble(Double::parseDouble).forEach(detector::add);
+}
+final var best = detector.detect();</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_add_samples_in_blocks"><a class="anchor" href="#_add_samples_in_blocks"></a>Add samples in blocks</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>For data sets that do not fit in memory, reuse one array and add it block by block.
+The memory of the detector does not depend on the number of samples.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.ContinuousDistributionDetector;
+import com.irurueta.statistics.GaussianRandomizer;
+import java.util.Random;
+
+final var randomizer = new GaussianRandomizer(new Random(1L), 5.0, 2.0);
+final var detector = new ContinuousDistributionDetector();
+final var block = new double[10000];
+for (var i = 0; i &lt; 100; i++) {
+    randomizer.fill(block);
+    detector.add(block);      // or add(block, offset, length) for part of it
+}
+
+final var count = detector.getSampleCount();  // 1000000
+final var exact = detector.isExact();         // false: values have been merged
+final var best = detector.detect();</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Continuous samples must be finite.
+A <code>NaN</code> or infinite value throws <code>IllegalArgumentException</code>, and a block containing one adds nothing.
+<code>reset</code> removes the samples and keeps the criterion and the candidates.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_discrete_samples"><a class="anchor" href="#_discrete_samples"></a>Discrete samples</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.DiscreteDistributionDetector;
+import com.irurueta.statistics.PoissonRandomizer;
+import java.util.Random;
+
+final var samples = new int[10000];
+new PoissonRandomizer(new Random(1L), 4.0).fill(samples);
+
+final var detector = new DiscreteDistributionDetector();
+detector.add(samples);
+final var best = detector.detect();</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>All three discrete distributions start at 0, so none can be fitted once a negative sample has been added.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_criteria_and_candidates"><a class="anchor" href="#_criteria_and_candidates"></a>Criteria and candidates</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The criterion ranking the fits is <code>SelectionCriterion.BIC</code> by default.
+For every criterion, lower is better.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><code>SelectionCriterion</code></th>
+<th class="tableblock halign-left valign-top">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BIC</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bayesian information criterion, <span class="steminline"> <svg style="vertical-align: -0.186ex; overflow: visible;" xmlns="http://www.w3.org/2000/svg" width="13.256ex" height="1.756ex" role="img" focusable="false" viewBox="0 -694 5859.1 776"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><path data-c="1D458" d="M121 647Q121 657 125 670T137 683Q138 683 209 688T282 694Q294 694 294 686Q294 679 244 477Q194 279 194 272Q213 282 223 291Q247 309 292 354T362 415Q402 442 438 442Q468 442 485 423T503 369Q503 344 496 327T477 302T456 291T438 288Q418 288 406 299T394 328Q394 353 410 369T442 390L458 393Q446 405 434 405H430Q398 402 367 380T294 316T228 255Q230 254 243 252T267 246T293 238T320 224T342 206T359 180T365 147Q365 130 360 106T354 66Q354 26 381 26Q429 26 459 145Q461 153 479 153H483Q499 153 499 144Q499 139 496 130Q455 -11 378 -11Q333 -11 305 15T277 90Q277 108 280 121T283 145Q283 167 269 183T234 206T200 217T182 220H180Q168 178 159 139T145 81T136 44T129 20T122 7T111 -2Q98 -11 83 -11Q66 -11 57 -1T48 16Q48 26 85 176T158 471L195 616Q196 629 188 632T149 637H144Q134 637 131 637T124 640T121 647Z"></path></g><g data-mml-node="mi" transform="translate(687.7,0)"><path data-c="6C" d="M42 46H56Q95 46 103 60V68Q103 77 103 91T103 124T104 167T104 217T104 272T104 329Q104 366 104 407T104 482T104 542T103 586T103 603Q100 622 89 628T44 637H26V660Q26 683 28 683L38 684Q48 685 67 686T104 688Q121 689 141 690T171 693T182 694H185V379Q185 62 186 60Q190 52 198 49Q219 46 247 46H263V0H255L232 1Q209 2 183 2T145 3T107 3T57 1L34 0H26V46H42Z"></path><path data-c="6E" d="M41 46H55Q94 46 102 60V68Q102 77 102 91T102 122T103 161T103 203Q103 234 103 269T102 328V351Q99 370 88 376T43 385H25V408Q25 431 27 431L37 432Q47 433 65 434T102 436Q119 437 138 438T167 441T178 442H181V402Q181 364 182 364T187 369T199 384T218 402T247 421T285 437Q305 442 336 442Q450 438 463 329Q464 322 464 190V104Q464 66 466 59T477 49Q498 46 526 46H542V0H534L510 1Q487 2 460 2T422 3Q319 3 310 0H302V46H318Q379 46 379 62Q380 64 380 200Q379 335 378 343Q372 371 358 385T334 402T308 404Q263 404 229 370Q202 343 195 315T187 232V168V108Q187 78 188 68T191 55T200 49Q221 46 249 46H265V0H257L234 1Q210 2 183 2T145 3Q42 3 33 0H25V46H41Z" transform="translate(278,0)"></path></g><g data-mml-node="mo" transform="translate(1521.7,0)"><path data-c="2061" d=""></path></g><g data-mml-node="mi" transform="translate(1688.3,0)"><path data-c="1D45B" d="M21 287Q22 293 24 303T36 341T56 388T89 425T135 442Q171 442 195 424T225 390T231 369Q231 367 232 367L243 378Q304 442 382 442Q436 442 469 415T503 336T465 179T427 52Q427 26 444 26Q450 26 453 27Q482 32 505 65T540 145Q542 153 560 153Q580 153 580 145Q580 144 576 130Q568 101 554 73T508 17T439 -10Q392 -10 371 17T350 73Q350 92 386 193T423 345Q423 404 379 404H374Q288 404 229 303L222 291L189 157Q156 26 151 16Q138 -11 108 -11Q95 -11 87 -5T76 7T74 17Q74 30 112 180T152 343Q153 348 153 366Q153 405 129 405Q91 405 66 305Q60 285 60 284Q58 278 41 278H27Q21 284 21 287Z"></path></g><g data-mml-node="mo" transform="translate(2510.6,0)"><path data-c="2212" d="M84 237T84 250T98 270H679Q694 262 694 250T679 230H98Q84 237 84 250Z"></path></g><g data-mml-node="mn" transform="translate(3510.8,0)"><path data-c="32" d="M109 429Q82 429 66 447T50 491Q50 562 103 614T235 666Q326 666 387 610T449 465Q449 422 429 383T381 315T301 241Q265 210 201 149L142 93L218 92Q375 92 385 97Q392 99 409 186V189H449V186Q448 183 436 95T421 3V0H50V19V31Q50 38 56 46T86 81Q115 113 136 137Q145 147 170 174T204 211T233 244T261 278T284 308T305 340T320 369T333 401T340 431T343 464Q343 527 309 573T212 619Q179 619 154 602T119 569T109 550Q109 549 114 549Q132 549 151 535T170 489Q170 464 154 447T109 429Z"></path></g><g data-mml-node="mi" transform="translate(4177.4,0)"><path data-c="6C" d="M42 46H56Q95 46 103 60V68Q103 77 103 91T103 124T104 167T104 217T104 272T104 329Q104 366 104 407T104 482T104 542T103 586T103 603Q100 622 89 628T44 637H26V660Q26 683 28 683L38 684Q48 685 67 686T104 688Q121 689 141 690T171 693T182 694H185V379Q185 62 186 60Q190 52 198 49Q219 46 247 46H263V0H255L232 1Q209 2 183 2T145 3T107 3T57 1L34 0H26V46H42Z"></path><path data-c="6E" d="M41 46H55Q94 46 102 60V68Q102 77 102 91T102 122T103 161T103 203Q103 234 103 269T102 328V351Q99 370 88 376T43 385H25V408Q25 431 27 431L37 432Q47 433 65 434T102 436Q119 437 138 438T167 441T178 442H181V402Q181 364 182 364T187 369T199 384T218 402T247 421T285 437Q305 442 336 442Q450 438 463 329Q464 322 464 190V104Q464 66 466 59T477 49Q498 46 526 46H542V0H534L510 1Q487 2 460 2T422 3Q319 3 310 0H302V46H318Q379 46 379 62Q380 64 380 200Q379 335 378 343Q372 371 358 385T334 402T308 404Q263 404 229 370Q202 343 195 315T187 232V168V108Q187 78 188 68T191 55T200 49Q221 46 249 46H265V0H257L234 1Q210 2 183 2T145 3Q42 3 33 0H25V46H41Z" transform="translate(278,0)"></path></g><g data-mml-node="mo" transform="translate(5011.4,0)"><path data-c="2061" d=""></path></g><g data-mml-node="mi" transform="translate(5178.1,0)"><path data-c="1D43F" d="M228 637Q194 637 192 641Q191 643 191 649Q191 673 202 682Q204 683 217 683Q271 680 344 680Q485 680 506 683H518Q524 677 524 674T522 656Q517 641 513 637H475Q406 636 394 628Q387 624 380 600T313 336Q297 271 279 198T252 88L243 52Q243 48 252 48T311 46H328Q360 46 379 47T428 54T478 72T522 106T564 161Q580 191 594 228T611 270Q616 273 628 273H641Q647 264 647 262T627 203T583 83T557 9Q555 4 553 3T537 0T494 -1Q483 -1 418 -1T294 0H116Q32 0 32 10Q32 17 34 24Q39 43 44 45Q48 46 59 46H65Q92 46 125 49Q139 52 144 61Q147 65 216 339T285 628Q285 635 228 637Z"></path></g></g></g></svg> </span>. Penalizes parameters the most for large data sets.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>AIC</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Akaike information criterion, <span class="steminline"> <svg style="vertical-align: -0.186ex; overflow: visible;" xmlns="http://www.w3.org/2000/svg" width="10.389ex" height="1.756ex" role="img" focusable="false" viewBox="0 -694 4591.8 776"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mn"><path data-c="32" d="M109 429Q82 429 66 447T50 491Q50 562 103 614T235 666Q326 666 387 610T449 465Q449 422 429 383T381 315T301 241Q265 210 201 149L142 93L218 92Q375 92 385 97Q392 99 409 186V189H449V186Q448 183 436 95T421 3V0H50V19V31Q50 38 56 46T86 81Q115 113 136 137Q145 147 170 174T204 211T233 244T261 278T284 308T305 340T320 369T333 401T340 431T343 464Q343 527 309 573T212 619Q179 619 154 602T119 569T109 550Q109 549 114 549Q132 549 151 535T170 489Q170 464 154 447T109 429Z"></path></g><g data-mml-node="mi" transform="translate(500,0)"><path data-c="1D458" d="M121 647Q121 657 125 670T137 683Q138 683 209 688T282 694Q294 694 294 686Q294 679 244 477Q194 279 194 272Q213 282 223 291Q247 309 292 354T362 415Q402 442 438 442Q468 442 485 423T503 369Q503 344 496 327T477 302T456 291T438 288Q418 288 406 299T394 328Q394 353 410 369T442 390L458 393Q446 405 434 405H430Q398 402 367 380T294 316T228 255Q230 254 243 252T267 246T293 238T320 224T342 206T359 180T365 147Q365 130 360 106T354 66Q354 26 381 26Q429 26 459 145Q461 153 479 153H483Q499 153 499 144Q499 139 496 130Q455 -11 378 -11Q333 -11 305 15T277 90Q277 108 280 121T283 145Q283 167 269 183T234 206T200 217T182 220H180Q168 178 159 139T145 81T136 44T129 20T122 7T111 -2Q98 -11 83 -11Q66 -11 57 -1T48 16Q48 26 85 176T158 471L195 616Q196 629 188 632T149 637H144Q134 637 131 637T124 640T121 647Z"></path></g><g data-mml-node="mo" transform="translate(1243.2,0)"><path data-c="2212" d="M84 237T84 250T98 270H679Q694 262 694 250T679 230H98Q84 237 84 250Z"></path></g><g data-mml-node="mn" transform="translate(2243.4,0)"><path data-c="32" d="M109 429Q82 429 66 447T50 491Q50 562 103 614T235 666Q326 666 387 610T449 465Q449 422 429 383T381 315T301 241Q265 210 201 149L142 93L218 92Q375 92 385 97Q392 99 409 186V189H449V186Q448 183 436 95T421 3V0H50V19V31Q50 38 56 46T86 81Q115 113 136 137Q145 147 170 174T204 211T233 244T261 278T284 308T305 340T320 369T333 401T340 431T343 464Q343 527 309 573T212 619Q179 619 154 602T119 569T109 550Q109 549 114 549Q132 549 151 535T170 489Q170 464 154 447T109 429Z"></path></g><g data-mml-node="mi" transform="translate(2910.1,0)"><path data-c="6C" d="M42 46H56Q95 46 103 60V68Q103 77 103 91T103 124T104 167T104 217T104 272T104 329Q104 366 104 407T104 482T104 542T103 586T103 603Q100 622 89 628T44 637H26V660Q26 683 28 683L38 684Q48 685 67 686T104 688Q121 689 141 690T171 693T182 694H185V379Q185 62 186 60Q190 52 198 49Q219 46 247 46H263V0H255L232 1Q209 2 183 2T145 3T107 3T57 1L34 0H26V46H42Z"></path><path data-c="6E" d="M41 46H55Q94 46 102 60V68Q102 77 102 91T102 122T103 161T103 203Q103 234 103 269T102 328V351Q99 370 88 376T43 385H25V408Q25 431 27 431L37 432Q47 433 65 434T102 436Q119 437 138 438T167 441T178 442H181V402Q181 364 182 364T187 369T199 384T218 402T247 421T285 437Q305 442 336 442Q450 438 463 329Q464 322 464 190V104Q464 66 466 59T477 49Q498 46 526 46H542V0H534L510 1Q487 2 460 2T422 3Q319 3 310 0H302V46H318Q379 46 379 62Q380 64 380 200Q379 335 378 343Q372 371 358 385T334 402T308 404Q263 404 229 370Q202 343 195 315T187 232V168V108Q187 78 188 68T191 55T200 49Q221 46 249 46H265V0H257L234 1Q210 2 183 2T145 3Q42 3 33 0H25V46H41Z" transform="translate(278,0)"></path></g><g data-mml-node="mo" transform="translate(3744.1,0)"><path data-c="2061" d=""></path></g><g data-mml-node="mi" transform="translate(3910.8,0)"><path data-c="1D43F" d="M228 637Q194 637 192 641Q191 643 191 649Q191 673 202 682Q204 683 217 683Q271 680 344 680Q485 680 506 683H518Q524 677 524 674T522 656Q517 641 513 637H475Q406 636 394 628Q387 624 380 600T313 336Q297 271 279 198T252 88L243 52Q243 48 252 48T311 46H328Q360 46 379 47T428 54T478 72T522 106T564 161Q580 191 594 228T611 270Q616 273 628 273H641Q647 264 647 262T627 203T583 83T557 9Q555 4 553 3T537 0T494 -1Q483 -1 418 -1T294 0H116Q32 0 32 10Q32 17 34 24Q39 43 44 45Q48 46 59 46H65Q92 46 125 49Q139 52 144 61Q147 65 216 339T285 628Q285 635 228 637Z"></path></g></g></g></svg> </span>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>AICC</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AIC corrected for small samples.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>KOLMOGOROV_SMIRNOV</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Largest difference between the fitted and the empirical cumulative distributions. It does not penalize parameters.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Here <span class="steminline"> <svg style="vertical-align: -0.025ex; overflow: visible;" xmlns="http://www.w3.org/2000/svg" width="1.179ex" height="1.595ex" role="img" focusable="false" viewBox="0 -694 521 705"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><path data-c="1D458" d="M121 647Q121 657 125 670T137 683Q138 683 209 688T282 694Q294 694 294 686Q294 679 244 477Q194 279 194 272Q213 282 223 291Q247 309 292 354T362 415Q402 442 438 442Q468 442 485 423T503 369Q503 344 496 327T477 302T456 291T438 288Q418 288 406 299T394 328Q394 353 410 369T442 390L458 393Q446 405 434 405H430Q398 402 367 380T294 316T228 255Q230 254 243 252T267 246T293 238T320 224T342 206T359 180T365 147Q365 130 360 106T354 66Q354 26 381 26Q429 26 459 145Q461 153 479 153H483Q499 153 499 144Q499 139 496 130Q455 -11 378 -11Q333 -11 305 15T277 90Q277 108 280 121T283 145Q283 167 269 183T234 206T200 217T182 220H180Q168 178 159 139T145 81T136 44T129 20T122 7T111 -2Q98 -11 83 -11Q66 -11 57 -1T48 16Q48 26 85 176T158 471L195 616Q196 629 188 632T149 637H144Q134 637 131 637T124 640T121 647Z"></path></g></g></g></svg> </span> is the number of parameters, <span class="steminline"> <svg style="vertical-align: -0.025ex; overflow: visible;" xmlns="http://www.w3.org/2000/svg" width="1.357ex" height="1.025ex" role="img" focusable="false" viewBox="0 -442 600 453"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><path data-c="1D45B" d="M21 287Q22 293 24 303T36 341T56 388T89 425T135 442Q171 442 195 424T225 390T231 369Q231 367 232 367L243 378Q304 442 382 442Q436 442 469 415T503 336T465 179T427 52Q427 26 444 26Q450 26 453 27Q482 32 505 65T540 145Q542 153 560 153Q580 153 580 145Q580 144 576 130Q568 101 554 73T508 17T439 -10Q392 -10 371 17T350 73Q350 92 386 193T423 345Q423 404 379 404H374Q288 404 229 303L222 291L189 157Q156 26 151 16Q138 -11 108 -11Q95 -11 87 -5T76 7T74 17Q74 30 112 180T152 343Q153 348 153 366Q153 405 129 405Q91 405 66 305Q60 285 60 284Q58 278 41 278H27Q21 284 21 287Z"></path></g></g></g></svg> </span> the number of samples and <span class="steminline"> <svg style="vertical-align: 0; overflow: visible;" xmlns="http://www.w3.org/2000/svg" width="1.541ex" height="1.545ex" role="img" focusable="false" viewBox="0 -683 681 683"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><path data-c="1D43F" d="M228 637Q194 637 192 641Q191 643 191 649Q191 673 202 682Q204 683 217 683Q271 680 344 680Q485 680 506 683H518Q524 677 524 674T522 656Q517 641 513 637H475Q406 636 394 628Q387 624 380 600T313 336Q297 271 279 198T252 88L243 52Q243 48 252 48T311 46H328Q360 46 379 47T428 54T478 72T522 106T564 161Q580 191 594 228T611 270Q616 273 628 273H641Q647 264 647 262T627 203T583 83T557 9Q555 4 553 3T537 0T494 -1Q483 -1 418 -1T294 0H116Q32 0 32 10Q32 17 34 24Q39 43 44 45Q48 46 59 46H65Q92 46 125 49Q139 52 144 61Q147 65 216 339T285 628Q285 635 228 637Z"></path></g></g></g></svg> </span> the likelihood.
+Scores can only be compared between fits of the same samples.
+Fits with equal scores are sorted by number of parameters, fewest first, and then by the order of <code>DistributionType</code>.</p>
+</div>
+<div class="paragraph">
+<p>The candidates are all the distributions of the kind of the detector by default.
+Restrict them when some are meaningless for the data, or to save time:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.DistributionType;
+import com.irurueta.statistics.SelectionCriterion;
+import java.util.EnumSet;
+
+detector.setCriterion(SelectionCriterion.AIC);
+detector.setCandidates(EnumSet.of(DistributionType.NORMAL, DistributionType.LAPLACE, DistributionType.LOGISTIC));</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>An empty set, or a type of the other kind, throws <code>IllegalArgumentException</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_estimate_one_distribution"><a class="anchor" href="#_estimate_one_distribution"></a>Estimate one distribution</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>fit(DistributionType)</code> estimates the parameters of one distribution, even if it is not a candidate:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.DistributionFit;
+import com.irurueta.statistics.DistributionType;
+import com.irurueta.statistics.GammaDist;
+
+final var gamma = detector.fit(DistributionType.GAMMA)
+        .map(DistributionFit::getDistribution)
+        .map(GammaDist.class::cast);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Every call returns a new distribution instance.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_when_a_candidate_is_left_out"><a class="anchor" href="#_when_a_candidate_is_left_out"></a>When a candidate is left out</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A candidate is not part of the results, and <code>fit(type)</code> returns an empty <code>Optional</code>, when:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>there are not more samples than parameters of the distribution;</p>
+</li>
+<li>
+<p>some sample is outside its support, or the samples are degenerate (see the table below);</p>
+</li>
+<li>
+<p>there is no finite maximum of the likelihood;</p>
+</li>
+<li>
+<p>an iterative method does not converge; or</p>
+</li>
+<li>
+<p>the likelihood or the Kolmogorov-Smirnov distance of the estimate is not finite.</p>
+</li>
+</ul>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 40%;">
+<col style="width: 60%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Distribution</th>
+<th class="tableblock halign-left valign-top">Samples needed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Uniform, normal, logistic, Laplace, triangular, Gumbel</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not all equal</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Cauchy</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fewer than half of them equal to the same value</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Student&#8217;s t</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not all equal, and not so repeated that the range of degrees of freedom is empty</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Exponential</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not negative, and not all zero</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Rayleigh, chi-squared, Kolmogorov-Smirnov</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Positive</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Lognormal, Weibull, Pareto, gamma, F</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Positive and not all equal</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Beta</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Strictly between 0 and 1, not all equal, with estimates between <span class="steminline"> <svg style="vertical-align: -0.05ex; overflow: visible;" xmlns="http://www.w3.org/2000/svg" width="4.495ex" height="2.005ex" role="img" focusable="false" viewBox="0 -864 1986.7 886"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msup"><g data-mml-node="mn"><path data-c="31" d="M213 578L200 573Q186 568 160 563T102 556H83V602H102Q149 604 189 617T245 641T273 663Q275 666 285 666Q294 666 302 660V361L303 61Q310 54 315 52T339 48T401 46H427V0H416Q395 3 257 3Q121 3 100 0H88V46H114Q136 46 152 46T177 47T193 50T201 52T207 57T213 61V578Z"></path><path data-c="30" d="M96 585Q152 666 249 666Q297 666 345 640T423 548Q460 465 460 320Q460 165 417 83Q397 41 362 16T301 -15T250 -22Q224 -22 198 -16T137 16T82 83Q39 165 39 320Q39 494 96 585ZM321 597Q291 629 250 629Q208 629 178 597Q153 571 145 525T137 333Q137 175 145 125T181 46Q209 16 250 16Q290 16 318 46Q347 76 354 130T362 333Q362 478 354 524T321 597Z" transform="translate(500,0)"></path></g><g data-mml-node="TeXAtom" transform="translate(1033,393.1) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mo"><path data-c="2212" d="M84 237T84 250T98 270H679Q694 262 694 250T679 230H98Q84 237 84 250Z"></path></g><g data-mml-node="mn" transform="translate(778,0)"><path data-c="38" d="M70 417T70 494T124 618T248 666Q319 666 374 624T429 515Q429 485 418 459T392 417T361 389T335 371T324 363L338 354Q352 344 366 334T382 323Q457 264 457 174Q457 95 399 37T249 -22Q159 -22 101 29T43 155Q43 263 172 335L154 348Q133 361 127 368Q70 417 70 494ZM286 386L292 390Q298 394 301 396T311 403T323 413T334 425T345 438T355 454T364 471T369 491T371 513Q371 556 342 586T275 624Q268 625 242 625Q201 625 165 599T128 534Q128 511 141 492T167 463T217 431Q224 426 228 424L286 386ZM250 21Q308 21 350 55T392 137Q392 154 387 169T375 194T353 216T330 234T301 253T274 270Q260 279 244 289T218 306L210 311Q204 311 181 294T133 239T107 157Q107 98 150 60T250 21Z"></path></g></g></g></g></g></svg> </span> and <span class="steminline"> <svg style="vertical-align: -0.05ex; overflow: visible;" xmlns="http://www.w3.org/2000/svg" width="3.25ex" height="2.005ex" role="img" focusable="false" viewBox="0 -864 1436.6 886"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msup"><g data-mml-node="mn"><path data-c="31" d="M213 578L200 573Q186 568 160 563T102 556H83V602H102Q149 604 189 617T245 641T273 663Q275 666 285 666Q294 666 302 660V361L303 61Q310 54 315 52T339 48T401 46H427V0H416Q395 3 257 3Q121 3 100 0H88V46H114Q136 46 152 46T177 47T193 50T201 52T207 57T213 61V578Z"></path><path data-c="30" d="M96 585Q152 666 249 666Q297 666 345 640T423 548Q460 465 460 320Q460 165 417 83Q397 41 362 16T301 -15T250 -22Q224 -22 198 -16T137 16T82 83Q39 165 39 320Q39 494 96 585ZM321 597Q291 629 250 629Q208 629 178 597Q153 571 145 525T137 333Q137 175 145 125T181 46Q209 16 250 16Q290 16 318 46Q347 76 354 130T362 333Q362 478 354 524T321 597Z" transform="translate(500,0)"></path></g><g data-mml-node="mn" transform="translate(1033,393.1) scale(0.707)"><path data-c="38" d="M70 417T70 494T124 618T248 666Q319 666 374 624T429 515Q429 485 418 459T392 417T361 389T335 371T324 363L338 354Q352 344 366 334T382 323Q457 264 457 174Q457 95 399 37T249 -22Q159 -22 101 29T43 155Q43 263 172 335L154 348Q133 361 127 368Q70 417 70 494ZM286 386L292 390Q298 394 301 396T311 403T323 413T334 425T345 438T355 454T364 471T369 491T371 513Q371 556 342 586T275 624Q268 625 242 625Q201 625 165 599T128 534Q128 511 141 492T167 463T217 431Q224 426 228 424L286 386ZM250 21Q308 21 350 55T392 137Q392 154 387 169T375 194T353 216T330 234T301 253T274 270Q260 279 244 289T218 306L210 311Q204 311 181 294T133 239T107 157Q107 98 150 60T250 21Z"></path></g></g></g></g></svg> </span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Poisson, geometric</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not negative, and not all zero</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Binomial</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not negative, not all equal, with a variance smaller than the mean</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_limits"><a class="anchor" href="#_limits"></a>Limits</h2>
+<div class="sectionbody">
+<div class="dlist">
+<dl>
+<dt class="hdlist1">Approximation above the capacity</dt>
+<dd>
+<p>A detector keeps the distinct values of the samples and how many times each appears.
+This is exact up to 16384 distinct values, which can be changed with the constructor argument (<code>DistributionDetector.MIN_CAPACITY</code>, 1000, at least).
+Above that, neighbouring values are merged, <code>isExact</code> returns <code>false</code>, and estimates, likelihoods, scores and distances are approximations.
+The minimum and the maximum are always kept exactly.
+Each merged point keeps the mean, the variance and the range of its samples, so that likelihoods stay comparable between distributions; a smaller capacity still makes the choice between similar distributions less reliable.
+The Kolmogorov-Smirnov distance differs from the one to the exact samples by at most the fraction of samples held by the largest merged point.</p>
+</dd>
+<dt class="hdlist1">Restricted estimates</dt>
+<dd>
+<p>The degrees of freedom of Student&#8217;s t distribution are at most <span class="steminline"> <svg style="vertical-align: -0.05ex; overflow: visible;" xmlns="http://www.w3.org/2000/svg" width="3.25ex" height="2.005ex" role="img" focusable="false" viewBox="0 -864 1436.6 886"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msup"><g data-mml-node="mn"><path data-c="31" d="M213 578L200 573Q186 568 160 563T102 556H83V602H102Q149 604 189 617T245 641T273 663Q275 666 285 666Q294 666 302 660V361L303 61Q310 54 315 52T339 48T401 46H427V0H416Q395 3 257 3Q121 3 100 0H88V46H114Q136 46 152 46T177 47T193 50T201 52T207 57T213 61V578Z"></path><path data-c="30" d="M96 585Q152 666 249 666Q297 666 345 640T423 548Q460 465 460 320Q460 165 417 83Q397 41 362 16T301 -15T250 -22Q224 -22 198 -16T137 16T82 83Q39 165 39 320Q39 494 96 585ZM321 597Q291 629 250 629Q208 629 178 597Q153 571 145 525T137 333Q137 175 145 125T181 46Q209 16 250 16Q290 16 318 46Q347 76 354 130T362 333Q362 478 354 524T321 597Z" transform="translate(500,0)"></path></g><g data-mml-node="mn" transform="translate(1033,393.1) scale(0.707)"><path data-c="36" d="M42 313Q42 476 123 571T303 666Q372 666 402 630T432 550Q432 525 418 510T379 495Q356 495 341 509T326 548Q326 592 373 601Q351 623 311 626Q240 626 194 566Q147 500 147 364L148 360Q153 366 156 373Q197 433 263 433H267Q313 433 348 414Q372 400 396 374T435 317Q456 268 456 210V192Q456 169 451 149Q440 90 387 34T253 -22Q225 -22 199 -14T143 16T92 75T56 172T42 313ZM257 397Q227 397 205 380T171 335T154 278T148 216Q148 133 160 97T198 39Q222 21 251 21Q302 21 329 59Q342 77 347 104T352 209Q352 289 347 316T329 361Q302 397 257 397Z"></path></g></g></g></g></svg> </span>, with a lower bound of at least 0.1 that grows for small or repeated samples, so that the likelihood stays bounded.
+Both degrees of freedom of the F distribution are between 0.01 and <span class="steminline"> <svg style="vertical-align: -0.05ex; overflow: visible;" xmlns="http://www.w3.org/2000/svg" width="3.25ex" height="2.005ex" role="img" focusable="false" viewBox="0 -864 1436.6 886"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msup"><g data-mml-node="mn"><path data-c="31" d="M213 578L200 573Q186 568 160 563T102 556H83V602H102Q149 604 189 617T245 641T273 663Q275 666 285 666Q294 666 302 660V361L303 61Q310 54 315 52T339 48T401 46H427V0H416Q395 3 257 3Q121 3 100 0H88V46H114Q136 46 152 46T177 47T193 50T201 52T207 57T213 61V578Z"></path><path data-c="30" d="M96 585Q152 666 249 666Q297 666 345 640T423 548Q460 465 460 320Q460 165 417 83Q397 41 362 16T301 -15T250 -22Q224 -22 198 -16T137 16T82 83Q39 165 39 320Q39 494 96 585ZM321 597Q291 629 250 629Q208 629 178 597Q153 571 145 525T137 333Q137 175 145 125T181 46Q209 16 250 16Q290 16 318 46Q347 76 354 130T362 333Q362 478 354 524T321 597Z" transform="translate(500,0)"></path></g><g data-mml-node="mn" transform="translate(1033,393.1) scale(0.707)"><path data-c="36" d="M42 313Q42 476 123 571T303 666Q372 666 402 630T432 550Q432 525 418 510T379 495Q356 495 341 509T326 548Q326 592 373 601Q351 623 311 626Q240 626 194 566Q147 500 147 364L148 360Q153 366 156 373Q197 433 263 433H267Q313 433 348 414Q372 400 396 374T435 317Q456 268 456 210V192Q456 169 451 149Q440 90 387 34T253 -22Q225 -22 199 -14T143 16T92 75T56 172T42 313ZM257 397Q227 397 205 380T171 335T154 278T148 216Q148 133 160 97T198 39Q222 21 251 21Q302 21 329 59Q342 77 347 104T352 209Q352 289 347 316T329 361Q302 397 257 397Z"></path></g></g></g></g></svg> </span>.</p>
+</dd>
+<dt class="hdlist1">No goodness of fit test</dt>
+<dd>
+<p>The first fit is the best of the candidates, which does not imply that it is a good one.
+No p-value is reported, since that of the Kolmogorov-Smirnov test is not valid when the parameters have been estimated from the same samples.</p>
+</dd>
+<dt class="hdlist1">Small samples and similar distributions</dt>
+<dd>
+<p>With few samples, several distributions usually explain them similarly well.
+A distribution that is a special case of another one is preferred by BIC because it has fewer parameters, but with a small error rate.
+Two distributions with the same number of parameters can coincide, and then noise decides between them: the exponential distribution of rate 0.5 is the chi-squared distribution with 2 degrees of freedom.
+The F distribution fits most positive data, and Student&#8217;s t distribution tends to the normal one, both with large degrees of freedom.</p>
+</dd>
+<dt class="hdlist1">Thread safety</dt>
+<dd>
+<p>Detectors are not thread safe, not even for concurrent reads, because reading updates internal caches.</p>
+</dd>
+</dl>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_api_reference"><a class="anchor" href="#_api_reference"></a>API reference</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Class</th>
+<th class="tableblock halign-left valign-top">Links</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>DistributionDetector</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionDetector.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionDetector.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ContinuousDistributionDetector</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>DiscreteDistributionDetector</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DiscreteDistributionDetector.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DiscreteDistributionDetector.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>DistributionFit</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionFit.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionFit.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>DistributionType</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionType.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionType.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>SelectionCriterion</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/SelectionCriterion.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/SelectionCriterion.java">source</a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>Made with ♥ from <strong>BCN</strong></p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script defer src="../../pagefind/pagefind-ui.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var el = document.getElementById('search')
+    if (!el || typeof PagefindUI === 'undefined') return
+    new PagefindUI({ element: '#search', showSubResults: true })
+    el.classList.add('is-ready')
+  })
+</script>
+  </body>
+</html>

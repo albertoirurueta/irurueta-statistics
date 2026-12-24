@@ -1,0 +1,350 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BinomialRandomizer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">BinomialRandomizer.java</span></div><h1>BinomialRandomizer.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Random;
+
+/**
+ * Generates pseudo-random values following a binomial distribution, that is, the number of successes obtained in
+ * {@code n &gt; 0} independent trials, each of them succeeding with probability {@code 0 &lt; p &lt; 1}, as defined by
+ * {@link BinomialDist}. By default, {@code n} is equal to {@link #DEFAULT_N} and the success probability to
+ * {@link #DEFAULT_SUCCESS_PROBABILITY}.
+ * &lt;p&gt;
+ * Generated values are integers in the range {@code [0, n]}, hence they are never {@code NaN} and they never exceed
+ * {@link Integer#MAX_VALUE}, the upper limit of {@link DiscreteDistribution}.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Values are generated for {@code s = min(p, 1 - p)}, and {@code n - k} is returned instead of {@code k} when
+ * {@code p &gt; 0.5}:
+ * &lt;/p&gt;
+ * &lt;ul&gt;
+ *     &lt;li&gt;for {@code n s &lt; 10}, by sequential inversion of the cumulative distribution function (&lt;i&gt;Numerical
+ *     Recipes, 3rd Edition&lt;/i&gt;, §7.3), starting from the probability of zero successes;&lt;/li&gt;
+ *     &lt;li&gt;for {@code n s &gt;= 10}, by the transformed rejection method with squeeze BTRS of W. Hörmann, &lt;i&gt;The
+ *     generation of binomial random variates&lt;/i&gt;, Journal of Statistical Computation and Simulation 46 (1993).&lt;/li&gt;
+ * &lt;/ul&gt;
+ * &lt;p&gt;
+ * For very large values of {@code n}, the accuracy of the rejection method is limited by that of the logarithms of
+ * factorials.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Instances are not thread-safe.
+ * &lt;/p&gt;
+ */
+public final class BinomialRandomizer extends ParametricRandomizer&lt;BinomialDist&gt; {
+
+    /**
+     * Number of trials used if none is provided.
+     */
+    public static final int DEFAULT_N = 1;
+
+    /**
+     * Success probability used if none is provided.
+     */
+    public static final double DEFAULT_SUCCESS_PROBABILITY = 0.5;
+
+    /**
+     * Mean number of successes from which the rejection method is used instead of inversion.
+     */
+    private static final double REJECTION_THRESHOLD = 10.0;
+
+    /**
+     * Constant term of the BTRS parameter b.
+     */
+    private static final double B_OFFSET = 1.15;
+
+    /**
+     * Factor of the standard deviation in the BTRS parameter b.
+     */
+    private static final double B_FACTOR = 2.53;
+
+    /**
+     * Constant term of the BTRS parameter a.
+     */
+    private static final double A_OFFSET = -0.0873;
+
+    /**
+     * Factor of b in the BTRS parameter a.
+     */
+    private static final double A_B_FACTOR = 0.0248;
+
+    /**
+     * Factor of the success probability in the BTRS parameter a.
+     */
+    private static final double A_PROBABILITY_FACTOR = 0.01;
+
+    /**
+     * Constant term of the BTRS squeeze limit vr.
+     */
+    private static final double VR_OFFSET = 0.92;
+
+    /**
+     * Numerator of the term of the BTRS squeeze limit vr depending on b.
+     */
+    private static final double VR_NUMERATOR = 4.2;
+
+    /**
+     * Constant term of the BTRS parameter alpha.
+     */
+    private static final double ALPHA_OFFSET = 2.83;
+
+    /**
+     * Numerator of the term of the BTRS parameter alpha depending on b.
+     */
+    private static final double ALPHA_NUMERATOR = 5.1;
+
+    /**
+     * Smallest value of us for which the BTRS squeeze can be applied.
+     */
+    private static final double SQUEEZE_LIMIT = 0.07;
+
+    /**
+     * Distribution of the generated values, which holds and validates the parameters.
+     */
+    private final BinomialDist distribution;
+
+    /**
+     * Constructor using default parameters and a default {@link Random} instance.
+     */
+    public BinomialRandomizer() {
+<span class="fc" id="L123">        this(new Random());</span>
+<span class="fc" id="L124">    }</span>
+
+    /**
+     * Constructor using a default {@link Random} instance.
+     *
+     * @param n                  number of trials, greater than zero.
+     * @param successProbability probability of success of each trial, between 0 and 1 (both excluded).
+     * @throws IllegalArgumentException if any parameter is outside its domain.
+     */
+    public BinomialRandomizer(final int n, final double successProbability) {
+<span class="fc" id="L134">        this(new Random(), n, successProbability);</span>
+<span class="fc" id="L135">    }</span>
+
+    /**
+     * Constructor using default parameters.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @throws NullPointerException if {@code internalRandom} is {@code null}.
+     */
+    public BinomialRandomizer(final Random internalRandom) {
+<span class="fc" id="L144">        this(internalRandom, DEFAULT_N, DEFAULT_SUCCESS_PROBABILITY);</span>
+<span class="fc" id="L145">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param internalRandom     instance in charge of generating pseudo-random values.
+     * @param n                  number of trials, greater than zero.
+     * @param successProbability probability of success of each trial, between 0 and 1 (both excluded).
+     * @throws NullPointerException     if {@code internalRandom} is {@code null}.
+     * @throws IllegalArgumentException if any parameter is outside its domain.
+     */
+    public BinomialRandomizer(final Random internalRandom, final int n, final double successProbability) {
+<span class="fc" id="L157">        super(internalRandom);</span>
+<span class="fc" id="L158">        distribution = new BinomialDist(n, successProbability);</span>
+<span class="fc" id="L159">    }</span>
+
+    /**
+     * Constructor using a default {@link Random} instance.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    public BinomialRandomizer(final BinomialDist distribution) {
+<span class="fc" id="L168">        this(new Random(), distribution);</span>
+<span class="fc" id="L169">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose parameters are copied.
+     * @throws NullPointerException if {@code internalRandom} or {@code distribution} is {@code null}.
+     */
+    public BinomialRandomizer(final Random internalRandom, final BinomialDist distribution) {
+<span class="fc" id="L179">        super(internalRandom);</span>
+<span class="fc" id="L180">        this.distribution = new BinomialDist(distribution);</span>
+<span class="fc" id="L181">    }</span>
+
+    /**
+     * Gets the number of trials.
+     *
+     * @return number of trials.
+     */
+    public int getN() {
+<span class="fc" id="L189">        return distribution.getN();</span>
+    }
+
+    /**
+     * Sets the number of trials.
+     *
+     * @param n number of trials, greater than zero.
+     * @throws IllegalArgumentException if the value is not greater than zero.
+     */
+    public void setN(final int n) {
+<span class="fc" id="L199">        distribution.setN(n);</span>
+<span class="fc" id="L200">    }</span>
+
+    /**
+     * Gets the probability of success of each trial.
+     *
+     * @return probability of success.
+     */
+    public double getSuccessProbability() {
+<span class="fc" id="L208">        return distribution.getSuccessProbability();</span>
+    }
+
+    /**
+     * Sets the probability of success of each trial.
+     *
+     * @param successProbability probability of success, between 0 and 1 (both excluded).
+     * @throws IllegalArgumentException if the value is outside its domain.
+     */
+    public void setSuccessProbability(final double successProbability) {
+<span class="fc" id="L218">        distribution.setSuccessProbability(successProbability);</span>
+<span class="fc" id="L219">    }</span>
+
+    /**
+     * Returns the distribution followed by the values generated by the requests that receive no distribution.
+     *
+     * @return a new instance on each call, holding the parameters of this randomizer.
+     */
+    @Override
+    public BinomialDist getDistribution() {
+<span class="fc" id="L228">        return new BinomialDist(distribution);</span>
+    }
+
+    /**
+     * Sets the parameters of this randomizer to those of the provided distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    @Override
+    public void setDistribution(final BinomialDist distribution) {
+<span class="fc" id="L239">        this.distribution.copyFrom(distribution);</span>
+<span class="fc" id="L240">    }</span>
+
+    /**
+     * Returns next random value following the binomial distribution of this instance.
+     *
+     * @return next random number of successes, an integer in the range {@code [0, n]}.
+     */
+    @Override
+    public double nextDouble() {
+<span class="fc" id="L249">        return generate(distribution);</span>
+    }
+
+    /**
+     * Gets the type of this randomizer.
+     *
+     * @return {@link RandomizerType#BINOMIAL_RANDOMIZER}.
+     */
+    @Override
+    public RandomizerType getType() {
+<span class="fc" id="L259">        return RandomizerType.BINOMIAL_RANDOMIZER;</span>
+    }
+
+    /**
+     * Generates a value following the provided distribution.
+     *
+     * @param sampled distribution followed by the generated value, already validated.
+     * @return next random value, an integer number of successes in the range {@code [0, n]}.
+     */
+    @Override
+    protected double generate(final BinomialDist sampled) {
+<span class="fc" id="L270">        final var n = sampled.getN();</span>
+<span class="fc" id="L271">        final var p = sampled.getSuccessProbability();</span>
+<span class="fc" id="L272">        final var s = Math.min(p, 1.0 - p);</span>
+
+<span class="fc bfc" id="L274" title="All 2 branches covered.">        final var k = n * s &lt; REJECTION_THRESHOLD ? nextByInversion(n, s) : nextByRejection(n, s);</span>
+
+<span class="fc bfc" id="L276" title="All 2 branches covered.">        return p &gt; 0.5 ? n - k : k;</span>
+    }
+
+    /**
+     * Generates a number of successes by sequential inversion of the cumulative distribution function.
+     *
+     * @param n number of trials.
+     * @param s success probability, not greater than 0.5, such that {@code n s} is small.
+     * @return number of successes.
+     */
+    private int nextByInversion(final int n, final double s) {
+<span class="fc" id="L287">        final var zeroProbability = Math.exp(n * Math.log1p(-s));</span>
+<span class="fc" id="L288">        final var odds = s / (1.0 - s);</span>
+
+<span class="fc" id="L290">        var u = nextOpenUniform();</span>
+<span class="fc" id="L291">        var probability = zeroProbability;</span>
+<span class="fc" id="L292">        var k = 0;</span>
+<span class="fc bfc" id="L293" title="All 2 branches covered.">        while (u &gt; probability) {</span>
+<span class="fc" id="L294">            u -= probability;</span>
+            // once the probability underflows, no larger k can be reached either
+<span class="pc bpc" id="L296" title="1 of 4 branches missed.">            if (k == n || probability == 0.0) {</span>
+                // rounding errors exhausted the support: start again
+<span class="fc" id="L298">                u = nextOpenUniform();</span>
+<span class="fc" id="L299">                probability = zeroProbability;</span>
+<span class="fc" id="L300">                k = 0;</span>
+            } else {
+<span class="fc" id="L302">                k++;</span>
+<span class="fc" id="L303">                probability *= odds * (n - k + 1) / k;</span>
+            }
+        }
+
+<span class="fc" id="L307">        return k;</span>
+    }
+
+    /**
+     * Generates a number of successes using the BTRS transformed rejection method.
+     *
+     * @param n number of trials.
+     * @param s success probability, not greater than 0.5, such that {@code n s} is large.
+     * @return number of successes.
+     */
+    private int nextByRejection(final int n, final double s) {
+<span class="fc" id="L318">        final var sigma = Math.sqrt(n * s * (1.0 - s));</span>
+<span class="fc" id="L319">        final var b = B_OFFSET + B_FACTOR * sigma;</span>
+<span class="fc" id="L320">        final var a = A_OFFSET + A_B_FACTOR * b + A_PROBABILITY_FACTOR * s;</span>
+<span class="fc" id="L321">        final var c = n * s + 0.5;</span>
+<span class="fc" id="L322">        final var vr = VR_OFFSET - VR_NUMERATOR / b;</span>
+<span class="fc" id="L323">        final var alpha = (ALPHA_OFFSET + ALPHA_NUMERATOR / b) * sigma;</span>
+        // double arithmetic so that n + 1 does not overflow
+<span class="fc" id="L325">        final var m = (int) Math.floor((n + 1.0) * s);</span>
+<span class="fc" id="L326">        final var h = Gamma.factln(m) + Gamma.factln(n - m);</span>
+<span class="fc" id="L327">        final var logOdds = Math.log(s / (1.0 - s));</span>
+
+        while (true) {
+<span class="fc" id="L330">            final var u = nextOpenUniform() - 0.5;</span>
+<span class="fc" id="L331">            var v = nextOpenUniform();</span>
+<span class="fc" id="L332">            final var us = 0.5 - Math.abs(u);</span>
+<span class="fc" id="L333">            final var candidate = Math.floor((2.0 * a / us + b) * u + c);</span>
+<span class="fc bfc" id="L334" title="All 4 branches covered.">            if (candidate &lt; 0.0 || candidate &gt; n) {</span>
+<span class="fc" id="L335">                continue;</span>
+            }
+
+<span class="fc" id="L338">            final var k = (int) candidate;</span>
+<span class="fc bfc" id="L339" title="All 4 branches covered.">            if (us &gt;= SQUEEZE_LIMIT &amp;&amp; v &lt;= vr) {</span>
+<span class="fc" id="L340">                return k;</span>
+            }
+
+<span class="fc" id="L343">            v = Math.log(v * alpha / (a / (us * us) + b));</span>
+<span class="fc bfc" id="L344" title="All 2 branches covered.">            if (v &lt;= h - Gamma.factln(k) - Gamma.factln(n - k) + (k - m) * logOdds) {</span>
+<span class="fc" id="L345">                return k;</span>
+            }
+<span class="fc" id="L347">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

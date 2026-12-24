@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LognormalEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">LognormalEstimator.java</span></div><h1>LognormalEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Optional;
+
+/**
+ * Maximum likelihood estimator of a {@link LognormalDist}: the mean and standard deviation, dividing by the number of
+ * samples, of their logarithms. It cannot be fitted if there are no samples, any of them is not positive, or all of
+ * them are equal.
+ */
+<span class="fc" id="L25">final class LognormalEstimator implements DistributionEstimator&lt;LognormalDist&gt; {</span>
+
+    /**
+     * Logarithm of the square root of two pi.
+     */
+<span class="fc" id="L30">    private static final double LOG_SQRT_TWO_PI = 0.5 * Math.log(2.0 * Math.PI);</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public DistributionType getType() {
+<span class="fc" id="L37">        return DistributionType.LOGNORMAL;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Optional&lt;LognormalDist&gt; estimate(final SampleSummary samples) {
+<span class="fc" id="L45">        final var min = samples.min();</span>
+        // comparisons with NaN, obtained when there are no samples, are false
+<span class="fc bfc" id="L47" title="All 4 branches covered.">        if (!(min &gt; 0.0 &amp;&amp; min &lt; samples.max())) {</span>
+<span class="fc" id="L48">            return Optional.empty();</span>
+        }
+<span class="fc" id="L50">        final var count = (double) samples.getCount();</span>
+<span class="fc" id="L51">        final var mu = samples.sum(x -&gt; Math.log(x) / count);</span>
+<span class="fc" id="L52">        final var variance = samples.sum(x -&gt; {</span>
+<span class="fc" id="L53">            final var diff = Math.log(x) - mu;</span>
+<span class="fc" id="L54">            return diff * diff / count;</span>
+        });
+        // different samples can have equal logarithms
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        return variance &gt; 0.0 ? Optional.of(new LognormalDist(mu, Math.sqrt(variance))) : Optional.empty();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double logP(final double x, final LognormalDist distribution) {
+<span class="fc bfc" id="L65" title="All 4 branches covered.">        if (!(x &gt; 0.0) || x == Double.POSITIVE_INFINITY) {</span>
+<span class="fc" id="L66">            return Double.NEGATIVE_INFINITY;</span>
+        }
+<span class="fc" id="L68">        final var sig = distribution.getSig();</span>
+<span class="fc" id="L69">        final var logX = Math.log(x);</span>
+<span class="fc" id="L70">        final var z = (logX - distribution.getMu()) / sig;</span>
+<span class="fc" id="L71">        return -0.5 * z * z - logX - Math.log(sig) - LOG_SQRT_TWO_PI;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double cdf(final double x, final LognormalDist distribution) {
+<span class="fc" id="L79">        return distribution.cdf(x);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

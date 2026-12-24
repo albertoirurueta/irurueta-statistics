@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DiscreteQuantileSearch.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">DiscreteQuantileSearch.java</span></div><h1>DiscreteQuantileSearch.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Inverts the cumulative distribution function of a discrete distribution supported on {@code [0, max]}.
+ * &lt;p&gt;
+ * Starting at an initial guess, a bracket containing the solution is expanded with doubling steps and then bisected, so
+ * the number of evaluations grows with the logarithm of the distance between the guess and the solution.
+ * &lt;/p&gt;
+ */
+final class DiscreteQuantileSearch {
+
+    /**
+     * Value right below the support, where the cumulative distribution function is zero by definition.
+     */
+    private static final long BELOW_SUPPORT = -1L;
+
+    /**
+     * Constructor. Prevents instantiation of this utility class.
+     */
+    private DiscreteQuantileSearch() {
+    }
+
+    /**
+     * Finds the smallest {@code k} in {@code [0, max]} for which {@code cdf(k) &gt;= p}.
+     *
+     * @param p     probability to be reached.
+     * @param guess value where the search starts. Values outside {@code [0, max]} are moved to the closest bound.
+     * @param max   largest value of the support, which must not be negative.
+     * @param cdf   non-decreasing cumulative distribution function, only evaluated within {@code [0, max]}.
+     * @return the smallest {@code k} for which {@code cdf(k) &gt;= p}, or {@code max} if no smaller value qualifies.
+     * @param &lt;E&gt;   type of the exception thrown by {@code cdf}.
+     * @throws E if the evaluation of {@code cdf} fails.
+     */
+    static &lt;E extends Exception&gt; int search(final double p, final int guess, final int max, final IntCdf&lt;E&gt; cdf)
+            throws E {
+<span class="fc" id="L51">        final var start = Math.clamp(guess, 0, max);</span>
+
+        // low never qualifies, while high either qualifies or is equal to max
+        long low;
+        long high;
+<span class="fc" id="L56">        var step = 1L;</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (cdf.cdf(start) &gt;= p) {</span>
+<span class="fc" id="L58">            high = start;</span>
+<span class="fc" id="L59">            low = high - step;</span>
+<span class="fc bfc" id="L60" title="All 4 branches covered.">            while (low &gt; BELOW_SUPPORT &amp;&amp; cdf.cdf((int) low) &gt;= p) {</span>
+<span class="fc" id="L61">                high = low;</span>
+<span class="fc" id="L62">                step *= 2;</span>
+<span class="fc" id="L63">                low = high - step;</span>
+            }
+<span class="fc" id="L65">            low = Math.max(low, BELOW_SUPPORT);</span>
+        } else {
+<span class="fc" id="L67">            low = start;</span>
+<span class="fc" id="L68">            high = low + step;</span>
+<span class="fc bfc" id="L69" title="All 4 branches covered.">            while (high &lt; max &amp;&amp; cdf.cdf((int) high) &lt; p) {</span>
+<span class="fc" id="L70">                low = high;</span>
+<span class="fc" id="L71">                step *= 2;</span>
+<span class="fc" id="L72">                high = low + step;</span>
+            }
+<span class="fc" id="L74">            high = Math.min(high, max);</span>
+        }
+
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        while (high - low &gt; 1) {</span>
+<span class="fc" id="L78">            final var middle = low + (high - low) / 2;</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">            if (cdf.cdf((int) middle) &gt;= p) {</span>
+<span class="fc" id="L80">                high = middle;</span>
+            } else {
+<span class="fc" id="L82">                low = middle;</span>
+            }
+<span class="fc" id="L84">        }</span>
+<span class="fc" id="L85">        return (int) high;</span>
+    }
+
+    /**
+     * Cumulative distribution function of a discrete random variable.
+     *
+     * @param &lt;E&gt; type of the exception thrown by the function.
+     */
+    @FunctionalInterface
+    interface IntCdf&lt;E extends Exception&gt; {
+
+        /**
+         * Evaluates the cumulative distribution function.
+         *
+         * @param k value where the function is evaluated.
+         * @return probability of the random variable being lower than or equal to {@code k}.
+         * @throws E if the evaluation fails, for instance because a numerical computation does not converge.
+         */
+        double cdf(int k) throws E;
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

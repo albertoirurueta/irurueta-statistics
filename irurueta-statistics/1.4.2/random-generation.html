@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Random Value Generation :: Irurueta Statistics</title>
+    <meta name="description" content="Generate pseudo-random values following uniform, Gaussian and other distributions with the Randomizer classes and factory.">
+    <meta name="keywords" content="pseudo-random number generation, ParametricRandomizer, distribution objects, UniformRandomizer, GaussianRandomizer, Randomizer factory, java.util.Random, SecureRandom, random seed, uniform distribution, Gaussian distribution, random array generation, gamma random values, Poisson random values, binomial random values, DistributionRandomizer">
+    <meta name="generator" content="Antora 3.2.2">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../pagefind/pagefind-ui.css">
+    <link rel="stylesheet" href="../../_/css/pagefind-site.css">
+<link rel="icon" type="image/svg+xml" href="../../_/img/logo.svg">
+  </head>
+  <body class="article">
+<script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs'; mermaid.initialize({"startOnLoad":true}); </script><header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../.."><img src="../../_/img/logo.svg" alt="Irurueta Statistics" class="navbar-brand-logo">Irurueta Statistics</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search"></div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="irurueta-statistics" data-version="1.4.2">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="index.html">Irurueta Statistics</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="index.html">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="whats-new.html">What&#8217;s new</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="installation.html">Installation</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="random-generation.html">Random value generation</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="distributions.html">Statistical distributions</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="distribution-detection.html">Distribution detection</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Algorithms</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="gamma-function.html">Gamma function</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="error-function.html">Error function</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="incomplete-beta-function.html">Incomplete beta function</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="continuous-distributions-algorithm.html">Continuous distributions</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="uniform-distribution.html">Uniform</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="normal-distribution-algorithm.html">Normal</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="exponential-distribution.html">Exponential</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="cauchy-distribution.html">Cauchy</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="logistic-distribution.html">Logistic</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="lognormal-distribution.html">Log-normal</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="rayleigh-distribution.html">Rayleigh</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="weibull-distribution.html">Weibull</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="laplace-distribution.html">Laplace</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="triangular-distribution.html">Triangular</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="pareto-distribution.html">Pareto</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="gumbel-distribution.html">Gumbel</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="gamma-distribution.html">Gamma</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="chi-squared-distribution-algorithm.html">Chi-squared</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="beta-distribution.html">Beta</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="student-t-distribution.html">Student&#8217;s t</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="f-distribution.html">F (Fisher-Snedecor)</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="kolmogorov-smirnov-distribution.html">Kolmogorov-Smirnov</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="discrete-distributions-algorithm.html">Discrete distributions</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="poisson-distribution.html">Poisson</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="binomial-distribution.html">Binomial</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="geometric-distribution.html">Geometric</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="random-sampling-algorithms.html">Random sampling</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="distribution-detection-algorithm.html">Distribution detection</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="reference.html">Reference</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Irurueta Statistics</span>
+    <span class="version">1.4.2</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="index.html">Irurueta Statistics</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="index.html">1.4.2</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="index.html">Irurueta Statistics</a></li>
+    <li><a href="random-generation.html">Random value generation</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/albertoirurueta/irurueta-statistics/edit/develop/docs/modules/ROOT/pages/random-generation.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc" data-pagefind-body>
+<span data-pagefind-filter="component[data-component]" data-component="Irurueta Statistics" hidden></span>
+<h1 class="page">Random Value Generation</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>Randomizer</code> is the abstract base class for pseudo-random value generation.
+It wraps a <code>java.util.Random</code> instance and exposes methods to obtain single values or arrays of booleans, integers, longs, floats, and doubles.
+<code>UniformRandomizer</code> makes every value in a range equally likely, <code>GaussianRandomizer</code> follows a normal distribution with a configurable mean and standard deviation, and there is one more randomizer for each of the other distributions (see <a href="#other-distributions">Generate values of other distributions</a>).</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_create_a_randomizer"><a class="anchor" href="#_create_a_randomizer"></a>Create a randomizer</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Randomizers can be constructed directly, optionally providing the <code>java.util.Random</code> instance to use internally.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.GaussianRandomizer;
+import com.irurueta.statistics.UniformRandomizer;
+
+import java.security.SecureRandom;
+
+UniformRandomizer uniformRandomizer = new UniformRandomizer();
+
+GaussianRandomizer gaussianRandomizer = new GaussianRandomizer(0.0, 1.0);
+
+UniformRandomizer secureUniformRandomizer =
+        new UniformRandomizer(new SecureRandom());</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>They can also be obtained through the <code>Randomizer.create</code> factory methods, which is convenient when the randomizer type is chosen dynamically.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.Randomizer;
+import com.irurueta.statistics.RandomizerType;
+
+Randomizer defaultRandomizer = Randomizer.create();
+Randomizer gaussianRandomizer = Randomizer.create(RandomizerType.GAUSSIAN_RANDOMIZER);
+Randomizer secureRandomizer = Randomizer.create(RandomizerType.UNIFORM_RANDOMIZER, true);
+Randomizer poissonRandomizer = Randomizer.create(RandomizerType.POISSON_RANDOMIZER);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>create</code> supports every <code>RandomizerType</code> and builds the randomizer with its default parameters.
+A <code>null</code> type creates a <code>UniformRandomizer</code>, and a <code>null</code> <code>java.util.Random</code> throws <code>NullPointerException</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_set_a_seed"><a class="anchor" href="#_set_a_seed"></a>Set a seed</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A seed determines the sequence of pseudo-random numbers that will be generated.
+The same seed always produces the same sequence, which is useful for reproducible tests; using the system clock as a seed produces a different sequence on each run.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">UniformRandomizer randomizer = new UniformRandomizer();
+randomizer.setSeed(System.currentTimeMillis());</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_generate_uniformly_distributed_values"><a class="anchor" href="#_generate_uniformly_distributed_values"></a>Generate uniformly distributed values</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>UniformRandomizer</code> generates booleans, integers, longs, floats, and doubles, with overloads to bound integer, long, float, and double values within a range.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">UniformRandomizer randomizer = new UniformRandomizer();
+
+boolean coinFlip = randomizer.nextBoolean();
+int dieRoll = randomizer.nextInt(1, 7);
+long id = randomizer.nextLong(0L, 1_000_000L);
+float ratio = randomizer.nextFloat(0.0f, 1.0f);
+double angle = randomizer.nextDouble(0.0, 2.0 * Math.PI);</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_generate_gaussian_distributed_values"><a class="anchor" href="#_generate_gaussian_distributed_values"></a>Generate Gaussian distributed values</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>GaussianRandomizer</code> generates values following a normal distribution with the mean and standard deviation supplied at construction time (<code>0.0</code> and <code>1.0</code> by default).</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">GaussianRandomizer randomizer = new GaussianRandomizer(10.0, 2.5);
+
+double sample = randomizer.nextDouble();
+double mean = randomizer.getMean();
+double standardDeviation = randomizer.getStandardDeviation();
+
+randomizer.setMean(0.0);
+randomizer.setStandardDeviation(1.0);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>nextBoolean()</code> returns <code>true</code> with 50% probability by comparing a Gaussian sample against the mean.
+An overload, <code>nextBoolean(threshold)</code>, returns <code>true</code> when a Gaussian sample falls below the given threshold, which is useful for simulating events with a probability derived from a normal distribution.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="other-distributions"><a class="anchor" href="#other-distributions"></a>Generate values of other distributions</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Apart from <code>UniformRandomizer</code> and <code>GaussianRandomizer</code>, listed first for completeness, each of the randomizers below follows the distribution of the matching <code>*Dist</code> class (see <a href="distributions.html" class="xref page">Statistical Distributions</a>) and takes the same parameters.
+Those randomizers are <code>final</code> subclasses of <code>DistributionRandomizer</code>.
+Except <code>KSRandomizer</code>, which has no parameters, they extend it through <code>ParametricRandomizer</code>, with constructors <code>()</code>, <code>(parameters)</code>, <code>(distribution)</code>, <code>(Random)</code>, <code>(Random, parameters)</code> and <code>(Random, distribution)</code>, a getter and setter for each parameter (<code>TriangularRandomizer</code> sets <code>a</code>, <code>b</code> and <code>c</code> together with <code>setParameters</code>), and <code>getDistribution</code> and <code>setDistribution</code> (see <a href="#distribution-objects">Provide the parameters as a distribution</a>).
+Invalid parameters throw <code>IllegalArgumentException</code>.
+How values are generated is described in <a href="random-sampling-algorithms.html" class="xref page">Random Sampling Algorithms</a>.
+Each distribution is described on its own page, linked from the overviews of the <a href="continuous-distributions-algorithm.html" class="xref page">continuous</a> and <a href="discrete-distributions-algorithm.html" class="xref page">discrete</a> distributions.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 33.3333%;">
+<col style="width: 25%;">
+<col style="width: 16.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Class</th>
+<th class="tableblock halign-left valign-top"><code>RandomizerType</code></th>
+<th class="tableblock halign-left valign-top">Parameters</th>
+<th class="tableblock halign-left valign-top">Defaults</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>UniformRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>UNIFORM_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ranges given on each call</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">none</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GaussianRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GAUSSIAN_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>mean</code>, <code>standardDeviation</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">mean = 0, standardDeviation = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ExponentialRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>EXPONENTIAL_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">rate <code>beta</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">beta = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>CauchyRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>CAUCHY_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">location <code>mu</code>, scale <code>sig</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">mu = 0, sig = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LogisticRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LOGISTIC_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">mean <code>mu</code>, standard deviation <code>sig</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">mu = 0, sig = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LognormalRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LOGNORMAL_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>mu</code>, <code>sig</code> of the logarithm</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">mu = 0, sig = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>RayleighRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>RAYLEIGH_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">scale <code>sig</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">sig = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>WeibullRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>WEIBULL_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">scale <code>lambda</code>, shape <code>k</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">lambda = 1, k = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LaplaceRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LAPLACE_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">location <code>mu</code>, scale <code>b</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">mu = 0, b = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TriangularRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TRIANGULAR_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">limits <code>a</code>, <code>b</code>, mode <code>c</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">a = 0, b = 1, c = 0.5</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ParetoRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>PARETO_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">minimum <code>xm</code>, shape <code>alpha</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">xm = 1, alpha = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GumbelRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GUMBEL_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">location <code>mu</code>, scale <code>beta</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">mu = 0, beta = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GammaRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GAMMA_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">shape <code>alpha</code>, rate <code>beta</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">alpha = 1, beta = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ChiSqRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>CHI_SQUARED_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">degrees of freedom <code>nu</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nu = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BetaRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BETA_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">shapes <code>alpha</code>, <code>beta</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">alpha = 1, beta = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>StudentTRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>STUDENT_T_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">degrees of freedom <code>nu</code>, location <code>mu</code>, scale <code>sig</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nu = 1, mu = 0, sig = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>FRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>F_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">degrees of freedom <code>nu1</code>, <code>nu2</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">nu1 = 1, nu2 = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>KSRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>KOLMOGOROV_SMIRNOV_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">none</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">none</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>PoissonRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>POISSON_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">mean <code>lambda</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">lambda = 1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BinomialRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BINOMIAL_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">trials <code>n</code>, success probability <code>successProbability</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">n = 1, successProbability = 0.5</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GeometricRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GEOMETRIC_RANDOMIZER</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">success probability <code>successProbability</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">successProbability = 0.5</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>A continuous example:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.GammaRandomizer;
+
+import java.util.Random;
+
+// shape alpha = 2.0, rate beta = 0.5
+GammaRandomizer randomizer = new GammaRandomizer(new Random(1L), 2.0, 0.5);
+
+double value = randomizer.nextDouble();
+double[] values = randomizer.nextDoubles(1000);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>A discrete example:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.PoissonRandomizer;
+
+PoissonRandomizer randomizer = new PoissonRandomizer(4.5);
+
+int events = randomizer.nextInt();
+int[] samples = randomizer.nextInts(100);
+boolean fewerThanThree = randomizer.nextBoolean(3.0);</code></pre>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_integers_longs_floats_and_booleans"><a class="anchor" href="#_integers_longs_floats_and_booleans"></a>Integers, longs, floats and booleans</h3>
+<div class="paragraph">
+<p>For subclasses of <code>DistributionRandomizer</code>, <code>nextDouble()</code> generates the value and the other types derive from it:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>nextInt()</code> and <code>nextLong()</code> truncate it towards zero and saturate at the limits of the type.
+Discrete randomizers generate integers between <code>0</code> and <code>Integer.MAX_VALUE</code>, so nothing is lost for them.</p>
+</li>
+<li>
+<p><code>nextFloat()</code> casts it to a float, which is infinite if the value does not fit.</p>
+</li>
+<li>
+<p><code>nextBoolean()</code> is <code>true</code> with probability 1/2, whatever the distribution is.</p>
+</li>
+<li>
+<p><code>nextBoolean(threshold)</code>, <code>nextBooleans(length, threshold)</code> and <code>fill(boolean[], threshold)</code> give <code>true</code> when a generated value is strictly lower than the threshold.</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_extreme_parameters"><a class="anchor" href="#_extreme_parameters"></a>Extreme parameters</h3>
+<div class="paragraph">
+<p>A <code>double</code> generated by a <code>DistributionRandomizer</code> is never <code>NaN</code>, but extreme parameters can take it outside the range of a <code>double</code>:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Values too large are returned as an infinity of the corresponding sign (for example, <code>ExponentialRandomizer</code> with a tiny rate, or <code>StudentTRandomizer</code> with very small degrees of freedom).</p>
+</li>
+<li>
+<p>Values too close to zero are returned as <code>0</code>, which is frequent for <code>GammaRandomizer</code> with a very small shape or <code>ChiSqRandomizer</code> with very small degrees of freedom.</p>
+</li>
+<li>
+<p><code>BetaRandomizer</code> rounds values too close to the limits to <code>0</code> or <code>1</code>.
+With tiny shapes it returns <code>1</code> with probability <code>alpha / (alpha + beta)</code> and <code>0</code> otherwise.
+<code>FRandomizer</code> does the same with infinity and <code>0</code>, with probability <code>nu1 / (nu1 + nu2)</code>.</p>
+</li>
+<li>
+<p><code>WeibullRandomizer</code> returns <code>lambda</code> when <code>k</code> is so small that <code>1 / k</code> overflows and the inversion gives <code>NaN</code>.</p>
+</li>
+<li>
+<p><code>PoissonRandomizer</code> and <code>GeometricRandomizer</code> saturate at <code>Integer.MAX_VALUE</code>.</p>
+</li>
+<li>
+<p><code>ChiSqRandomizer</code> rejects, with <code>IllegalArgumentException</code>, a <code>nu</code> so small that <code>nu / 2</code> underflows to zero (<code>Double.MIN_VALUE</code>).</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="distribution-objects"><a class="anchor" href="#distribution-objects"></a>Provide the parameters as a distribution</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The parameters of a randomizer can also be provided with the distribution object that holds them (see <a href="distributions.html" class="xref page">Statistical Distributions</a>).</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 28.5714%;">
+<col style="width: 28.5714%;">
+<col style="width: 42.8572%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Randomizer</th>
+<th class="tableblock halign-left valign-top">Distribution</th>
+<th class="tableblock halign-left valign-top">Where it is accepted</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>UniformRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>UniformDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">sample requests only</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GaussianRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>NormalDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ExponentialRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ExponentialDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>CauchyRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>CauchyDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LogisticRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LogisticDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LognormalRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LognormalDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>RayleighRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>RayleighDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>WeibullRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>WeibullDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LaplaceRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LaplaceDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TriangularRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TriangularDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ParetoRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ParetoDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GumbelRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GumbelDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GammaRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GammaDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ChiSqRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ChiSqDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BetaRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BetaDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>StudentTRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>StudentTDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>FRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>FDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>PoissonRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>PoissonDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BinomialRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BinomialDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GeometricRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GeometricDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">constructors, setter and getter, sample requests</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><code>KSRandomizer</code> has no parameters, so it does not accept a distribution.</p>
+</div>
+<div class="paragraph">
+<p>A constructor takes the parameters of the distribution, using a new <code>java.util.Random</code> or the provided one:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.GammaDist;
+import com.irurueta.statistics.GammaRandomizer;
+
+import java.util.Random;
+
+GammaDist distribution = new GammaDist(2.0, 0.5);
+GammaRandomizer randomizer = new GammaRandomizer(new Random(1L), distribution);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>setDistribution</code> replaces every parameter of an existing randomizer, and <code>getDistribution</code> returns them:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.GaussianRandomizer;
+import com.irurueta.statistics.NormalDist;
+
+GaussianRandomizer randomizer = new GaussianRandomizer();
+randomizer.setDistribution(new NormalDist(10.0, 2.5));
+
+NormalDist current = randomizer.getDistribution();</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>A sample request can receive a distribution, which is followed by that request only.
+Every <code>nextBoolean(threshold)</code>, <code>nextInt</code>, <code>nextLong</code>, <code>nextFloat</code>, <code>nextDouble</code>, <code>next*s</code> and <code>fill</code> request has such an overload, with the distribution as its last argument:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.PoissonDist;
+import com.irurueta.statistics.PoissonRandomizer;
+
+PoissonRandomizer randomizer = new PoissonRandomizer(4.5);
+PoissonDist busyHour = new PoissonDist(30.0);
+
+int events = randomizer.nextInt(busyHour);
+int[] samples = randomizer.nextInts(100, busyHour);
+double lambda = randomizer.getLambda(); // still 4.5</code></pre>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_copy_semantics"><a class="anchor" href="#_copy_semantics"></a>Copy semantics</h3>
+<div class="ulist">
+<ul>
+<li>
+<p>Constructors and <code>setDistribution</code> copy the parameters, so changing the provided distribution afterwards does not change the randomizer.</p>
+</li>
+<li>
+<p><code>getDistribution</code> returns a new instance on each call, so changing it does not change the randomizer.</p>
+</li>
+<li>
+<p>Sample requests only read the distribution: they neither copy it nor change the parameters of the randomizer.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>An instance of a subclass of <code>NormalDist</code> or <code>ChiSqDist</code> is accepted too.
+A <code>null</code> distribution throws <code>NullPointerException</code>, and <code>next*s</code> requests with a distribution throw <code>IllegalArgumentException</code> when the length is zero or negative.
+<code>ChiSqRandomizer</code> also throws <code>IllegalArgumentException</code> for degrees of freedom that it does not accept, although <code>ChiSqDist</code> does (see <a href="#other-distributions">Generate values of other distributions</a>).</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_uniform_distributions"><a class="anchor" href="#_uniform_distributions"></a>Uniform distributions</h3>
+<div class="paragraph">
+<p><code>UniformRandomizer</code> accepts a <code>UniformDist</code> in sample requests only: it has no constructor, setter or getter for it.
+<code>nextDouble(distribution)</code> is <code>nextDouble(a, b)</code> for the limits of the distribution.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.UniformDist;
+import com.irurueta.statistics.UniformRandomizer;
+
+UniformDist distribution = new UniformDist(-1.5, 3.5);
+UniformRandomizer randomizer = new UniformRandomizer();
+
+double value = randomizer.nextDouble(distribution);
+int truncated = randomizer.nextInt(distribution);</code></pre>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<code>int</code> and <code>long</code> values obtained with a <code>UniformDist</code> are generated as a <code>double</code> and truncated towards zero, so they differ from those of <code>nextInt(min, max)</code> and <code>nextLong(min, max)</code>.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_multivariate_gaussian_values"><a class="anchor" href="#_multivariate_gaussian_values"></a>Multivariate Gaussian values</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Vectors following a multivariate normal distribution need matrices, so their randomizer is not part of this library: use <code>com.irurueta.statistics.MultivariateGaussianRandomizer</code> of <a href="https://github.com/albertoirurueta/irurueta-algebra">irurueta-algebra</a> (<a href="https://github.com/albertoirurueta/irurueta-algebra/blob/master/src/main/java/com/irurueta/statistics/MultivariateGaussianRandomizer.java">source</a>).</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_fill_and_generate_arrays"><a class="anchor" href="#_fill_and_generate_arrays"></a>Fill and generate arrays</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Every randomizer exposes <code>fill</code> methods that populate an existing array, and <code>next*s</code> methods that allocate and return a new array.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">UniformRandomizer randomizer = new UniformRandomizer();
+
+double[] samples = new double[100];
+randomizer.fill(samples, -1.0, 1.0);
+
+int[] dieRolls = randomizer.nextInts(10, 1, 7);
+double[] uniform = randomizer.nextDoubles(50, 0.0, 1.0);
+boolean[] coinFlips = randomizer.nextBooleans(20);</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_api_reference"><a class="anchor" href="#_api_reference"></a>API reference</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Class</th>
+<th class="tableblock halign-left valign-top">Links</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Randomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Randomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Randomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>RandomizerType</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/RandomizerType.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/RandomizerType.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>UniformRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/UniformRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/UniformRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GaussianRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GaussianRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GaussianRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>DistributionRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DistributionRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DistributionRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ParametricRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ParametricRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ParametricRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ExponentialRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ExponentialRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ExponentialRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>CauchyRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/CauchyRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/CauchyRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LogisticRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LogisticRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LogisticRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LognormalRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LognormalRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LognormalRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>RayleighRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/RayleighRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/RayleighRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>WeibullRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/WeibullRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/WeibullRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LaplaceRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LaplaceRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LaplaceRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TriangularRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/TriangularRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/TriangularRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ParetoRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ParetoRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ParetoRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GumbelRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GumbelRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GumbelRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GammaRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GammaRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GammaRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ChiSqRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ChiSqRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ChiSqRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BetaRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BetaRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BetaRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>StudentTRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/StudentTRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/StudentTRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>FRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/FRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/FRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>KSRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/KSRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/KSRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>PoissonRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/PoissonRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/PoissonRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BinomialRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BinomialRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BinomialRandomizer.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GeometricRandomizer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GeometricRandomizer.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GeometricRandomizer.java">source</a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>Made with ♥ from <strong>BCN</strong></p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script defer src="../../pagefind/pagefind-ui.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var el = document.getElementById('search')
+    if (!el || typeof PagefindUI === 'undefined') return
+    new PagefindUI({ element: '#search', showSubResults: true })
+    el.classList.add('is-ready')
+  })
+</script>
+  </body>
+</html>

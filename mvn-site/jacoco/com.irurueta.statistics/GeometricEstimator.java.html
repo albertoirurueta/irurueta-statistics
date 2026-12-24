@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GeometricEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">GeometricEstimator.java</span></div><h1>GeometricEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Optional;
+
+/**
+ * Maximum likelihood estimator of {@link GeometricDist}: the estimate of the success probability is
+ * {@code 1 / (1 + mean)}.
+ * &lt;p&gt;
+ * Samples cannot be fitted if there are none, any of them is negative, or all of them are 0, as the success
+ * probability would be 1.
+ * &lt;/p&gt;
+ */
+<span class="fc" id="L28">final class GeometricEstimator implements DistributionEstimator&lt;GeometricDist&gt; {</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public DistributionType getType() {
+<span class="fc" id="L35">        return DistributionType.GEOMETRIC;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Optional&lt;GeometricDist&gt; estimate(final SampleSummary samples) {
+        // the minimum of an empty summary is NaN
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (!(samples.min() &gt;= 0.0)) {</span>
+<span class="fc" id="L45">            return Optional.empty();</span>
+        }
+<span class="fc" id="L47">        final var successProbability = 1.0 / (1.0 + samples.mean());</span>
+<span class="pc bpc" id="L48" title="1 of 4 branches missed.">        return successProbability &gt; 0.0 &amp;&amp; successProbability &lt; 1.0</span>
+<span class="fc" id="L49">                ? Optional.of(new GeometricDist(successProbability)) : Optional.empty();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double logP(final double x, final GeometricDist distribution) {
+<span class="fc bfc" id="L57" title="All 4 branches covered.">        if (!(x &gt;= 0.0 &amp;&amp; x &lt; Double.POSITIVE_INFINITY)) {</span>
+<span class="fc" id="L58">            return Double.NEGATIVE_INFINITY;</span>
+        }
+<span class="fc" id="L60">        final var successProbability = distribution.getSuccessProbability();</span>
+<span class="fc" id="L61">        return Math.log(successProbability) + x * Math.log1p(-successProbability);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     * &lt;p&gt;
+     * Non-integer points are rounded down.
+     * &lt;/p&gt;
+     */
+    @Override
+    public double cdf(final double x, final GeometricDist distribution) {
+<span class="fc" id="L72">        return distribution.cdf((int) Math.floor(x));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

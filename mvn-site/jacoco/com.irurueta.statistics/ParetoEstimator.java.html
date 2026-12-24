@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ParetoEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">ParetoEstimator.java</span></div><h1>ParetoEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Optional;
+
+/**
+ * Maximum likelihood estimator of a {@link ParetoDist}: its minimum value is the smallest sample, and its shape is the
+ * inverse of the mean logarithm of the ratios between the samples and that minimum. It cannot be fitted if there are
+ * no samples, any of them is not positive, or all of them are equal.
+ */
+<span class="fc" id="L25">final class ParetoEstimator implements DistributionEstimator&lt;ParetoDist&gt; {</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public DistributionType getType() {
+<span class="fc" id="L32">        return DistributionType.PARETO;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Optional&lt;ParetoDist&gt; estimate(final SampleSummary samples) {
+<span class="fc" id="L40">        final var xm = samples.min();</span>
+        // comparisons with NaN, obtained when there are no samples, are false
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (!(xm &gt; 0.0)) {</span>
+<span class="fc" id="L43">            return Optional.empty();</span>
+        }
+<span class="fc" id="L45">        final var count = (double) samples.getCount();</span>
+<span class="fc" id="L46">        final var alpha = 1.0 / samples.sum(x -&gt; logRatio(x, xm) / count);</span>
+<span class="pc bpc" id="L47" title="1 of 4 branches missed.">        return alpha &gt; 0.0 &amp;&amp; Double.isFinite(alpha) ? Optional.of(new ParetoDist(xm, alpha)) : Optional.empty();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double logP(final double x, final ParetoDist distribution) {
+<span class="fc" id="L55">        final var xm = distribution.getXm();</span>
+<span class="fc bfc" id="L56" title="All 4 branches covered.">        if (!(x &gt;= xm) || x == Double.POSITIVE_INFINITY) {</span>
+<span class="fc" id="L57">            return Double.NEGATIVE_INFINITY;</span>
+        }
+<span class="fc" id="L59">        final var alpha = distribution.getAlpha();</span>
+<span class="fc" id="L60">        return Math.log(alpha) - alpha * logRatio(x, xm) - Math.log(x);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double cdf(final double x, final ParetoDist distribution) {
+<span class="fc" id="L68">        return distribution.cdf(x);</span>
+    }
+
+    /**
+     * Computes the logarithm of the ratio between a value and the minimum value, accurately when both are close.
+     *
+     * @param x  value, not lower than the minimum one.
+     * @param xm minimum value, positive.
+     * @return logarithm of {@code x / xm}.
+     */
+    private static double logRatio(final double x, final double xm) {
+<span class="fc" id="L79">        final var result = Math.log1p((x - xm) / xm);</span>
+        // the quotient overflows when x and xm differ in too many orders of magnitude
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        return Double.isInfinite(result) ? Math.log(x) - Math.log(xm) : result;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

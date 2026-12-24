@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DistributionRandomizer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">DistributionRandomizer.java</span></div><h1>DistributionRandomizer.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Random;
+
+/**
+ * Parent class of the randomizers whose values follow a probability distribution. Subclasses only need to implement
+ * {@link #nextDouble()} and {@link #getType()}; every other value is derived from them:
+ * &lt;ul&gt;
+ *     &lt;li&gt;{@link #nextInt()} and {@link #nextLong()} truncate a generated value towards zero and saturate it at the
+ *     limits of the type.&lt;/li&gt;
+ *     &lt;li&gt;{@link #nextFloat()} casts a generated value to a float.&lt;/li&gt;
+ *     &lt;li&gt;{@link #nextBoolean()} is true with probability 1/2, whatever the distribution is.&lt;/li&gt;
+ *     &lt;li&gt;{@link #nextBoolean(double)} is true when a generated value is lower than the threshold.&lt;/li&gt;
+ * &lt;/ul&gt;
+ */
+public abstract class DistributionRandomizer extends Randomizer {
+
+    /**
+     * Constructor.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @throws NullPointerException if {@code internalRandom} is {@code null}.
+     */
+    protected DistributionRandomizer(final Random internalRandom) {
+<span class="fc" id="L40">        super(internalRandom);</span>
+<span class="fc" id="L41">    }</span>
+
+    /**
+     * Returns next random boolean value, which is true with probability 1/2.
+     *
+     * @return next random boolean value.
+     */
+    @Override
+    public boolean nextBoolean() {
+<span class="fc" id="L50">        return getInternalRandom().nextBoolean();</span>
+    }
+
+    /**
+     * Returns next random boolean value, which is true when a value following the distribution of this randomizer
+     * is lower than the provided threshold.
+     *
+     * @param threshold value that generated values are compared with.
+     * @return next random boolean value.
+     */
+    public boolean nextBoolean(final double threshold) {
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        return nextDouble() &lt; threshold;</span>
+    }
+
+    /**
+     * Returns array of booleans, each of them being true when a value following the distribution of this
+     * randomizer is lower than the provided threshold.
+     *
+     * @param length    length of the array to be created.
+     * @param threshold value that generated values are compared with.
+     * @return array of random booleans.
+     * @throws IllegalArgumentException if {@code length} is zero or negative.
+     */
+    public boolean[] nextBooleans(final int length, final double threshold) {
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        if (length &lt;= 0) {</span>
+<span class="fc" id="L75">            throw new IllegalArgumentException();</span>
+        }
+
+<span class="fc" id="L78">        final var array = new boolean[length];</span>
+<span class="fc" id="L79">        fill(array, threshold);</span>
+<span class="fc" id="L80">        return array;</span>
+    }
+
+    /**
+     * Fills provided array with booleans, each of them being true when a value following the distribution of this
+     * randomizer is lower than the provided threshold.
+     *
+     * @param array     array to be filled.
+     * @param threshold value that generated values are compared with.
+     * @throws NullPointerException if {@code array} is {@code null}.
+     */
+    public void fill(final boolean[] array, final double threshold) {
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        for (var i = 0; i &lt; array.length; i++) {</span>
+<span class="fc" id="L93">            array[i] = nextBoolean(threshold);</span>
+        }
+<span class="fc" id="L95">    }</span>
+
+    /**
+     * Returns next random integer value, obtained by truncating a generated value towards zero.
+     *
+     * @return next random integer value, saturated at {@link Integer#MIN_VALUE} and {@link Integer#MAX_VALUE}.
+     */
+    @Override
+    public int nextInt() {
+<span class="fc" id="L104">        return (int) nextDouble();</span>
+    }
+
+    /**
+     * Returns next random long value, obtained by truncating a generated value towards zero.
+     *
+     * @return next random long value, saturated at {@link Long#MIN_VALUE} and {@link Long#MAX_VALUE}.
+     */
+    @Override
+    public long nextLong() {
+<span class="fc" id="L114">        return (long) nextDouble();</span>
+    }
+
+    /**
+     * Returns next random floating-point value.
+     *
+     * @return next random floating-point value, infinite if the generated value does not fit in a float.
+     */
+    @Override
+    public float nextFloat() {
+<span class="fc" id="L124">        return (float) nextDouble();</span>
+    }
+
+    /**
+     * Returns a uniform value of the internal random lying strictly between 0 and 1, which is safe to be used as
+     * the argument of a logarithm or of an inverse cumulative distribution function.
+     *
+     * @return uniform value in (0, 1).
+     */
+    protected final double nextOpenUniform() {
+<span class="fc" id="L134">        return openUniform(getInternalRandom());</span>
+    }
+
+    /**
+     * Returns a uniform value lying strictly between 0 and 1, discarding the zeros returned by the provided
+     * instance.
+     *
+     * @param random instance generating uniform values in [0, 1).
+     * @return uniform value in (0, 1).
+     */
+    static double openUniform(final Random random) {
+        double value;
+        do {
+<span class="fc" id="L147">            value = random.nextDouble();</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        } while (value == 0.0);</span>
+<span class="fc" id="L149">        return value;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

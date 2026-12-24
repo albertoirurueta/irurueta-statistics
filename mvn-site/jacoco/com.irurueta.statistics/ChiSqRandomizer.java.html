@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ChiSqRandomizer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">ChiSqRandomizer.java</span></div><h1>ChiSqRandomizer.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Random;
+
+/**
+ * Generates pseudo-random values following a chi squared distribution of {@code nu &gt; 0} degrees of freedom, whose
+ * support is {@code x &gt;= 0}. A value is twice a standard gamma value of shape {@code nu / 2}.
+ * &lt;p&gt;
+ * Gamma values are generated with the method of G. Marsaglia and W. W. Tsang, &quot;A simple method for generating gamma
+ * variables&quot;, ACM Transactions on Mathematical Software 26 (2000), as &lt;i&gt;Numerical Recipes, 3rd Edition&lt;/i&gt; does in
+ * section 7.3.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * A value that does not fit in a double, which may happen only for huge degrees of freedom, is returned as
+ * {@link Double#POSITIVE_INFINITY}, and a value too close to zero, which is frequent for very small degrees of
+ * freedom, is returned as 0.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Unlike {@link ChiSqDist}, degrees of freedom must be finite. {@link Double#MIN_VALUE}, whose half is 0, is
+ * rejected too.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * The degrees of freedom can also be provided as a {@link ChiSqDist}, or an instance of a subclass of it, either to
+ * configure this randomizer or on each request. Such distributions are only read: their degrees of freedom are copied
+ * or used, and must satisfy the restrictions above.
+ * &lt;/p&gt;
+ */
+public final class ChiSqRandomizer extends ParametricRandomizer&lt;ChiSqDist&gt; {
+
+    /**
+     * Default degrees of freedom.
+     */
+    public static final double DEFAULT_NU = 1.0;
+
+    /**
+     * Name of the parameter, used in error messages.
+     */
+    private static final String NU_NAME = &quot;nu&quot;;
+
+    /**
+     * Distribution followed by the generated values, which holds the parameters.
+     */
+    private final ChiSqDist distribution;
+
+    /**
+     * Constructor using default parameters.
+     */
+    public ChiSqRandomizer() {
+<span class="fc" id="L64">        this(DEFAULT_NU);</span>
+<span class="fc" id="L65">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param nu degrees of freedom, finite and greater than zero.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+    public ChiSqRandomizer(final double nu) {
+<span class="fc" id="L74">        this(new Random(), nu);</span>
+<span class="fc" id="L75">    }</span>
+
+    /**
+     * Constructor using default parameters.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @throws NullPointerException if {@code internalRandom} is {@code null}.
+     */
+    public ChiSqRandomizer(final Random internalRandom) {
+<span class="fc" id="L84">        this(internalRandom, DEFAULT_NU);</span>
+<span class="fc" id="L85">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param nu             degrees of freedom, finite and greater than zero.
+     * @throws NullPointerException     if {@code internalRandom} is {@code null}.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+    public ChiSqRandomizer(final Random internalRandom, final double nu) {
+<span class="fc" id="L96">        super(internalRandom);</span>
+<span class="fc" id="L97">        distribution = new ChiSqDist(requireNu(nu));</span>
+<span class="fc" id="L98">    }</span>
+
+    /**
+     * Constructor using the degrees of freedom of a distribution.
+     *
+     * @param distribution distribution whose degrees of freedom are copied, which must be finite and have a half
+     *                     greater than zero.
+     * @throws NullPointerException     if {@code distribution} is {@code null}.
+     * @throws IllegalArgumentException if the degrees of freedom are invalid.
+     */
+    public ChiSqRandomizer(final ChiSqDist distribution) {
+<span class="fc" id="L109">        this(new Random(), distribution);</span>
+<span class="fc" id="L110">    }</span>
+
+    /**
+     * Constructor using the degrees of freedom of a distribution.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose degrees of freedom are copied, which must be finite and have a half
+     *                       greater than zero.
+     * @throws NullPointerException     if {@code internalRandom} or {@code distribution} is {@code null}.
+     * @throws IllegalArgumentException if the degrees of freedom are invalid.
+     */
+    public ChiSqRandomizer(final Random internalRandom, final ChiSqDist distribution) {
+<span class="fc" id="L122">        this(internalRandom, distribution.getNu());</span>
+<span class="fc" id="L123">    }</span>
+
+    /**
+     * Gets the degrees of freedom.
+     *
+     * @return degrees of freedom.
+     */
+    public double getNu() {
+<span class="fc" id="L131">        return distribution.getNu();</span>
+    }
+
+    /**
+     * Sets the degrees of freedom.
+     *
+     * @param nu degrees of freedom, finite and greater than zero.
+     * @throws IllegalArgumentException if the value is invalid.
+     */
+    public void setNu(final double nu) {
+<span class="fc" id="L141">        distribution.setNu(requireNu(nu));</span>
+<span class="fc" id="L142">    }</span>
+
+    /**
+     * Returns the distribution followed by the values generated by the requests that receive no distribution.
+     *
+     * @return a new {@link ChiSqDist} on each call, holding the degrees of freedom of this randomizer.
+     */
+    @Override
+    public ChiSqDist getDistribution() {
+<span class="fc" id="L151">        return new ChiSqDist(getNu());</span>
+    }
+
+    /**
+     * Sets the degrees of freedom to those of the provided distribution.
+     *
+     * @param distribution distribution whose degrees of freedom are copied, which must be finite and have a half
+     *                     greater than zero.
+     * @throws NullPointerException     if {@code distribution} is {@code null}.
+     * @throws IllegalArgumentException if the degrees of freedom are invalid.
+     */
+    @Override
+    public void setDistribution(final ChiSqDist distribution) {
+<span class="fc" id="L164">        setNu(distribution.getNu());</span>
+<span class="fc" id="L165">    }</span>
+
+    /**
+     * Returns next random value following the distribution.
+     *
+     * @return next random value, greater than or equal to zero, possibly {@link Double#POSITIVE_INFINITY}.
+     */
+    @Override
+    public double nextDouble() {
+<span class="fc" id="L174">        return generate(distribution);</span>
+    }
+
+    /**
+     * Gets the type of this randomizer.
+     *
+     * @return {@link RandomizerType#CHI_SQUARED_RANDOMIZER}.
+     */
+    @Override
+    public RandomizerType getType() {
+<span class="fc" id="L184">        return RandomizerType.CHI_SQUARED_RANDOMIZER;</span>
+    }
+
+    /**
+     * Returns next random value following the provided distribution.
+     *
+     * @param sampled distribution with already validated degrees of freedom.
+     * @return next random value, greater than or equal to zero, possibly {@link Double#POSITIVE_INFINITY}.
+     */
+    @Override
+    protected double generate(final ChiSqDist sampled) {
+<span class="fc" id="L195">        return 2.0 * GammaSampler.next(getInternalRandom(), 0.5 * sampled.getNu());</span>
+    }
+
+    /**
+     * Checks that a distribution provided on a request can be followed by this randomizer.
+     *
+     * @param sampled distribution to be checked.
+     * @throws NullPointerException     if {@code sampled} is {@code null}.
+     * @throws IllegalArgumentException if the degrees of freedom are invalid.
+     */
+    @Override
+    protected void requireValid(final ChiSqDist sampled) {
+<span class="fc" id="L207">        requireNu(sampled.getNu());</span>
+<span class="fc" id="L208">    }</span>
+
+    /**
+     * Checks the degrees of freedom before they reach {@link ChiSqDist}, which accepts values that are not finite and
+     * cannot handle those whose half underflows to 0.
+     *
+     * @param nu degrees of freedom.
+     * @return the validated value.
+     * @throws IllegalArgumentException if the value is not finite, not greater than zero or its half is 0.
+     */
+    private static double requireNu(final double nu) {
+<span class="fc" id="L219">        DistributionValidator.requirePositive(nu, NU_NAME);</span>
+<span class="fc bfc" id="L220" title="All 2 branches covered.">        if (0.5 * nu == 0.0) {</span>
+<span class="fc" id="L221">            throw new IllegalArgumentException(NU_NAME + &quot; is too small&quot;);</span>
+        }
+<span class="fc" id="L223">        return nu;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

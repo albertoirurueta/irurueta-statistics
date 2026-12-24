@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Reference :: Irurueta Statistics</title>
+    <meta name="description" content="Links to generated API, test, coverage, and code quality reports.">
+    <meta name="keywords" content="Javadoc, JaCoCo code coverage, Surefire test report, SonarCloud, Maven site, Numerical Recipes bibliography, API reference">
+    <meta name="generator" content="Antora 3.2.2">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../pagefind/pagefind-ui.css">
+    <link rel="stylesheet" href="../../_/css/pagefind-site.css">
+<link rel="icon" type="image/svg+xml" href="../../_/img/logo.svg">
+  </head>
+  <body class="article">
+<script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs'; mermaid.initialize({"startOnLoad":true}); </script><header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../.."><img src="../../_/img/logo.svg" alt="Irurueta Statistics" class="navbar-brand-logo">Irurueta Statistics</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search"></div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="irurueta-statistics" data-version="1.4.2">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="index.html">Irurueta Statistics</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="index.html">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="whats-new.html">What&#8217;s new</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="installation.html">Installation</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="random-generation.html">Random value generation</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="distributions.html">Statistical distributions</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="distribution-detection.html">Distribution detection</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Algorithms</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="gamma-function.html">Gamma function</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="error-function.html">Error function</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="incomplete-beta-function.html">Incomplete beta function</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="continuous-distributions-algorithm.html">Continuous distributions</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="uniform-distribution.html">Uniform</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="normal-distribution-algorithm.html">Normal</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="exponential-distribution.html">Exponential</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="cauchy-distribution.html">Cauchy</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="logistic-distribution.html">Logistic</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="lognormal-distribution.html">Log-normal</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="rayleigh-distribution.html">Rayleigh</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="weibull-distribution.html">Weibull</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="laplace-distribution.html">Laplace</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="triangular-distribution.html">Triangular</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="pareto-distribution.html">Pareto</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="gumbel-distribution.html">Gumbel</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="gamma-distribution.html">Gamma</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="chi-squared-distribution-algorithm.html">Chi-squared</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="beta-distribution.html">Beta</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="student-t-distribution.html">Student&#8217;s t</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="f-distribution.html">F (Fisher-Snedecor)</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="kolmogorov-smirnov-distribution.html">Kolmogorov-Smirnov</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="discrete-distributions-algorithm.html">Discrete distributions</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="poisson-distribution.html">Poisson</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="binomial-distribution.html">Binomial</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="geometric-distribution.html">Geometric</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="random-sampling-algorithms.html">Random sampling</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="distribution-detection-algorithm.html">Distribution detection</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="reference.html">Reference</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Irurueta Statistics</span>
+    <span class="version">1.4.2</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="index.html">Irurueta Statistics</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="index.html">1.4.2</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="index.html">Irurueta Statistics</a></li>
+    <li><a href="reference.html">Reference</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/albertoirurueta/irurueta-statistics/edit/develop/docs/modules/ROOT/pages/reference.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc" data-pagefind-body>
+<span data-pagefind-filter="component[data-component]" data-component="Irurueta Statistics" hidden></span>
+<h1 class="page">Reference</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>This page links to reports produced by the project build and quality tooling.
+The Maven reports are generated during Maven site execution and are available after <code>target/site</code> is copied into the documentation output as <code>mvn-site</code>.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Report</th>
+<th class="tableblock halign-left valign-top">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/package-summary.html">Javadoc</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">API reference generated as part of Maven site execution.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/jacoco/index.html">JaCoCo</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Code coverage report generated during the Maven build.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/surefire.html">Surefire</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Unit test execution report.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://sonarcloud.io/project/overview?id=albertoirurueta_irurueta-statistics">SonarCloud</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Code quality, issue, and coverage information from SonarCloud.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site">Maven Site</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Aggregation of project reports.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://github.com/albertoirurueta/irurueta-statistics">Repository</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Github repository</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_bibliography"><a class="anchor" href="#_bibliography"></a>Bibliography</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Each mathematical page cites the entries it relies on.</p>
+</div>
+<div class="sect2">
+<h3 id="_general"><a class="anchor" href="#_general"></a>General</h3>
+<div id="nr3" class="paragraph">
+<p>Press, W.H., Teukolsky, S.A., Vetterling, W.T., and Flannery, B.P. 2007, <em>Numerical Recipes: The Art of Scientific Computing</em>, 3rd ed. (New York: Cambridge University Press), ISBN 978-0-521-88068-8.
+Available at: <a href="https://numerical.recipes">numerical.recipes</a>.
+The library follows section 6.14 (statistical distributions), section 7.3 (deviates from other distributions), section 9.3 (Brent&#8217;s method), section 10.5 (downhill simplex method) and section 14.3 (Kolmogorov-Smirnov test), together with the rest of Chapter 6, "Special Functions".
+See <a href="gamma-function.html" class="xref page">Gamma Function</a>, <a href="incomplete-beta-function.html" class="xref page">Incomplete Beta Function</a>, <a href="error-function.html" class="xref page">Error Function</a>, <a href="continuous-distributions-algorithm.html" class="xref page">Continuous Distributions</a>, <a href="discrete-distributions-algorithm.html" class="xref page">Discrete Distributions</a>, <a href="random-sampling-algorithms.html" class="xref page">Random Sampling Algorithms</a> and <a href="distribution-detection-algorithm.html" class="xref page">Distribution Detection Algorithm</a>.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_distributions_and_special_functions"><a class="anchor" href="#_distributions_and_special_functions"></a>Distributions and special functions</h3>
+<div id="hill-1970" class="paragraph">
+<p>Hill, G.W. 1970, "Algorithm 395: Student&#8217;s t-distribution", <em>Communications of the ACM</em>, 13(10), 617-619.
+<a href="https://doi.org/10.1145/355598.362775">doi:10.1145/355598.362775</a>.
+Used by <code>StudentTDist</code> for large degrees of freedom.</p>
+</div>
+<div id="nist-handbook-distributions" class="paragraph">
+<p>NIST/SEMATECH, <em>e-Handbook of Statistical Methods</em>, gallery of distributions.
+<a href="https://www.itl.nist.gov/div898/handbook/eda/section3/eda366.htm">Gallery of distributions</a>.</p>
+</div>
+<div id="nist-dlmf" class="paragraph">
+<p>National Institute of Standards and Technology, <em>Digital Library of Mathematical Functions</em>:
+<a href="https://dlmf.nist.gov/5.2">gamma function</a>,
+<a href="https://dlmf.nist.gov/5.11">asymptotic expansions of the digamma function</a>,
+<a href="https://dlmf.nist.gov/5.15">polygamma functions</a>,
+<a href="https://dlmf.nist.gov/7.2">error functions</a>,
+<a href="https://dlmf.nist.gov/8.2">incomplete gamma functions</a> and
+<a href="https://dlmf.nist.gov/8.17">incomplete beta functions</a>.</p>
+</div>
+<div id="johnson-kotz-balakrishnan" class="paragraph">
+<p>Johnson, N.L., Kotz, S., and Balakrishnan, N. 1994-1995, <em>Continuous Univariate Distributions</em>, vols. 1-2, 2nd ed. (New York: Wiley).</p>
+</div>
+<div id="johnson-kemp-kotz" class="paragraph">
+<p>Johnson, N.L., Kemp, A.W., and Kotz, S. 2005, <em>Univariate Discrete Distributions</em>, 3rd ed. (New York: Wiley).</p>
+</div>
+<div id="billingsley-1999" class="paragraph">
+<p>Billingsley, P. 1999, <em>Convergence of Probability Measures</em>, 2nd ed. (New York: Wiley).
+<a href="https://doi.org/10.1002/9780470316962">doi:10.1002/9780470316962</a>.</p>
+</div>
+<div id="marsaglia-tsang-wang-2003" class="paragraph">
+<p>Marsaglia, G., Tsang, W.W., and Wang, J. 2003, "Evaluating Kolmogorov&#8217;s Distribution", <em>Journal of Statistical Software</em>, 8(18).
+<a href="https://doi.org/10.18637/jss.v008.i18">doi:10.18637/jss.v008.i18</a>.</p>
+</div>
+<div id="wilson-hilferty-1931" class="paragraph">
+<p>Wilson, E.B. and Hilferty, M.M. 1931, "The Distribution of Chi-Square", <em>Proceedings of the National Academy of Sciences</em>, 17(12), 684-688.
+<a href="https://doi.org/10.1073/pnas.17.12.684">doi:10.1073/pnas.17.12.684</a>.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_random_sample_generation"><a class="anchor" href="#_random_sample_generation"></a>Random sample generation</h3>
+<div id="devroye-1986" class="paragraph">
+<p>Devroye, L. 1986, <em>Non-Uniform Random Variate Generation</em> (New York: Springer).
+<a href="https://doi.org/10.1007/978-1-4613-8643-8">doi:10.1007/978-1-4613-8643-8</a>; <a href="https://luc.devroye.org/rnbookindex.html">free copy from the author</a>.
+Inversion is covered in chapter II.2 and rejection in chapter II.3.</p>
+</div>
+<div id="box-muller-1958" class="paragraph">
+<p>Box, G.E.P. and Muller, M.E. 1958, "A Note on the Generation of Random Normal Deviates", <em>The Annals of Mathematical Statistics</em>, 29(2), 610-611.
+<a href="https://doi.org/10.1214/aoms/1177706645">doi:10.1214/aoms/1177706645</a>.</p>
+</div>
+<div id="marsaglia-tsang-2000" class="paragraph">
+<p>Marsaglia, G. and Tsang, W.W. 2000, "A simple method for generating gamma variables", <em>ACM Transactions on Mathematical Software</em>, 26(3), 363-372.
+<a href="https://doi.org/10.1145/358407.358414">doi:10.1145/358407.358414</a>.</p>
+</div>
+<div id="hormann-1993-poisson" class="paragraph">
+<p>Hörmann, W. 1993, "The transformed rejection method for generating Poisson random variables", <em>Insurance: Mathematics and Economics</em>, 12(1), 39-45.
+<a href="https://doi.org/10.1016/0167-6687(93)90997-4">doi:10.1016/0167-6687(93)90997-4</a>.</p>
+</div>
+<div id="hormann-1993-binomial" class="paragraph">
+<p>Hörmann, W. 1993, "The generation of binomial random variates", <em>Journal of Statistical Computation and Simulation</em>, 46(1-2), 101-110.
+<a href="https://doi.org/10.1080/00949659308811496">doi:10.1080/00949659308811496</a>.</p>
+</div>
+<div id="java-random" class="paragraph">
+<p>Oracle, <code>java.util.Random</code>, <em>Java SE 21 API Specification</em> (<code>nextDouble()</code> and <code>nextGaussian()</code>).
+<a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Random.html">API documentation</a>.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_detection_and_estimation"><a class="anchor" href="#_detection_and_estimation"></a>Detection and estimation</h3>
+<div id="schwarz-1978" class="paragraph">
+<p>Schwarz, G. 1978, "Estimating the Dimension of a Model", <em>The Annals of Statistics</em>, 6(2), 461-464.
+<a href="https://doi.org/10.1214/aos/1176344136">doi:10.1214/aos/1176344136</a>.</p>
+</div>
+<div id="akaike-1974" class="paragraph">
+<p>Akaike, H. 1974, "A new look at the statistical model identification", <em>IEEE Transactions on Automatic Control</em>, 19(6), 716-723.
+<a href="https://doi.org/10.1109/TAC.1974.1100705">doi:10.1109/TAC.1974.1100705</a>.</p>
+</div>
+<div id="hurvich-tsai-1989" class="paragraph">
+<p>Hurvich, C.M. and Tsai, C.-L. 1989, "Regression and time series model selection in small samples", <em>Biometrika</em>, 76(2), 297-307.
+<a href="https://doi.org/10.1093/biomet/76.2.297">doi:10.1093/biomet/76.2.297</a>.</p>
+</div>
+<div id="burnham-anderson-2002" class="paragraph">
+<p>Burnham, K.P. and Anderson, D.R. 2002, <em>Model Selection and Multimodel Inference</em>, 2nd ed. (New York: Springer).
+<a href="https://doi.org/10.1007/b97636">doi:10.1007/b97636</a>.</p>
+</div>
+<div id="nist-ks-test" class="paragraph">
+<p>NIST/SEMATECH, <em>e-Handbook of Statistical Methods</em>, Kolmogorov-Smirnov goodness-of-fit test.
+<a href="https://www.itl.nist.gov/div898/handbook/eda/section3/eda35g.htm">Kolmogorov-Smirnov test</a>.</p>
+</div>
+<div id="nist-mle" class="paragraph">
+<p>NIST/SEMATECH, <em>e-Handbook of Statistical Methods</em>, maximum likelihood estimation.
+<a href="https://www.itl.nist.gov/div898/handbook/apr/section4/apr412.htm">Maximum likelihood estimation</a>.</p>
+</div>
+<div id="minka-2002" class="paragraph">
+<p>Minka, T.P. 2002, "Estimating a Gamma distribution", technical note.
+<a href="https://tminka.github.io/papers/minka-gamma.pdf">PDF</a>.</p>
+</div>
+<div id="nelder-mead-1965" class="paragraph">
+<p>Nelder, J.A. and Mead, R. 1965, "A Simplex Method for Function Minimization", <em>The Computer Journal</em>, 7(4), 308-313.
+<a href="https://doi.org/10.1093/comjnl/7.4.308">doi:10.1093/comjnl/7.4.308</a>.</p>
+</div>
+<div id="brent-1973" class="paragraph">
+<p>Brent, R.P. 1973, <em>Algorithms for Minimization without Derivatives</em> (Englewood Cliffs: Prentice-Hall).</p>
+</div>
+<div id="dunning-ertl-2019" class="paragraph">
+<p>Dunning, T. and Ertl, O. 2019, "Computing Extremely Accurate Quantiles Using t-Digests".
+<a href="https://arxiv.org/abs/1902.04023">arXiv:1902.04023</a>.</p>
+</div>
+</div>
+</div>
+</div>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>Made with ♥ from <strong>BCN</strong></p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script defer src="../../pagefind/pagefind-ui.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var el = document.getElementById('search')
+    if (!el || typeof PagefindUI === 'undefined') return
+    new PagefindUI({ element: '#search', showSubResults: true })
+    el.classList.add('is-ready')
+  })
+</script>
+  </body>
+</html>

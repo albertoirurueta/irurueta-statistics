@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ParetoRandomizer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">ParetoRandomizer.java</span></div><h1>ParetoRandomizer.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Random;
+
+/**
+ * Generates pseudo-random values following a Pareto (type I) distribution with scale {@code xm &gt; 0} (the minimum
+ * value) and shape {@code alpha &gt; 0}, as defined by {@link ParetoDist}. By default, {@code xm} is equal to
+ * {@link #DEFAULT_XM} and {@code alpha} to {@link #DEFAULT_ALPHA}.
+ * &lt;p&gt;
+ * Generated values are never lower than {@code xm}. They are obtained by the inverse transform method (&lt;i&gt;Numerical
+ * Recipes, 3rd Edition&lt;/i&gt;, §7.3), that is, by evaluating the inverse cumulative distribution function
+ * {@code xm * (1 - u)^(-1 / alpha)} at a uniform value {@code u} in (0, 1).
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * The distribution is heavy-tailed: for small values of {@code alpha}, or very large values of {@code xm}, a value
+ * that does not fit in a double is returned as {@link Double#POSITIVE_INFINITY}. {@code NaN} is never returned.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Instances are not thread-safe.
+ * &lt;/p&gt;
+ */
+public final class ParetoRandomizer extends ParametricRandomizer&lt;ParetoDist&gt; {
+
+    /**
+     * Scale parameter used if none is provided.
+     */
+    public static final double DEFAULT_XM = 1.0;
+
+    /**
+     * Shape parameter used if none is provided.
+     */
+    public static final double DEFAULT_ALPHA = 1.0;
+
+    /**
+     * Distribution of the generated values, which holds and validates the parameters.
+     */
+    private final ParetoDist distribution;
+
+    /**
+     * Constructor using default parameters and a default {@link Random} instance.
+     */
+    public ParetoRandomizer() {
+<span class="fc" id="L58">        this(new Random());</span>
+<span class="fc" id="L59">    }</span>
+
+    /**
+     * Constructor using a default {@link Random} instance.
+     *
+     * @param xm    scale parameter, that is, the minimum value of the generated values.
+     * @param alpha shape parameter.
+     * @throws IllegalArgumentException if {@code xm} or {@code alpha} are not finite or not greater than zero.
+     */
+    public ParetoRandomizer(final double xm, final double alpha) {
+<span class="fc" id="L69">        this(new Random(), xm, alpha);</span>
+<span class="fc" id="L70">    }</span>
+
+    /**
+     * Constructor using default parameters.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @throws NullPointerException if {@code internalRandom} is {@code null}.
+     */
+    public ParetoRandomizer(final Random internalRandom) {
+<span class="fc" id="L79">        this(internalRandom, DEFAULT_XM, DEFAULT_ALPHA);</span>
+<span class="fc" id="L80">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param xm             scale parameter, that is, the minimum value of the generated values.
+     * @param alpha          shape parameter.
+     * @throws NullPointerException     if {@code internalRandom} is {@code null}.
+     * @throws IllegalArgumentException if {@code xm} or {@code alpha} are not finite or not greater than zero.
+     */
+    public ParetoRandomizer(final Random internalRandom, final double xm, final double alpha) {
+<span class="fc" id="L92">        super(internalRandom);</span>
+<span class="fc" id="L93">        distribution = new ParetoDist(xm, alpha);</span>
+<span class="fc" id="L94">    }</span>
+
+    /**
+     * Constructor using a default {@link Random} instance and the parameters of the provided distribution.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    public ParetoRandomizer(final ParetoDist distribution) {
+<span class="fc" id="L103">        this(new Random(), distribution);</span>
+<span class="fc" id="L104">    }</span>
+
+    /**
+     * Constructor using the parameters of the provided distribution.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose parameters are copied.
+     * @throws NullPointerException if {@code internalRandom} or {@code distribution} is {@code null}.
+     */
+    public ParetoRandomizer(final Random internalRandom, final ParetoDist distribution) {
+<span class="fc" id="L114">        super(internalRandom);</span>
+<span class="fc" id="L115">        this.distribution = new ParetoDist(distribution);</span>
+<span class="fc" id="L116">    }</span>
+
+    /**
+     * Gets the scale parameter.
+     *
+     * @return the minimum value of the generated values.
+     */
+    public double getXm() {
+<span class="fc" id="L124">        return distribution.getXm();</span>
+    }
+
+    /**
+     * Sets the scale parameter.
+     *
+     * @param xm minimum value of the generated values.
+     * @throws IllegalArgumentException if {@code xm} is not finite or not greater than zero.
+     */
+    public void setXm(final double xm) {
+<span class="fc" id="L134">        distribution.setXm(xm);</span>
+<span class="fc" id="L135">    }</span>
+
+    /**
+     * Gets the shape parameter.
+     *
+     * @return the shape parameter.
+     */
+    public double getAlpha() {
+<span class="fc" id="L143">        return distribution.getAlpha();</span>
+    }
+
+    /**
+     * Sets the shape parameter.
+     *
+     * @param alpha shape parameter.
+     * @throws IllegalArgumentException if {@code alpha} is not finite or not greater than zero.
+     */
+    public void setAlpha(final double alpha) {
+<span class="fc" id="L153">        distribution.setAlpha(alpha);</span>
+<span class="fc" id="L154">    }</span>
+
+    /**
+     * Gets the distribution followed by the generated values.
+     *
+     * @return a new instance on each call, holding the parameters of this randomizer.
+     */
+    @Override
+    public ParetoDist getDistribution() {
+<span class="fc" id="L163">        return new ParetoDist(distribution);</span>
+    }
+
+    /**
+     * Sets the parameters of this randomizer to those of the provided distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null} (this instance is left unmodified).
+     */
+    @Override
+    public void setDistribution(final ParetoDist distribution) {
+<span class="fc" id="L174">        this.distribution.copyFrom(distribution);</span>
+<span class="fc" id="L175">    }</span>
+
+    /**
+     * Returns next random value following the Pareto distribution of this instance.
+     *
+     * @return next random value, not lower than {@code xm}, or {@link Double#POSITIVE_INFINITY} if it does not fit
+     * in a double.
+     */
+    @Override
+    public double nextDouble() {
+<span class="fc" id="L185">        return generate(distribution);</span>
+    }
+
+    /**
+     * Gets the type of this randomizer.
+     *
+     * @return {@link RandomizerType#PARETO_RANDOMIZER}.
+     */
+    @Override
+    public RandomizerType getType() {
+<span class="fc" id="L195">        return RandomizerType.PARETO_RANDOMIZER;</span>
+    }
+
+    /**
+     * Generates a value following the provided distribution, using the internal random.
+     *
+     * @param sampled distribution followed by the generated value, already validated.
+     * @return generated value.
+     */
+    @Override
+    protected double generate(final ParetoDist sampled) {
+<span class="fc" id="L206">        return sampled.invcdf(nextOpenUniform());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

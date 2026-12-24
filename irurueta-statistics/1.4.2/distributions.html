@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Statistical Distributions :: Irurueta Statistics</title>
+    <meta name="description" content="Evaluate continuous and discrete statistical distributions, copy and serialize them, propagate uncertainty, and use the underlying special functions.">
+    <meta name="keywords" content="ContinuousDistribution, DiscreteDistribution, Copyable, beta distribution, Student t distribution, F distribution, gamma distribution, Poisson distribution, binomial distribution, NormalDist, ChiSqDist, probability density function, cumulative distribution function, inverse cdf, Gaussian uncertainty propagation, Mahalanobis distance, Erf, Gamma function, chi-squared distribution, normal distribution">
+    <meta name="generator" content="Antora 3.2.2">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../pagefind/pagefind-ui.css">
+    <link rel="stylesheet" href="../../_/css/pagefind-site.css">
+<link rel="icon" type="image/svg+xml" href="../../_/img/logo.svg">
+  </head>
+  <body class="article">
+<script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs'; mermaid.initialize({"startOnLoad":true}); </script><header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../.."><img src="../../_/img/logo.svg" alt="Irurueta Statistics" class="navbar-brand-logo">Irurueta Statistics</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search"></div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="irurueta-statistics" data-version="1.4.2">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="index.html">Irurueta Statistics</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="index.html">Overview</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="whats-new.html">What&#8217;s new</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="installation.html">Installation</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="random-generation.html">Random value generation</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="distributions.html">Statistical distributions</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="distribution-detection.html">Distribution detection</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">Algorithms</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="gamma-function.html">Gamma function</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="error-function.html">Error function</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="incomplete-beta-function.html">Incomplete beta function</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="continuous-distributions-algorithm.html">Continuous distributions</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="uniform-distribution.html">Uniform</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="normal-distribution-algorithm.html">Normal</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="exponential-distribution.html">Exponential</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="cauchy-distribution.html">Cauchy</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="logistic-distribution.html">Logistic</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="lognormal-distribution.html">Log-normal</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="rayleigh-distribution.html">Rayleigh</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="weibull-distribution.html">Weibull</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="laplace-distribution.html">Laplace</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="triangular-distribution.html">Triangular</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="pareto-distribution.html">Pareto</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="gumbel-distribution.html">Gumbel</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="gamma-distribution.html">Gamma</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="chi-squared-distribution-algorithm.html">Chi-squared</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="beta-distribution.html">Beta</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="student-t-distribution.html">Student&#8217;s t</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="f-distribution.html">F (Fisher-Snedecor)</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="kolmogorov-smirnov-distribution.html">Kolmogorov-Smirnov</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <button class="nav-item-toggle"></button>
+    <a class="nav-link" href="discrete-distributions-algorithm.html">Discrete distributions</a>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="poisson-distribution.html">Poisson</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="binomial-distribution.html">Binomial</a>
+  </li>
+  <li class="nav-item" data-depth="3">
+    <a class="nav-link" href="geometric-distribution.html">Geometric</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="random-sampling-algorithms.html">Random sampling</a>
+  </li>
+  <li class="nav-item" data-depth="2">
+    <a class="nav-link" href="distribution-detection-algorithm.html">Distribution detection</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="reference.html">Reference</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Irurueta Statistics</span>
+    <span class="version">1.4.2</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="index.html">Irurueta Statistics</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="index.html">1.4.2</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="index.html">Irurueta Statistics</a></li>
+    <li><a href="distributions.html">Statistical distributions</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/albertoirurueta/irurueta-statistics/edit/develop/docs/modules/ROOT/pages/distributions.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc" data-pagefind-body>
+<span data-pagefind-filter="component[data-component]" data-component="Irurueta Statistics" hidden></span>
+<h1 class="page">Statistical Distributions</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>Every distribution in the library is a class that holds its parameters and evaluates the probability density (or mass) function <code>p</code>, the cumulative distribution function <code>cdf</code> and its inverse <code>invcdf</code>.
+Each evaluation is available both as a static call with explicit distribution parameters (evaluation point first, then the parameters in constructor order) and as an instance call that uses the parameters stored in the object.
+This page focuses on usage.
+The overviews of the <a href="continuous-distributions-algorithm.html" class="xref page">continuous</a> and <a href="discrete-distributions-algorithm.html" class="xref page">discrete</a> distributions link to one page per distribution, with its formulas, derivations, figures and examples.
+The special functions they rely on are described in <a href="gamma-function.html" class="xref page">Gamma Function</a>, <a href="incomplete-beta-function.html" class="xref page">Incomplete Beta Function</a> and <a href="error-function.html" class="xref page">Error Function</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_shared_interfaces"><a class="anchor" href="#_shared_interfaces"></a>Shared interfaces</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Continuous distributions implement <code>ContinuousDistribution</code> and discrete ones implement <code>DiscreteDistribution</code>.
+Both extend <code>java.io.Serializable</code> and declare <code>getMean</code> and <code>getVariance</code>.</p>
+</div>
+<div class="imageblock"><div class="mermaid content" style=" ">classDiagram
+    class ContinuousDistribution {
+        &lt;&lt;interface&gt;&gt;
+        +p(double x) double
+        +cdf(double x) double
+        +invcdf(double p) double
+        +getMean() double
+        +getVariance() double
+    }
+    class DiscreteDistribution {
+        &lt;&lt;interface&gt;&gt;
+        +p(int k) double
+        +cdf(int k) double
+        +invcdf(double p) int
+        +getMean() double
+        +getVariance() double
+    }
+    ContinuousDistribution <|.. NormalDist
+    ContinuousDistribution <|.. ChiSqDist
+    ContinuousDistribution <|.. StudentTDist
+    DiscreteDistribution <|.. PoissonDist
+    DiscreteDistribution <|.. BinomialDist
+    DiscreteDistribution <|.. GeometricDist</div></div>
+<div class="paragraph">
+<p>The diagram shows only some of the implementations.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.ContinuousDistribution;
+import com.irurueta.statistics.ExponentialDist;
+import com.irurueta.statistics.MaxIterationsExceededException;
+import com.irurueta.statistics.StudentTDist;
+
+ContinuousDistribution[] distributions = {new ExponentialDist(2.0), new StudentTDist(5.0, 0.0, 1.0)};
+
+try {
+    for (final ContinuousDistribution distribution : distributions) {
+        final double median = distribution.invcdf(0.5);
+    }
+} catch (final MaxIterationsExceededException e) {
+    // convergence was not reached
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The interfaces declare the checked <code>MaxIterationsExceededException</code> on <code>cdf</code> and <code>invcdf</code>.
+Classes whose computations cannot fail to converge override those methods without a <code>throws</code> clause, so no <code>try</code> block is needed when the concrete type is used.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_conventions"><a class="anchor" href="#_conventions"></a>Conventions</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Topic</th>
+<th class="tableblock halign-left valign-top">Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Outside the support</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No exception is thrown: the density is 0, and the c.d.f. is 0 below the support and 1 above it.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Ends of the support</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">At a finite end of the support the density is its limit, which may be <code>+Infinity</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Infinities and <code>NaN</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cdf(-Infinity)</code> is 0, <code>cdf(+Infinity)</code> is 1, the density at both infinities is 0, and <code>NaN</code> gives <code>NaN</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Domain of <code>invcdf</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Only <code>0 &lt; p &lt; 1</code> is accepted; other values throw <code>IllegalArgumentException</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Discrete distributions</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Supports start at 0, <code>cdf(k)</code> is <code>P(X &lt;= k)</code> and <code>invcdf(p)</code> is the smallest <code>k</code> with <code>cdf(k) &gt;= p</code>. <em>Numerical Recipes</em> uses <code>P(X &lt; k)</code> instead, so its value at <code>k</code> is <code>cdf(k - 1)</code> here.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Undefined or divergent moments</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>getMean</code> and <code>getVariance</code> return <code>NaN</code> when the moment is undefined and <code>+Infinity</code> when it is divergent.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Parameters</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Constructors and setters throw <code>IllegalArgumentException</code> for invalid values, leaving the instance unmodified.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><code>ChiSqDist</code> predates these conventions and keeps its own behaviour: it throws <code>IllegalArgumentException</code> for negative values (and its density also for zero) instead of returning 0, does not treat infinities or <code>NaN</code> specially, and its <code>invcdf</code> also accepts <code>p = 0</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_copy_and_serialization"><a class="anchor" href="#_copy_and_serialization"></a>Copy and serialization</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>All distributions are serializable and implement <code>Copyable</code>, which provides <code>copy()</code>, <code>copyFrom(other)</code> and <code>copyTo(result)</code>, in addition to a copy constructor.
+Copies are deep and exact.
+<code>copyFrom</code> and <code>copyTo</code> throw <code>NullPointerException</code> for <code>null</code>, and <code>IllegalArgumentException</code> when source and destination are not of the same concrete class.
+Instances are not thread-safe.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.GammaDist;
+
+GammaDist original = new GammaDist(3.0, 1.5);
+GammaDist copy = original.copy();
+GammaDist other = new GammaDist(original);
+
+GammaDist target = new GammaDist(1.0, 1.0);
+target.copyFrom(original);</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_normal_distribution"><a class="anchor" href="#_normal_distribution"></a>Normal distribution</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A <code>NormalDist</code> instance holds a mean and a standard deviation, defaulting to the standard normal distribution <code>N(0, 1)</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.NormalDist;
+
+NormalDist standardNormal = new NormalDist();
+NormalDist normalDist = new NormalDist(10.0, 2.5);
+
+double density = normalDist.p(12.0);
+double probabilityBelow = normalDist.cdf(12.0);
+double valueAt95Percent = normalDist.invcdf(0.95);
+
+double variance = normalDist.getVariance();
+normalDist.setVariance(9.0);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The same evaluations are available as static methods when only the mean, standard deviation, and evaluation point are needed, without creating an instance.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">double density = NormalDist.p(12.0, 10.0, 2.5);
+double probabilityBelow = NormalDist.cdf(12.0, 10.0, 2.5);
+double valueAt95Percent = NormalDist.invcdf(0.95, 10.0, 2.5);
+double mahalanobisDistance = NormalDist.mahalanobisDistance(12.0, 10.0, 2.5);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>invcdf</code> requires a probability strictly between <code>0.0</code> and <code>1.0</code>, and both <code>p</code> and <code>cdf</code>/<code>invcdf</code> throw <code>IllegalArgumentException</code> when the standard deviation is zero or negative.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_propagate_gaussian_uncertainty"><a class="anchor" href="#_propagate_gaussian_uncertainty"></a>Propagate Gaussian uncertainty</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>NormalDist.propagate</code> linearizes a differentiable one-dimensional function around a mean and propagates the input standard deviation through its derivative, which is a common technique to estimate the uncertainty of a derived quantity.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.NormalDist;
+
+NormalDist.DerivativeEvaluator squareEvaluator = new NormalDist.DerivativeEvaluator() {
+    @Override
+    public double evaluate(final double x) {
+        return x * x;
+    }
+
+    @Override
+    public double evaluateDerivative(final double x) {
+        return 2.0 * x;
+    }
+};
+
+NormalDist input = new NormalDist(3.0, 0.1);
+NormalDist propagated = NormalDist.propagate(squareEvaluator, input);
+
+double propagatedMean = propagated.getMean();
+double propagatedStandardDeviation = propagated.getStandardDeviation();</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>An overload without a <code>dist</code> argument accepts the mean and standard deviation directly, and <code>propagateThisDistribution</code> propagates the distribution the method is called on.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_chi_squared_distribution"><a class="anchor" href="#_chi_squared_distribution"></a>Chi-squared distribution</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A <code>ChiSqDist</code> instance holds the <code>nu</code> parameter (degrees of freedom).
+Its <code>cdf</code> and <code>invcdf</code> methods rely on an iterative evaluation of the incomplete gamma function and therefore declare <code>MaxIterationsExceededException</code>, which is only thrown in rare, numerically unstable cases.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.ChiSqDist;
+import com.irurueta.statistics.MaxIterationsExceededException;
+
+ChiSqDist chiSqDist = new ChiSqDist(5.0);
+
+double density = chiSqDist.p(3.0);
+
+try {
+    double probabilityBelow = chiSqDist.cdf(3.0);
+    double valueAt95Percent = chiSqDist.invcdf(0.95);
+} catch (final MaxIterationsExceededException e) {
+    // convergence was not reached for these inputs
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Static equivalents take the degrees of freedom as an explicit parameter:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">double density = ChiSqDist.p(3.0, 5.0);
+double probabilityBelow = ChiSqDist.cdf(3.0, 5.0);
+double valueAt95Percent = ChiSqDist.invcdf(0.95, 5.0);</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_other_continuous_distributions"><a class="anchor" href="#_other_continuous_distributions"></a>Other continuous distributions</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>All the classes in this table are <code>final</code>.
+The page of each distribution, linked from <a href="continuous-distributions-algorithm.html" class="xref page">Continuous Distributions</a>, gives its formulas.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 37.5%;">
+<col style="width: 37.5%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Constructor</th>
+<th class="tableblock halign-left valign-top">Parameters and support</th>
+<th class="tableblock halign-left valign-top">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>UniformDist(a, b)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>a &lt; b</code>; <code>[a, b]</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Both limits are changed together with <code>setRange(a, b)</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ExponentialDist(beta)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Rate <code>beta &gt; 0</code>; <code>x &gt;= 0</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>CauchyDist(mu, sig)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Location <code>mu</code>, scale <code>sig &gt; 0</code>; all reals</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Mean and variance are <code>NaN</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LogisticDist(mu, sig)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Mean <code>mu</code>, standard deviation <code>sig &gt; 0</code>; all reals</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>sig</code> is not the usual scale <code>s = sig sqrt(3) / pi</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LognormalDist(mu, sig)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>sig &gt; 0</code>; <code>x &gt; 0</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>mu</code> and <code>sig</code> refer to <code>ln x</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>RayleighDist(sig)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scale <code>sig &gt; 0</code>; <code>x &gt;= 0</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>WeibullDist(lambda, k)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scale <code>lambda &gt; 0</code>, shape <code>k &gt; 0</code>; <code>x &gt;= 0</code></p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LaplaceDist(mu, b)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Location <code>mu</code>, scale <code>b &gt; 0</code>; all reals</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TriangularDist(a, b, c)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Minimum <code>a</code>, maximum <code>b</code>, mode <code>c</code>, with <code>a &lt; b</code> and <code>a &lt;= c &lt;= b</code>; <code>[a, b]</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Parameters are changed together with <code>setParameters(a, b, c)</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ParetoDist(xm, alpha)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scale <code>xm &gt; 0</code>, shape <code>alpha &gt; 0</code>; <code>x &gt;= xm</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Moments diverge for small <code>alpha</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GumbelDist(mu, beta)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Location <code>mu</code>, scale <code>beta &gt; 0</code>; all reals</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Maximum version.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GammaDist(alpha, beta)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Shape <code>alpha &gt; 0</code>, rate <code>beta &gt; 0</code>; <code>x &gt;= 0</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cdf</code> and <code>invcdf</code> throw <code>MaxIterationsExceededException</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BetaDist(alpha, beta)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Shapes <code>alpha &gt; 0</code>, <code>beta &gt; 0</code>; <code>[0, 1]</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cdf</code> and <code>invcdf</code> throw <code>MaxIterationsExceededException</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>StudentTDist(nu, mu, sig)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Degrees of freedom <code>nu &gt; 0</code>, location <code>mu</code>, scale <code>sig &gt; 0</code>; all reals</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cdf</code> and <code>invcdf</code> throw <code>MaxIterationsExceededException</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>FDist(nu1, nu2)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Degrees of freedom <code>nu1 &gt; 0</code>, <code>nu2 &gt; 0</code>; <code>x &gt;= 0</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cdf</code> and <code>invcdf</code> throw <code>MaxIterationsExceededException</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>KSDist()</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No parameters; positive values</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Kolmogorov-Smirnov limiting distribution. Static methods are named <code>pdfks</code>, <code>pks</code>, <code>qks</code>, <code>invpks</code> and <code>invqks</code>.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.KSDist;
+import com.irurueta.statistics.WeibullDist;
+
+double density = WeibullDist.p(1.2, 2.0, 1.5);
+double quantile = new WeibullDist(2.0, 1.5).invcdf(0.9);
+
+double n = 100.0;
+double d = 0.12;
+double significance = KSDist.qks((Math.sqrt(n) + 0.12 + 0.11 / Math.sqrt(n)) * d);</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_discrete_distributions"><a class="anchor" href="#_discrete_distributions"></a>Discrete distributions</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The page of each distribution, linked from <a href="discrete-distributions-algorithm.html" class="xref page">Discrete Distributions</a>, gives its formulas.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 37.5%;">
+<col style="width: 37.5%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Constructor</th>
+<th class="tableblock halign-left valign-top">Parameters and support</th>
+<th class="tableblock halign-left valign-top">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>PoissonDist(lambda)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Mean <code>lambda &gt; 0</code>; <code>k = 0, 1, 2, &#8230;&#8203;</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cdf</code> and <code>invcdf</code> throw <code>MaxIterationsExceededException</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BinomialDist(n, successProbability)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>n &gt; 0</code> trials, probability in <code>(0, 1)</code>; <code>0 &lt;= k &lt;= n</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cdf</code> and <code>invcdf</code> throw <code>MaxIterationsExceededException</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GeometricDist(successProbability)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Probability in <code>(0, 1)</code>; <code>k = 0, 1, 2, &#8230;&#8203;</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Counts the failures before the first success.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The success probability is read and written with <code>getSuccessProbability</code> and <code>setSuccessProbability</code>, to avoid confusion with the method <code>p</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.BinomialDist;
+import com.irurueta.statistics.MaxIterationsExceededException;
+
+BinomialDist binomial = new BinomialDist(10, 0.3);
+
+double exactlyThree = binomial.p(3);
+
+try {
+    double atMostThree = binomial.cdf(3);
+    int median = binomial.invcdf(0.5);
+} catch (final MaxIterationsExceededException e) {
+    // convergence was not reached for these inputs
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_accuracy_limits"><a class="anchor" href="#_accuracy_limits"></a>Accuracy limits</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p><code>Beta.betai</code>, and therefore <code>BetaDist</code>, <code>FDist</code> and <code>BinomialDist</code>, loses precision when one parameter is very large and the other is 3000 or less: the relative error is about 4e-7 when the large parameter is 1e8.</p>
+</li>
+<li>
+<p>The relative error of the <code>BinomialDist</code> probability mass is about 2e-6 for <code>n = 1e9</code>.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_special_functions"><a class="anchor" href="#_special_functions"></a>Special functions</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>Erf</code>, <code>Gamma</code> and <code>Beta</code> implement the special functions used internally by the distributions, and are available for direct use in other numerical computations.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.irurueta.statistics.Beta;
+import com.irurueta.statistics.Erf;
+import com.irurueta.statistics.Gamma;
+
+double errorFunction = Erf.erf(1.0);
+double complementaryErrorFunction = Erf.erfc(1.0);
+
+Gamma gamma = new Gamma();
+double logGamma = Gamma.gammln(5.0);
+double regularizedLowerIncompleteGamma = gamma.gammp(2.0, 3.0);
+double regularizedIncompleteBeta = Beta.betai(2.0, 3.0, 0.25);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>gammp</code> and <code>betai</code> declare <code>MaxIterationsExceededException</code>, so these calls belong in a <code>try</code> block.
+<code>Gamma</code> extends <code>GaussLegendreQuadrature</code>, which supplies the quadrature nodes and weights used to evaluate the incomplete gamma function; both <code>gammp</code> and <code>gammq</code> can throw <code>MaxIterationsExceededException</code> for the same reason as <code>ChiSqDist.cdf</code> and <code>ChiSqDist.invcdf</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_api_reference"><a class="anchor" href="#_api_reference"></a>API reference</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Class</th>
+<th class="tableblock halign-left valign-top">Links</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>NormalDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/NormalDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/NormalDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>NormalDist.DerivativeEvaluator</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/NormalDist.DerivativeEvaluator.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/NormalDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ChiSqDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ChiSqDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ChiSqDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ContinuousDistribution</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistribution.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistribution.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>DiscreteDistribution</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DiscreteDistribution.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DiscreteDistribution.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Copyable</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Copyable.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Copyable.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>UniformDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/UniformDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/UniformDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ExponentialDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ExponentialDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ExponentialDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>CauchyDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/CauchyDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/CauchyDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LogisticDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LogisticDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LogisticDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LognormalDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LognormalDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LognormalDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>RayleighDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/RayleighDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/RayleighDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>WeibullDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/WeibullDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/WeibullDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LaplaceDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LaplaceDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LaplaceDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TriangularDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/TriangularDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/TriangularDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ParetoDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ParetoDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ParetoDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GumbelDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GumbelDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GumbelDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GammaDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GammaDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GammaDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BetaDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BetaDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BetaDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>StudentTDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/StudentTDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/StudentTDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>FDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/FDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/FDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>KSDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/KSDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/KSDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>PoissonDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/PoissonDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/PoissonDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BinomialDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BinomialDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BinomialDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>GeometricDist</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GeometricDist.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GeometricDist.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Beta</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Beta.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Beta.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>MaxIterationsExceededException</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/MaxIterationsExceededException.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/MaxIterationsExceededException.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Erf</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Erf.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Erf.java">source</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Gamma</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Gamma.html">javadoc</a> · <a href="https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Gamma.java">source</a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>Made with ♥ from <strong>BCN</strong></p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script defer src="../../pagefind/pagefind-ui.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var el = document.getElementById('search')
+    if (!el || typeof PagefindUI === 'undefined') return
+    new PagefindUI({ element: '#search', showSubResults: true })
+    el.classList.add('is-ready')
+  })
+</script>
+  </body>
+</html>
