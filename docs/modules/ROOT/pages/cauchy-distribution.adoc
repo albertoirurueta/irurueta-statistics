@@ -1,0 +1,253 @@
+= Cauchy Distribution
+:description: Density, cumulative distribution, inverse, undefined moments, sampling and estimation of the Cauchy distribution, with derivations and a Java example.
+:keywords: Cauchy distribution, Lorentzian, heavy tails, undefined mean, probability density function, cumulative distribution function, inverse cdf, inverse transform sampling, maximum likelihood, CauchyDist, CauchyRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The Cauchy distribution, also called Lorentzian, is a bell shaped distribution with tails so heavy that it has neither mean nor variance.
+It describes resonance line shapes in physics, the ratio of two independent normal errors, and it is a usual test case for methods which must resist outliers.
+`CauchyDist` implements it as described in section 6.14.2 of xref:reference.adoc#nr3[Press et al. 2007].
+General references are xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995] and the xref:reference.adoc#nist-handbook-distributions[NIST/SEMATECH gallery of distributions].
+
+It is related to other distributions of this library:
+
+* It is the xref:student-t-distribution.adoc[Student's t distribution] with 1 degree of freedom: `CauchyDist(mu, sig)` and `StudentTDist(1, mu, sig)` have the same density and c.d.f.
+* If stem:[Z_1] and stem:[Z_2] are independent standard xref:normal-distribution-algorithm.adoc[normal] values, then stem:[\mu + \sigma Z_1 / Z_2] is Cauchy with location stem:[\mu] and scale stem:[\sigma].
+
+== Parameters and support
+
+The distribution has two parameters, the _location_ stem:[\mu] and the _scale_ stem:[\sigma > 0].
+Its support is the whole real line.
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `mu`
+| finite
+| Location: median and mode.
+It is not a mean.
+
+| `sig`
+| finite and greater than 0
+| Scale, half of the width of the density at half of its height.
+It is not a standard deviation.
+|===
+
+`new CauchyDist(mu, sig)` creates a distribution, and `getMu()`, `setMu(mu)`, `getSig()` and `setSig(sig)` read and change its parameters.
+The constructor, the setters and the static methods throw `IllegalArgumentException` for invalid parameters.
+A rejected setter leaves the instance unmodified.
+
+`CauchyRandomizer` generates values of this distribution.
+When no parameters are provided it uses `DEFAULT_MU`, equal to 0, and `DEFAULT_SIG`, equal to 1.
+
+Every evaluation is available as an instance method, such as `p(x)`, and as a static method receiving the point first and then the parameters, such as `CauchyDist.p(x, mu, sig)`.
+
+== Probability density function
+
+[stem]
+++++
+p(x) = \frac{1}{\pi \sigma \left(1 + \left(\dfrac{x-\mu}{\sigma}\right)^2\right)}
+++++
+
+=== Derivation
+
+Place a source at a distance stem:[\sigma] from a straight line, in front of its point stem:[\mu], and let it shoot towards the line with an angle stem:[\theta], measured from the perpendicular, uniform in stem:[(-\pi/2, \pi/2)].
+The point hit is stem:[X = \mu + \sigma \tan\theta], so that
+
+[stem]
+++++
+P(X \le x) = P\!\left(\theta \le \arctan\frac{x-\mu}{\sigma}\right) = \frac{\arctan\frac{x-\mu}{\sigma} + \frac{\pi}{2}}{\pi}
+++++
+
+Differentiating with respect to stem:[x] gives the density above, because the derivative of stem:[\arctan z] is stem:[1/(1+z^2)].
+
+=== Normalization
+
+With stem:[z = (x-\mu)/\sigma]:
+
+[stem]
+++++
+\int_{-\infty}^{\infty} p(x)\, dx = \frac1\pi \int_{-\infty}^{\infty} \frac{dz}{1+z^2} = \frac1\pi \Bigl[\arctan z\Bigr]_{-\infty}^{\infty} = \frac1\pi \left(\frac\pi2 + \frac\pi2\right) = 1
+++++
+
+The maximum is stem:[p(\mu) = 1/(\pi\sigma)], and stem:[p(\mu \pm \sigma)] is half of it.
+Far from the location the density decays only as stem:[\sigma/(\pi (x-\mu)^2)].
+
+.Cauchy density for the pairs of location and scale (0, 1), (0, 0.5), (0, 2) and (2, 1).
+image::cauchy-distribution-pdf.svg[Cauchy densities bell shaped around the location with heavy tails; the larger the scale the lower and wider the density,width=680]
+
+== Cumulative distribution function
+
+[stem]
+++++
+\operatorname{cdf}(x) = P(X \le x) = \frac12 + \frac1\pi \arctan\frac{x-\mu}{\sigma}
+++++
+
+=== Derivation
+
+Integrating the density, with stem:[z = (x-\mu)/\sigma]:
+
+[stem]
+++++
+\operatorname{cdf}(x) = \frac1\pi \int_{-\infty}^{z} \frac{dt}{1+t^2} = \frac1\pi \left(\arctan z + \frac\pi2\right)
+++++
+
+.Cauchy cumulative distribution function for the pairs of location and scale (0, 1), (0, 0.5), (0, 2) and (2, 1).
+image::cauchy-distribution-cdf.svg[Cauchy cumulative distribution functions crossing one half at the location and approaching 0 and 1 very slowly,width=680]
+
+== Inverse cumulative distribution function
+
+[stem]
+++++
+\operatorname{invcdf}(p) = \mu + \sigma \tan\!\left(\pi \left(p - \tfrac12\right)\right), \qquad 0 < p < 1
+++++
+
+`invcdf` throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+
+=== Derivation
+
+The c.d.f. is continuous and strictly increasing from 0 to 1, so it is inverted directly:
+
+[stem]
+++++
+p = \frac12 + \frac1\pi \arctan\frac{x-\mu}{\sigma} \iff \arctan\frac{x-\mu}{\sigma} = \pi\left(p - \tfrac12\right) \iff x = \mu + \sigma \tan\!\left(\pi \left(p - \tfrac12\right)\right)
+++++
+
+.Cauchy inverse cumulative distribution function for the pairs of location and scale (0, 1), (0, 0.5), (0, 2) and (2, 1).
+image::cauchy-distribution-invcdf.svg[Cauchy quantile functions equal to the location at p = 0.5 and growing steeply towards both ends where they leave the plotted range,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| undefined (`NaN`)
+| `getMean()`
+
+| Variance
+| undefined (`NaN`)
+| `getVariance()`
+
+| Median
+| stem:[\mu]
+| `invcdf(0.5)`
+
+| Mode
+| stem:[\mu]
+| `getMu()`
+|===
+
+=== Mean
+
+A mean exists only if the positive and negative parts of the integral of stem:[x\, p(x)] do not both diverge.
+Here they do.
+With stem:[\mu = 0]:
+
+[stem]
+++++
+\int_0^T x\, p(x)\, dx = \frac{\sigma}{\pi} \int_0^T \frac{x}{\sigma^2 + x^2}\, dx = \frac{\sigma}{2\pi} \ln\left(1 + \frac{T^2}{\sigma^2}\right) \xrightarrow{T \to \infty} \infty
+++++
+
+and by symmetry the negative part tends to stem:[-\infty].
+The difference stem:[\infty - \infty] has no value: integrating from stem:[-T] to stem:[kT] gives a limit of stem:[(\sigma/\pi) \ln k], which depends on how the limits grow.
+A shift by stem:[\mu] does not change this, so `getMean()` returns `NaN`.
+
+The practical consequence is that the average of samples does not converge: the average of stem:[n] independent Cauchy values follows the same Cauchy distribution as a single one (xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995]).
+
+=== Variance
+
+The variance is measured around the mean, which does not exist, so `getVariance()` returns `NaN` too.
+The second moment around any point is infinite, because the integrand tends to the constant stem:[\sigma/\pi].
+
+=== Median and mode
+
+The c.d.f. is stem:[1/2] at stem:[\mu], which is the median, and the density has its single maximum there, which makes it the mode.
+The quartiles are stem:[\mu - \sigma] and stem:[\mu + \sigma].
+
+== Numerical evaluation
+
+The formulas are rewritten to keep their precision in the tails:
+
+* `p`, when stem:[|z| > 1], is written in terms of stem:[t = 1/z] as stem:[t^2 / (\pi \sigma (1 + t^2))], so that stem:[z^2] cannot overflow.
+* `cdf` computes `Math.atan2(sig, mu - x) / Math.PI`, which is the same function and keeps its relative precision in the lower tail.
+For the upper tail, call `cdf(2 * mu - x)` instead of computing stem:[1 - \operatorname{cdf}(x)].
+* `invcdf` uses the cotangent near the ends, stem:[\mu - \sigma / \tan(\pi p)] when stem:[p < 1/4] and stem:[\mu + \sigma / \tan(\pi (1-p))] when stem:[p > 3/4], and the formula above in the center.
+
+There are no points outside the support: `p(x)` is 0 and `cdf(x)` is 0 or 1 at the infinities, and both return `NaN` if `x` is `NaN`.
+
+== Generating samples
+
+`CauchyRandomizer` uses the _inverse transform_ method: if stem:[U] is uniform in stem:[(0, 1)], then stem:[X = \operatorname{invcdf}(U)] follows the Cauchy distribution (xref:reference.adoc#devroye-1986[Devroye 1986], chapter II.2).
+xref:random-sampling-algorithms.adoc[Random sampling] describes the method for every distribution.
+
+Zeros returned by the internal `Random` are discarded.
+Each value consumes one uniform value, apart from those discarded zeros.
+With `java.util.Random` or `SecureRandom`, values can be as far as about stem:[2.9 \times 10^{15} \sigma] from stem:[\mu].
+
+Like every parametric randomizer, `CauchyRandomizer` also accepts a `CauchyDist` in its constructors, in `setDistribution` and in sample requests such as `nextDouble(distribution)`.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates both parameters of samples stem:[x_1, \dots, x_n] by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+The sample mean and variance are useless here.
+With stem:[t_i = (x_i - \mu)/\sigma], the log likelihood is
+
+[stem]
+++++
+\ln L(\mu, \sigma) = -n \ln(\pi \sigma) - \sum_{i=1}^{n} \ln\left(1 + t_i^2\right)
+++++
+
+and setting both derivatives to zero gives the likelihood equations
+
+[stem]
+++++
+\sum_{i=1}^{n} \frac{t_i}{1 + t_i^2} = 0, \qquad \sum_{i=1}^{n} \frac{1}{1 + t_i^2} = \frac{n}{2}
+++++
+
+which have no closed-form solution.
+The estimator maximizes the log likelihood with the downhill simplex method (xref:reference.adoc#nelder-mead-1965[Nelder and Mead 1965]), over stem:[\mu] and stem:[\ln\sigma] so that the scale stays positive.
+The samples are first centered at their median and divided by their interquartile range, or by their standard deviation if that range is zero.
+
+When more than half of the samples have the same value stem:[x_0], the likelihood grows without bound as stem:[\mu = x_0] and stem:[\sigma \to 0].
+The Cauchy distribution is left out of the results when half or more of the samples have the same value, when there are fewer than 3 samples, when the parameters are not representable, or when the minimization does not converge.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution of location 1 and scale 2, compares it with Student's t, shows that the sample mean does not settle while the sample median is close to the location, and estimates the parameters from 10000 samples.
+
+[source,java,indent=0]
+----
+include::example$CauchyDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$CauchyDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `CauchyDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/CauchyDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/CauchyDist.java[source]
+
+| `CauchyRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/CauchyRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/CauchyRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+|===

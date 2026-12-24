@@ -1,0 +1,14 @@
+u1 = 0.730878
+  invcdf(u) = 2.39763
+  nextDouble() = 2.39763
+u2 = 0.410081
+  invcdf(u) = 1.30615
+  nextDouble() = 1.30615
+u3 = 0.207715
+  invcdf(u) = 0.756939
+  nextDouble() = 0.756939
+Cauchy invcdf(u) = 0.888043
+Cauchy nextDouble() = 0.888043
+floor(ln u / ln(1 - q)) = 2.00000
+geometric invcdf(1 - u) = 2.00000
+geometric nextDouble() = 2.00000

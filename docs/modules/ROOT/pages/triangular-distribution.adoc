@@ -1,0 +1,332 @@
+= Triangular Distribution
+:description: Density, cumulative distribution, inverse, moments, sampling and estimation of the triangular distribution, with derivations and a Java example.
+:keywords: triangular distribution, mode, probability density function, cumulative distribution function, inverse cdf, inverse transform sampling, maximum likelihood, TriangularDist, TriangularRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The triangular distribution models a value of which only the minimum stem:[a], the maximum stem:[b] and the most likely value stem:[c] are known.
+It is common in project planning and risk analysis, where those three values come from an expert and there is not enough data to fit anything else.
+`TriangularDist` implements it.
+A general reference is xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995].
+
+It is related to other distributions of this library.
+If stem:[U] and stem:[V] are independent and xref:uniform-distribution.adoc[uniform] between 0 and 1:
+
+* stem:[U + V] is triangular with stem:[a = 0], stem:[b = 2] and stem:[c = 1].
+* stem:[|U - V|] and stem:[\min(U, V)] are triangular with stem:[a = c = 0] and stem:[b = 1], which is also the xref:beta-distribution.adoc[beta distribution] with shapes 1 and 2.
+* stem:[\max(U, V)] is triangular with stem:[a = 0] and stem:[b = c = 1], which is the beta distribution with shapes 2 and 1.
+
+== Parameters and support
+
+The distribution has three parameters, in this order: the lower limit stem:[a], the upper limit stem:[b] and the mode stem:[c].
+Its support is stem:[a \le x \le b].
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `a`
+| finite and lower than `b`
+| Lower limit of the support.
+
+| `b`
+| finite and greater than `a`
+| Upper limit of the support.
+
+| `c`
+| finite, from `a` to `b`, both included
+| Mode, the point where the density peaks.
+|===
+
+The width `b - a` must also be finite in double precision.
+The mode can be at one of the limits, and then the density is a right triangle.
+
+`new TriangularDist(a, b, c)` creates a distribution, `getA()`, `getB()` and `getC()` read its parameters, and `setParameters(a, b, c)` changes the three at once.
+The constructor, `setParameters` and the static methods throw `IllegalArgumentException` for invalid parameters.
+A rejected `setParameters` leaves the instance unmodified.
+
+`TriangularRandomizer` generates values of this distribution.
+When no parameters are provided it uses `DEFAULT_A`, equal to 0, `DEFAULT_B`, equal to 1, and `DEFAULT_C`, equal to 0.5.
+
+Every evaluation is available as an instance method, such as `p(x)`, and as a static method receiving the point first and then the parameters, such as `TriangularDist.p(x, a, b, c)`.
+
+== Probability density function
+
+[stem]
+++++
+p(x) = \begin{cases}
+\dfrac{2\,(x-a)}{(b-a)(c-a)} & a \le x < c \\
+\dfrac{2}{b-a} & x = c \\
+\dfrac{2\,(b-x)}{(b-a)(b-c)} & c < x \le b \\
+0 & \text{otherwise}
+\end{cases}
+++++
+
+When stem:[c = a] the first branch is empty and the density starts at its maximum, stem:[2/(b-a)].
+When stem:[c = b] the last branch is empty and the density ends at its maximum.
+
+=== Derivation
+
+The density is made of two straight lines: one rising from 0 at stem:[a] to a height stem:[h] at stem:[c], and one falling from stem:[h] to 0 at stem:[b]:
+
+[stem]
+++++
+p(x) = h\, \frac{x-a}{c-a} \quad (a \le x < c), \qquad p(x) = h\, \frac{b-x}{b-c} \quad (c < x \le b)
+++++
+
+=== Normalization
+
+The area under them is that of a triangle of base stem:[b - a] and height stem:[h]:
+
+[stem]
+++++
+\int_a^b p(x)\, dx = \frac{h\,(c-a)}{2} + \frac{h\,(b-c)}{2} = \frac{h\,(b-a)}{2} = 1 \quad \Longrightarrow \quad h = \frac{2}{b-a}
+++++
+
+.Triangular density for the parameters (a, b, c) equal to (0, 1, 0.5), (0, 4, 1), (1, 5, 5) and (-1, 3, -1).
+image::triangular-distribution-pdf.svg[Triangular densities peaking at their mode; two have the mode inside the support and two have it at one of the limits and look like right triangles,width=680]
+
+== Cumulative distribution function
+
+[stem]
+++++
+\operatorname{cdf}(x) = P(X \le x) = \begin{cases}
+0 & x \le a \\
+\dfrac{(x-a)^2}{(b-a)(c-a)} & a < x \le c \\
+1 - \dfrac{(b-x)^2}{(b-a)(b-c)} & c < x < b \\
+1 & x \ge b
+\end{cases}
+++++
+
+=== Derivation
+
+Up to the mode, only the rising line is integrated:
+
+[stem]
+++++
+\operatorname{cdf}(x) = \int_a^x \frac{2\,(t-a)}{(b-a)(c-a)}\, dt = \frac{(x-a)^2}{(b-a)(c-a)}
+++++
+
+Above the mode it is simpler to integrate the falling line from stem:[x] to stem:[b] and take the complement:
+
+[stem]
+++++
+\operatorname{cdf}(x) = 1 - \int_x^b \frac{2\,(b-t)}{(b-a)(b-c)}\, dt = 1 - \frac{(b-x)^2}{(b-a)(b-c)}
+++++
+
+Both branches give the same value at the mode, which is the fraction of the width lying to its left:
+
+[stem]
+++++
+\operatorname{cdf}(c) = \frac{c-a}{b-a}
+++++
+
+This value is 0 when stem:[c = a], where only the second branch is used inside the support, and 1 when stem:[c = b], where only the first one is.
+
+.Triangular cumulative distribution function for the parameters (a, b, c) equal to (0, 1, 0.5), (0, 4, 1), (1, 5, 5) and (-1, 3, -1).
+image::triangular-distribution-cdf.svg[Triangular cumulative distribution functions rising from 0 to 1 along parabolic arcs; when the mode is inside the support two arcs join at it,width=680]
+
+== Inverse cumulative distribution function
+
+[stem]
+++++
+\operatorname{invcdf}(p) = \begin{cases}
+a + \sqrt{p\,(b-a)(c-a)} & 0 < p \le \dfrac{c-a}{b-a} \\
+b - \sqrt{(1-p)(b-a)(b-c)} & \dfrac{c-a}{b-a} < p < 1
+\end{cases}
+++++
+
+`invcdf` throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+
+=== Derivation
+
+The c.d.f. is continuous and strictly increasing on the support, so it can be inverted branch by branch.
+Because its value at the mode is stem:[(c-a)/(b-a)], that probability separates both branches.
+
+Below it, solving for stem:[x] and keeping the root greater than stem:[a]:
+
+[stem]
+++++
+p = \frac{(x-a)^2}{(b-a)(c-a)} \quad \Longrightarrow \quad x = a + \sqrt{p\,(b-a)(c-a)}
+++++
+
+Above it, keeping the root lower than stem:[b]:
+
+[stem]
+++++
+1 - p = \frac{(b-x)^2}{(b-a)(b-c)} \quad \Longrightarrow \quad x = b - \sqrt{(1-p)(b-a)(b-c)}
+++++
+
+When stem:[c = a] every stem:[p] uses the second formula, stem:[b - (b-a)\sqrt{1-p}].
+When stem:[c = b] every stem:[p] uses the first one, stem:[a + (b-a)\sqrt{p}].
+
+.Triangular inverse cumulative distribution function for the parameters (a, b, c) equal to (0, 1, 0.5), (0, 4, 1), (1, 5, 5) and (-1, 3, -1).
+image::triangular-distribution-invcdf.svg[Triangular quantile functions going from the lower limit to the upper limit along square root arcs; when the mode is inside the support two arcs join,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[(a+b+c)/3]
+| `getMean()`
+
+| Variance
+| stem:[(a^2+b^2+c^2-ab-ac-bc)/18]
+| `getVariance()`
+
+| Median
+| see below
+| `invcdf(0.5)`
+
+| Mode
+| stem:[c]
+| `getC()`
+|===
+
+=== Mean
+
+Let stem:[w = b - a], stem:[d = c - a] and stem:[Y = X - a], which is triangular on stem:[[0, w\]] with mode stem:[d].
+Integrating each side of the mode separately:
+
+[stem]
+++++
+\begin{aligned}
+\mathbb{E}(Y) &= \int_0^d y\, \frac{2y}{w d}\, dy + \int_d^w y\, \frac{2\,(w-y)}{w\,(w-d)}\, dy \\
+&= \frac{2d^2}{3w} + \frac{w^2 + wd - 2d^2}{3w} = \frac{w+d}{3}
+\end{aligned}
+++++
+
+When stem:[d = 0] or stem:[d = w] the empty integral is left out, and the result is the same.
+Therefore,
+
+[stem]
+++++
+\mathbb{E}(X) = a + \frac{w+d}{3} = \frac{a+b+c}{3}
+++++
+
+=== Variance
+
+In the same way,
+
+[stem]
+++++
+\begin{aligned}
+\mathbb{E}(Y^2) &= \int_0^d y^2\, \frac{2y}{w d}\, dy + \int_d^w y^2\, \frac{2\,(w-y)}{w\,(w-d)}\, dy \\
+&= \frac{d^3}{2w} + \frac{w^3 + w^2 d + w d^2 - 3d^3}{6w} = \frac{w^2 + wd + d^2}{6}
+\end{aligned}
+++++
+
+so that
+
+[stem]
+++++
+\operatorname{Var}(X) = \mathbb{E}(Y^2) - \mathbb{E}(Y)^2 = \frac{w^2 + wd + d^2}{6} - \frac{(w+d)^2}{9} = \frac{w^2 - wd + d^2}{18}
+++++
+
+Writing stem:[w] and stem:[d] in terms of the parameters gives the formula of the table.
+
+=== Median
+
+The median is stem:[\operatorname{invcdf}(1/2)], so its branch depends on the side of the middle of the interval on which the mode lies:
+
+[stem]
+++++
+\operatorname{median} = \begin{cases}
+a + \sqrt{(b-a)(c-a)/2} & c \ge \dfrac{a+b}{2} \\
+b - \sqrt{(b-a)(b-c)/2} & c < \dfrac{a+b}{2}
+\end{cases}
+++++
+
+=== Mode
+
+The density increases up to stem:[c] and decreases after it, so the mode is stem:[c], including the cases where stem:[c] is one of the limits.
+
+== Numerical evaluation
+
+The formulas are rearranged so that they do not cancel or overflow:
+
+* `p` and `cdf` divide each difference by another one before multiplying, instead of forming the products stem:[(b-a)(c-a)].
+* Above the mode, `cdf` adds non-negative terms instead of subtracting a number close to 1 from 1:
++
+[stem]
+++++
+\operatorname{cdf}(x) = \frac{(c-a) + (x-c)\, \dfrac{(b-c) + (b-x)}{b-c}}{b-a}
+++++
+* Above the mode, `invcdf` uses the rationalized form of the second branch, which does not cancel close to the mode:
++
+[stem]
+++++
+x = c + \frac{p\,(b-a) - (c-a)}{1 + \sqrt{(1-p)\,(b-a)/(b-c)}}
+++++
+* `getVariance()` uses differences of parameters, stem:[\bigl((b-a)^2 + (c-a)^2 + (b-c)^2\bigr)/36], which is the same quantity and does not cancel when the parameters are far from zero.
+
+The points outside the support give no error: `p(x)` is 0, `cdf(x)` is 0 below `a` and 1 above `b`, and both return `NaN` if `x` is `NaN`.
+
+Both moments are finite for every valid set of parameters.
+In double precision, however, `getVariance()` squares the widths, which overflows to `+Infinity` for widths above about stem:[10^{154}].
+
+== Generating samples
+
+`TriangularRandomizer` uses the _inverse transform_ method: if stem:[U] is uniform in stem:[(0, 1)], then stem:[X = \operatorname{invcdf}(U)] follows the triangular distribution, with the two branches given above (xref:reference.adoc#devroye-1986[Devroye 1986], chapter II.2).
+xref:random-sampling-algorithms.adoc[Random sampling] describes the method for every distribution.
+
+Zeros returned by the internal `Random` are discarded.
+Each value consumes one uniform value, apart from those discarded zeros.
+
+Like every parametric randomizer, `TriangularRandomizer` also accepts a `TriangularDist` in its constructors, in `setDistribution` and in sample requests such as `nextDouble(distribution)`.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates the three parameters of samples stem:[x_1, \dots, x_n] by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+There is no closed-form solution, and the likelihood is not differentiable with respect to stem:[c] at the samples.
+The estimator compares three candidates and keeps the most likely one:
+
+* _Mode at the smallest sample_, stem:[a = c = \min x_i].
+Only stem:[b] is unknown, and the derivative of the log likelihood with respect to it vanishes at a single point, found with a root finder.
+* _Mode at the largest sample_, stem:[b = c = \max x_i], solved in the same way for stem:[a].
+* _Mode inside_, tried when there are at least 3 distinct values.
+For fixed limits, the likelihood as a function of stem:[c] is convex between two consecutive sorted samples, so its maximum is at one of the samples.
+The limits are found with the downhill simplex method (xref:reference.adoc#nelder-mead-1965[Nelder and Mead 1965]), starting from three points, and for each pair of limits every inner sample is tried as the mode.
+
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for the equations and for how the fitted distributions are compared.
+The triangular distribution is left out of the results when there are fewer than 4 samples, when all samples are equal, when the range of the samples or of the estimated limits overflows, or when the minimization does not converge.
+
+== Example
+
+This program evaluates a distribution between 1 and 6 with mode 2, draws 10000 samples and estimates the three parameters back from them.
+
+[source,java,indent=0]
+----
+include::example$TriangularDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$TriangularDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `TriangularDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/TriangularDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/TriangularDist.java[source]
+
+| `TriangularRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/TriangularRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/TriangularRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+|===

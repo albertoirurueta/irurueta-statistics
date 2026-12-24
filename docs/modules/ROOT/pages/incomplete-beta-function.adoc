@@ -6,7 +6,7 @@
 NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
 
 The `Beta` class implements the regularized incomplete beta function and its inverse, following section 6.4 of _Numerical Recipes, 3rd Edition_ (see xref:reference.adoc[]).
-It is stateless and thread-safe, and it is used by `BetaDist`, `StudentTDist`, `FDist` and `BinomialDist`.
+It is stateless and thread-safe, and it is used by the xref:beta-distribution.adoc[beta], xref:student-t-distribution.adoc[Student's t], xref:f-distribution.adoc[F] and xref:binomial-distribution.adoc[binomial] distributions (`BetaDist`, `StudentTDist`, `FDist` and `BinomialDist`).
 
 == Definition
 

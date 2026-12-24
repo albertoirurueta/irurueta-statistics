@@ -1,49 +1,151 @@
 = Normal Distribution Algorithm
-:description: Mathematical background of NormalDist: p.d.f., c.d.f., inverse c.d.f., and Gaussian uncertainty propagation.
-:keywords: normal distribution algorithm, Gaussian distribution formula, probability density function, cumulative distribution function, inverse cdf, error function, Mahalanobis distance, uncertainty propagation, NormalDist, Numerical Recipes
+:description: Density, cumulative distribution, inverse, moments, sampling, estimation and uncertainty propagation of the normal distribution, with derivations and a Java example.
+:keywords: normal distribution algorithm, Gaussian distribution formula, probability density function, cumulative distribution function, inverse cdf, error function, Mahalanobis distance, uncertainty propagation, maximum likelihood, NormalDist, GaussianRandomizer, Numerical Recipes
 :stem: latexmath
 
 NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
 
-`NormalDist` implements the normal (Gaussian) distribution as described in section 6.14.1 of _Numerical Recipes, 3rd Edition_ (see xref:reference.adoc[]).
-For usage-oriented examples, see xref:distributions.adoc[]; this page focuses on the underlying formulas and how they map onto the error function described in xref:error-function.adoc[].
+The normal (Gaussian) distribution models a quantity that is the sum of many small independent effects, such as a measurement error, as the central limit theorem explains.
+`NormalDist` implements it as described in section 6.14.1 of xref:reference.adoc#nr3[Press et al. 2007].
+General references are xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995] and the xref:reference.adoc#nist-handbook-distributions[NIST/SEMATECH gallery of distributions].
+For usage-oriented examples, see xref:distributions.adoc[Distributions]; this page focuses on the underlying formulas and how they map onto the error function described in xref:error-function.adoc[Error function].
+
+It is related to other distributions of this library:
+
+* If stem:[X] is normal, stem:[aX + b] with stem:[a \ne 0] is normal too, and so is the sum of independent normal values, whose means and variances add.
+* The exponential of a normal value follows a xref:lognormal-distribution.adoc[log-normal distribution].
+* The sum of the squares of stem:[\nu] independent standard normal values follows a xref:chi-squared-distribution-algorithm.adoc[chi-squared distribution] with stem:[\nu] degrees of freedom.
+* The norm of a vector of two independent normal values of mean 0 and standard deviation stem:[\sigma] follows a xref:rayleigh-distribution.adoc[Rayleigh distribution].
+* The ratio of two independent standard normal values follows a xref:cauchy-distribution.adoc[Cauchy distribution].
+* The xref:student-t-distribution.adoc[Student's t distribution] tends to it as its degrees of freedom grow.
+
+== Parameters and support
+
+The distribution has two parameters, the mean stem:[\mu], which locates it, and the standard deviation stem:[\sigma > 0], which gives its width.
+It is written stem:[x \sim N(\mu,\sigma)], and its support is the whole real line.
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `mu`
+| any real number
+| Mean, median and mode.
+
+| `sig`
+| greater than 0
+| Standard deviation.
+|===
+
+`new NormalDist(mu, sig)` creates a distribution, and `new NormalDist()` creates the _standard_ normal distribution, with stem:[\mu = 0] and stem:[\sigma = 1].
+The mean is read and changed with `getMean()` and `setMean(mean)`, and the standard deviation with `getStandardDeviation()` and `setStandardDeviation(sig)`.
+`setVariance(variance)` sets the standard deviation to the square root of the given variance.
+
+The constructor, `setStandardDeviation`, `setVariance` and the static methods throw `IllegalArgumentException` if the standard deviation (or the variance) is zero or negative.
+A rejected setter leaves the instance unmodified.
+Unlike the newer distributions of this library, `NormalDist` does not check that its parameters are finite: a `NaN` standard deviation is accepted, and the evaluations then return `NaN`.
+
+`GaussianRandomizer` generates values of this distribution.
+Its mean is `GaussianRandomizer.DEFAULT_MEAN`, equal to 0, and its standard deviation is `GaussianRandomizer.DEFAULT_STANDARD_DEVIATION`, equal to 1, when none are provided.
+
+Every evaluation is available as an instance method, such as `p(x)`, and as a static method receiving the point first and then the parameters, such as `NormalDist.p(x, mu, sig)`.
 
 == Probability density function
-
-If stem:[x] is drawn from a normal distribution with mean stem:[\mu] and standard deviation stem:[\sigma > 0], written stem:[x \sim N(\mu,\sigma)], its probability density function is
 
 [stem]
 ++++
 p(x) = \frac{1}{\sqrt{2\pi}\,\sigma}\, \exp\!\left[-\frac{1}{2}\left(\frac{x-\mu}{\sigma}\right)^{2}\right]
 ++++
 
-`NormalDist.p(x)` evaluates this expression directly, and the static overload `NormalDist.p(x, mu, sig)` does the same without requiring an instance.
+`p(x)` evaluates this expression directly.
+It is 0 at `+Infinity` and `-Infinity`, and `NaN` if `x` is `NaN`.
+
+=== Derivation
+
+Every normal distribution is a shifted and scaled standard one.
+If stem:[Z] has the standard density stem:[\varphi(z) = e^{-z^2/2}/\sqrt{2\pi}], then stem:[X = \mu + \sigma Z] satisfies stem:[P(X \le x) = P\bigl(Z \le (x - \mu)/\sigma\bigr)].
+Differentiating with respect to stem:[x] gives
+
+[stem]
+++++
+p(x) = \frac{1}{\sigma}\, \varphi\!\left(\frac{x-\mu}{\sigma}\right)
+++++
+
+=== Normalization
+
+With the substitution stem:[x = \mu + \sigma z], stem:[dx = \sigma\, dz], the integral of the density becomes
+
+[stem]
+++++
+\int_{-\infty}^{\infty} p(x)\, dx = \frac{1}{\sqrt{2\pi}} \int_{-\infty}^{\infty} e^{-z^2/2}\, dz = \frac{I}{\sqrt{2\pi}}
+++++
+
+The function stem:[e^{-z^2/2}] has no elementary antiderivative, but the square of stem:[I] is an integral over the plane that can be computed in polar coordinates stem:[z = r\cos\theta], stem:[w = r\sin\theta], with stem:[dz\, dw = r\, dr\, d\theta]:
+
+[stem]
+++++
+I^2 = \int_{-\infty}^{\infty}\int_{-\infty}^{\infty} e^{-(z^2 + w^2)/2}\, dz\, dw
+= \int_0^{2\pi}\int_0^{\infty} e^{-r^2/2}\, r\, dr\, d\theta
+= 2\pi \Bigl[-e^{-r^2/2}\Bigr]_0^{\infty} = 2\pi
+++++
+
+Since stem:[I] is positive, stem:[I = \sqrt{2\pi}] and the density integrates to 1.
+
+.Normal density for (μ = 0, σ = 1), (μ = 0, σ = 0.5), (μ = 0, σ = 2) and (μ = 2, σ = 1).
+image::normal-distribution-pdf.svg[Bell shaped normal densities symmetric about their mean; a smaller standard deviation gives a narrower and higher curve and a different mean shifts it,width=680]
 
 == Cumulative distribution function
 
-The cumulative distribution function is the probability of observing a value at most stem:[x].
-For the normal distribution it is written in terms of the complementary error function rather than being integrated numerically:
+[stem]
+++++
+\operatorname{cdf}(x) = P(X \le x) = \frac{1}{2}\,\operatorname{erfc}\!\left(-\frac{x-\mu}{\sqrt2\,\sigma}\right)
+++++
+
+where stem:[\operatorname{erfc}(y) = \frac{2}{\sqrt{\pi}} \int_y^{\infty} e^{-u^2}\, du] is the xref:error-function.adoc[complementary error function].
+
+=== Derivation
+
+Let stem:[z = (x - \mu)/\sigma].
+Standardizing as above, and then substituting stem:[t = -\sqrt2\, u], stem:[dt = -\sqrt2\, du], which maps stem:[t = -\infty] to stem:[u = \infty] and stem:[t = z] to stem:[u = -z/\sqrt2]:
 
 [stem]
 ++++
-\operatorname{cdf}(x) \equiv P(<x) = \int_{-\infty}^{x} p(x')\, dx' = \frac{1}{2}\,\operatorname{erfc}\!\left(-\frac{1}{\sqrt2}\cdot\frac{x-\mu}{\sigma}\right)
+\operatorname{cdf}(x) = \frac{1}{\sqrt{2\pi}} \int_{-\infty}^{z} e^{-t^2/2}\, dt
+= \frac{1}{\sqrt{\pi}} \int_{-z/\sqrt2}^{\infty} e^{-u^2}\, du
+= \frac{1}{2}\,\operatorname{erfc}\!\left(-\frac{z}{\sqrt2}\right)
 ++++
 
-`NormalDist.cdf(x)` computes exactly this, delegating to `Erf.erfc`.
+`cdf(x)` computes exactly this, delegating to `Erf.erfc`.
+It is 0 at `-Infinity`, 1 at `+Infinity` and `NaN` if `x` is `NaN`.
 
-.Standard normal distribution: probability density function p(x) and cumulative distribution function cdf(x), for μ = 0 and σ = 1.
-image::normal-distribution-plot.svg[Plot of the standard normal p.d.f. and c.d.f.,width=600]
+.Normal cumulative distribution function for (μ = 0, σ = 1), (μ = 0, σ = 0.5), (μ = 0, σ = 2) and (μ = 2, σ = 1).
+image::normal-distribution-cdf.svg[S shaped normal cumulative distribution functions passing through 0.5 at their mean; a smaller standard deviation gives a steeper curve,width=680]
 
 == Inverse cumulative distribution function
 
-Because the c.d.f. is monotonically increasing between 0 and 1, it can be inverted in closed form using the inverse complementary error function:
+[stem]
+++++
+\operatorname{invcdf}(p) = \mu - \sqrt{2}\,\sigma\, \operatorname{erfc}^{-1}(2p), \qquad 0 < p < 1
+++++
+
+`invcdf` throws `IllegalArgumentException` if `p` is not strictly between 0 and 1.
+A `NaN` probability is not rejected: the result is `NaN`.
+
+=== Derivation
+
+The c.d.f. is continuous and strictly increasing from 0 to 1, so every stem:[p] in stem:[(0, 1)] is reached at exactly one point.
+With stem:[z = (x-\mu)/\sigma],
 
 [stem]
 ++++
-x(P) = \mu - \sqrt{2}\,\sigma\, \operatorname{erfc}^{-1}(2P), \qquad 0 < P < 1
+p = \frac{1}{2}\,\operatorname{erfc}\!\left(-\frac{z}{\sqrt2}\right)
+\iff -\frac{z}{\sqrt2} = \operatorname{erfc}^{-1}(2p)
+\iff x = \mu - \sqrt2\,\sigma\,\operatorname{erfc}^{-1}(2p)
 ++++
 
-`NormalDist.invcdf(p)` calls `Erf.inverfc(2.0 * p)` and rescales the result, which is why it is only valid for probabilities strictly between 0 and 1.
+`invcdf(p)` calls `Erf.inverfc(2.0 * p)` and rescales the result:
 
 [mermaid]
 ----
@@ -72,6 +174,72 @@ double probabilityBelow = normalDist.cdf(12.0);
 double valueAt95Percent = normalDist.invcdf(0.95);
 ----
 
+.Normal inverse cumulative distribution function for (μ = 0, σ = 1), (μ = 0, σ = 0.5), (μ = 0, σ = 2) and (μ = 2, σ = 1).
+image::normal-distribution-invcdf.svg[Normal quantile functions passing through the mean at p = 0.5 and growing without bound as p approaches 0 or 1; a larger standard deviation gives a steeper curve,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[\mu]
+| `getMean()`
+
+| Variance
+| stem:[\sigma^2]
+| `getVariance()`
+
+| Median
+| stem:[\mu]
+| `invcdf(0.5)`
+
+| Mode
+| stem:[\mu]
+| `getMean()`
+|===
+
+=== Mean
+
+Write stem:[X = \mu + \sigma Z].
+The function stem:[z\, \varphi(z)] is odd and absolutely integrable, so stem:[\mathbb{E}(Z) = 0] and
+
+[stem]
+++++
+\mathbb{E}(X) = \mu + \sigma\, \mathbb{E}(Z) = \mu
+++++
+
+=== Variance
+
+Since stem:[\varphi'(z) = -z\, \varphi(z)], integrating by parts with stem:[u = z] and stem:[dv = z\,\varphi(z)\,dz] gives
+
+[stem]
+++++
+\mathbb{E}(Z^2) = \int_{-\infty}^{\infty} z^2\, \varphi(z)\, dz
+= \Bigl[-z\, \varphi(z)\Bigr]_{-\infty}^{\infty} + \int_{-\infty}^{\infty} \varphi(z)\, dz
+= 0 + 1
+++++
+
+Therefore stem:[\operatorname{Var}(X) = \sigma^2\, \operatorname{Var}(Z) = \sigma^2].
+
+=== Median and mode
+
+The density is symmetric about stem:[\mu], so half of the probability lies on each side of it: stem:[\operatorname{cdf}(\mu) = \tfrac12 \operatorname{erfc}(0) = \tfrac12].
+In floating point, `invcdf(0.5)` returns stem:[\mu] up to a rounding error of the order of stem:[10^{-16}\sigma].
+
+The exponent stem:[-(x-\mu)^2/(2\sigma^2)] is largest, and equal to 0, only at stem:[x = \mu], so the mode is stem:[\mu] and the maximum of the density is stem:[1/(\sqrt{2\pi}\,\sigma)].
+
+== Numerical evaluation
+
+`Erf.erfc` uses the Chebyshev approximation of section 6.2.2 of xref:reference.adoc#nr3[Press et al. 2007], and `Erf.inverfc` refines an initial rational approximation with two steps of Halley's method.
+
+The lower tail of `cdf` keeps its relative precision; for instance, `cdf(-10)` of the standard distribution is about stem:[7.62 \times 10^{-24}].
+The complement stem:[1 - \operatorname{cdf}(x)], computed by subtraction, does not.
+By symmetry, the upper tail is stem:[P(X > x) = \operatorname{cdf}(2\mu - x)], and the value exceeded with a small probability stem:[q] is stem:[2\mu - \operatorname{invcdf}(q)].
+
 == Mahalanobis distance
 
 Beyond what the book's `Normaldist` struct provides, this library also exposes the Mahalanobis distance of a point to the distribution's mean, expressed in units of standard deviation:
@@ -81,10 +249,14 @@ Beyond what the book's `Normaldist` struct provides, this library also exposes t
 d_M(x) = \frac{|x-\mu|}{\sigma}
 ++++
 
+It is the absolute value of the standardized value stem:[z], so the density depends on the point only through it.
+
 [source,java]
 ----
 double mahalanobisDistance = NormalDist.mahalanobisDistance(12.0, 10.0, 2.5);
 ----
+
+The static method throws `IllegalArgumentException` if the standard deviation is zero or negative.
 
 == Gaussian uncertainty propagation
 
@@ -94,6 +266,10 @@ double mahalanobisDistance = NormalDist.mahalanobisDistance(12.0, 10.0, 2.5);
 ++++
 y \sim N\big(f(\mu),\; |f'(\mu)|\,\sigma\big)
 ++++
+
+This follows from the first-order Taylor expansion stem:[f(x) \approx f(\mu) + f'(\mu)\,(x - \mu)].
+The right-hand side is a linear function of a normal value, so it is normal, with mean stem:[f(\mu)] and standard deviation stem:[|f'(\mu)|\,\sigma].
+The result is exact when stem:[f] is linear with a non-zero slope, and a good approximation when stem:[f] is nearly linear over the range where stem:[x] is likely to be.
 
 [source,java]
 ----
@@ -115,6 +291,73 @@ NormalDist input = new NormalDist(3.0, 0.1);
 NormalDist propagated = NormalDist.propagate(squareEvaluator, input);
 ----
 
+If stem:[f'(\mu) = 0] the propagated standard deviation would be 0, which is not a valid normal distribution, and `propagate` throws `IllegalArgumentException`.
+The overloads that receive a `result` instance have already stored the new mean in it at that point.
+
+== Generating samples
+
+`GaussianRandomizer` takes a standard normal value stem:[Z] from `nextGaussian()` of its internal `Random` and returns
+
+[stem]
+++++
+X = \mu + \sigma Z
+++++
+
+`java.util.Random` (xref:reference.adoc#java-random[Java SE 21]) computes stem:[Z] with the polar method, a variant of the transformation of xref:reference.adoc#box-muller-1958[Box and Muller 1958], and `SecureRandom` inherits it.
+xref:random-sampling-algorithms.adoc[Random sampling] describes the method.
+
+`GaussianRandomizer` also accepts a `NormalDist` in its constructors, in `setDistribution` and in sample requests such as `nextDouble(distribution)`.
+Integer and `float` values are obtained by casting, so integers are truncated towards zero, and `nextBoolean()` is true when the generated value is lower than the mean.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates stem:[\mu] and stem:[\sigma] from samples stem:[x_1, \dots, x_n] by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+The log likelihood is
+
+[stem]
+++++
+\ln L(\mu, \sigma) = -\frac{n}{2}\ln(2\pi) - n \ln\sigma - \frac{1}{2\sigma^2} \sum_{i=1}^{n} (x_i - \mu)^2
+++++
+
+For any stem:[\sigma], the derivative with respect to stem:[\mu], stem:[\sum (x_i - \mu)/\sigma^2], is zero at the sample mean, which maximizes the likelihood:
+
+[stem]
+++++
+\hat\mu = \bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i
+++++
+
+Then the derivative with respect to stem:[\sigma] is
+
+[stem]
+++++
+\frac{\partial \ln L}{\partial \sigma} = -\frac{n}{\sigma} + \frac{1}{\sigma^3}\sum_{i=1}^{n}(x_i - \bar{x})^2 = 0
+\quad \Longrightarrow \quad
+\hat\sigma^2 = \frac{1}{n}\sum_{i=1}^{n}(x_i - \bar{x})^2
+++++
+
+It is positive below stem:[\hat\sigma] and negative above it, so this is the maximum.
+The variance is divided by stem:[n], not by stem:[n - 1].
+
+The normal distribution is left out of the results when there are fewer than 3 samples, when all of them are equal, or when their variance is not finite.
+Samples must be finite: `add` throws `IllegalArgumentException` otherwise.
+When there are more distinct values than the capacity of the detector (16384 by default), the samples are summarized in groups and the estimates are approximate; in particular, the variance leaves out the spread inside each group.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution of mean 10 and standard deviation 2.5, propagates a second one through a square, draws 10000 samples and estimates the parameters back from them.
+
+[source,java,indent=0]
+----
+include::example$NormalDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$NormalDistributionExample.txt[]
+....
+
 == API reference
 
 [cols="1,2", options="header"]
@@ -130,4 +373,10 @@ NormalDist propagated = NormalDist.propagate(squareEvaluator, input);
 
 | `Erf`
 | link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/Erf.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/Erf.java[source]
+
+| `GaussianRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GaussianRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GaussianRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
 |===

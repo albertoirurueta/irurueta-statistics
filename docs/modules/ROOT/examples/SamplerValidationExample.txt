@@ -1,0 +1,4 @@
+exponential: D = 0.00243843, sqrt(n) D = 0.771099, p-value = 0.591795
+gamma: D = 0.00249311, sqrt(n) D = 0.788391, p-value = 0.563142
+Poisson: D = 0.00159167, sqrt(n) D = 0.503332, p-value = 0.961774
+gamma vs exponential: D = 0.166504, sqrt(n) D = 52.6533, p-value = 0.00000

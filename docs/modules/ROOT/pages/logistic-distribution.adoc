@@ -1,0 +1,287 @@
+= Logistic Distribution
+:description: Density, cumulative distribution, inverse, moments, sampling and estimation of the logistic distribution, with derivations and a Java example.
+:keywords: logistic distribution, sigmoid, logit, standard deviation, probability density function, cumulative distribution function, inverse cdf, inverse transform sampling, maximum likelihood, LogisticDist, LogisticRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The logistic distribution is a symmetric bell shaped distribution, similar to the normal one with somewhat heavier tails, whose cumulative distribution function is the logistic (sigmoid) curve.
+It is the basis of logistic regression and is used to model growth and rating systems.
+`LogisticDist` implements it as described in section 6.14.4 of xref:reference.adoc#nr3[Press et al. 2007], parametrized by its mean and standard deviation.
+A general reference is xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995].
+
+It is related to other distributions of this library:
+
+* If stem:[U] is xref:uniform-distribution.adoc[uniform] between 0 and 1, then the _logit_ stem:[\ln(U/(1-U))] follows a logistic distribution with mean 0 and scale 1.
+* The difference of two independent xref:gumbel-distribution.adoc[Gumbel] values with the same scale is logistic.
+* It is close to the xref:normal-distribution-algorithm.adoc[normal distribution] with the same mean and variance in the center, but its tails decay only exponentially.
+
+== Parameters and support
+
+The distribution has two parameters, the mean stem:[\mu] and the standard deviation stem:[\sigma > 0].
+Its support is the whole real line.
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `mu`
+| finite
+| Location: mean, median and mode.
+
+| `sig`
+| finite and greater than 0
+| Standard deviation.
+It is not the scale of the sigmoid.
+|===
+
+The formulas are simpler with the _scale_
+
+[stem]
+++++
+s = \frac{\sqrt3}{\pi}\, \sigma \approx 0.5513\, \sigma
+++++
+
+Many references parametrize the distribution with stem:[s]; to use one of their scales, pass stem:[\sigma = \pi s / \sqrt3].
+
+`new LogisticDist(mu, sig)` creates a distribution, and `getMu()`, `setMu(mu)`, `getSig()` and `setSig(sig)` read and change its parameters.
+The constructor, the setters and the static methods throw `IllegalArgumentException` for invalid parameters.
+A rejected setter leaves the instance unmodified.
+
+`LogisticRandomizer` generates values of this distribution.
+When no parameters are provided it uses `DEFAULT_MU`, equal to 0, and `DEFAULT_SIG`, equal to 1.
+
+Every evaluation is available as an instance method, such as `p(x)`, and as a static method receiving the point first and then the parameters, such as `LogisticDist.p(x, mu, sig)`.
+
+== Probability density function
+
+With stem:[z = (x-\mu)/s]:
+
+[stem]
+++++
+p(x) = \frac{e^{-z}}{s\, \left(1+e^{-z}\right)^2}
+++++
+
+=== Derivation
+
+The distribution is defined by a c.d.f. stem:[F] whose log odds grow linearly with stem:[x] and are zero at stem:[\mu]:
+
+[stem]
+++++
+\ln\frac{F(x)}{1-F(x)} = \frac{x-\mu}{s} = z \quad \Longrightarrow \quad F(x) = \frac{1}{1+e^{-z}}
+++++
+
+Its derivative is the density:
+
+[stem]
+++++
+p(x) = F'(x) = \frac{e^{-z}}{s\,\left(1+e^{-z}\right)^2} = \frac{F(x)\,\bigl(1 - F(x)\bigr)}{s}
+++++
+
+Multiplying numerator and denominator by stem:[e^{2z}] shows that the density does not change when stem:[z] changes sign, so it is symmetric around stem:[\mu].
+
+=== Normalization
+
+The density is the derivative of stem:[F], which goes from 0 to 1, so
+
+[stem]
+++++
+\int_{-\infty}^{\infty} p(x)\, dx = \lim_{x\to\infty} F(x) - \lim_{x\to-\infty} F(x) = 1 - 0 = 1
+++++
+
+.Logistic density for the pairs of mean and standard deviation (0, 1), (0, 0.5), (0, 2) and (2, 1).
+image::logistic-distribution-pdf.svg[Logistic densities bell shaped and symmetric around the mean; the larger the standard deviation the lower and wider the density,width=680]
+
+== Cumulative distribution function
+
+[stem]
+++++
+\operatorname{cdf}(x) = P(X \le x) = \frac{1}{1+e^{-z}}, \qquad z = \frac{x-\mu}{s}
+++++
+
+=== Derivation
+
+It is the function stem:[F] which defines the distribution above.
+It can also be checked by integrating the density with the substitution stem:[u = 1 + e^{-t}]:
+
+[stem]
+++++
+\int_{-\infty}^{z} \frac{e^{-t}}{\left(1+e^{-t}\right)^2}\, dt = \int_{1+e^{-z}}^{\infty} \frac{du}{u^2} = \frac{1}{1+e^{-z}}
+++++
+
+.Logistic cumulative distribution function for the pairs of mean and standard deviation (0, 1), (0, 0.5), (0, 2) and (2, 1).
+image::logistic-distribution-cdf.svg[Logistic cumulative distribution functions with the shape of a sigmoid crossing one half at the mean,width=680]
+
+== Inverse cumulative distribution function
+
+[stem]
+++++
+\operatorname{invcdf}(p) = \mu + s \ln\frac{p}{1-p} = \mu + \frac{\sqrt3\, \sigma}{\pi} \ln\frac{p}{1-p}, \qquad 0 < p < 1
+++++
+
+`invcdf` throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+
+=== Derivation
+
+The c.d.f. is continuous and strictly increasing from 0 to 1, and it was built from the condition on its log odds:
+
+[stem]
+++++
+p = F(x) \iff \ln\frac{p}{1-p} = \frac{x-\mu}{s} \iff x = \mu + s \ln\frac{p}{1-p}
+++++
+
+.Logistic inverse cumulative distribution function for the pairs of mean and standard deviation (0, 1), (0, 0.5), (0, 2) and (2, 1).
+image::logistic-distribution-invcdf.svg[Logistic quantile functions equal to the mean at p = 0.5 and diverging towards both ends; curves leaving the plotted range are clipped,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[\mu]
+| `getMean()`
+
+| Variance
+| stem:[\sigma^2]
+| `getVariance()`
+
+| Median
+| stem:[\mu]
+| `invcdf(0.5)`
+
+| Mode
+| stem:[\mu]
+| `getMu()`
+|===
+
+=== Mean
+
+The tails decay exponentially, so the integral of stem:[|x|\, p(x)] is finite, and the symmetry of the density around stem:[\mu] makes stem:[\mu] the mean.
+
+=== Variance
+
+Let stem:[Y = (X-\mu)/s] be the standard logistic value, with stem:[P(Y > y) = 1/(1+e^y)].
+Using the symmetry and integrating by parts,
+
+[stem]
+++++
+\mathbb{E}(Y^2) = 2 \int_0^\infty 2y\, P(Y > y)\, dy = 4 \int_0^\infty \frac{y}{1+e^{y}}\, dy
+++++
+
+For stem:[y > 0] the fraction is an alternating geometric series,
+
+[stem]
+++++
+\frac{1}{1+e^{y}} = \frac{e^{-y}}{1+e^{-y}} = \sum_{k=1}^{\infty} (-1)^{k-1} e^{-ky}
+++++
+
+whose partial sums stay between 0 and stem:[e^{-y}], so it can be integrated term by term:
+
+[stem]
+++++
+\mathbb{E}(Y^2) = 4 \sum_{k=1}^{\infty} (-1)^{k-1} \int_0^\infty y\, e^{-ky}\, dy = 4 \sum_{k=1}^{\infty} \frac{(-1)^{k-1}}{k^2} = 4 \cdot \frac{\pi^2}{12} = \frac{\pi^2}{3}
+++++
+
+The standard logistic distribution has therefore variance stem:[\pi^2/3], not 1, and
+
+[stem]
+++++
+\operatorname{Var}(X) = s^2\, \frac{\pi^2}{3} = \frac{3\sigma^2}{\pi^2} \cdot \frac{\pi^2}{3} = \sigma^2
+++++
+
+This is why the scale is stem:[s = \sqrt3\, \sigma/\pi]: with it, `sig` is the standard deviation.
+
+=== Median and mode
+
+The c.d.f. is stem:[1/2] at stem:[\mu], which is the median.
+The density is stem:[F(1-F)/s], which is largest when stem:[F = 1/2], so the mode is also stem:[\mu] and the maximum density is stem:[1/(4s) = \pi/(4\sqrt3\, \sigma)].
+
+== Numerical evaluation
+
+The formulas are rewritten to avoid overflow and cancellation:
+
+* `p` evaluates the density with stem:[e^{-|z|}], which never overflows, using its symmetry.
+* `cdf` computes stem:[1/(1+e^{-z})] for stem:[z \ge 0] and stem:[e^{z}/(1+e^{z})] for stem:[z < 0].
+* `invcdf` computes the logit as `+Math.log1p((2 * p - 1) / (1 - p))+` when stem:[p] is between 0.25 and 0.75, and as `Math.log(p) - Math.log1p(-p)` outside.
+
+The complement stem:[1 - \operatorname{cdf}(x)], computed by subtraction, loses precision far in the right tail.
+The symmetric call `cdf(2 * mu - x)` returns the same probability and keeps it.
+
+There are no points outside the support: `p(x)` is 0 and `cdf(x)` is 0 or 1 at the infinities, and both return `NaN` if `x` is `NaN`.
+
+Both moments are finite for every valid standard deviation.
+In double precision, however, `getVariance()` overflows to `+Infinity` for `sig` above about stem:[10^{154}] and underflows to 0 for extremely small values.
+
+== Generating samples
+
+`LogisticRandomizer` uses the _inverse transform_ method: if stem:[U] is uniform in stem:[(0, 1)], then stem:[X = \operatorname{invcdf}(U)] follows the logistic distribution (xref:reference.adoc#devroye-1986[Devroye 1986], chapter II.2).
+xref:random-sampling-algorithms.adoc[Random sampling] describes the method for every distribution.
+
+Zeros returned by the internal `Random` are discarded.
+Each value consumes one uniform value, apart from those discarded zeros.
+With `java.util.Random` or `SecureRandom`, stem:[U] is at least stem:[2^{-53}] and at most stem:[1 - 2^{-53}], so no value is farther than about stem:[20.3\, \sigma] from stem:[\mu].
+
+Like every parametric randomizer, `LogisticRandomizer` also accepts a `LogisticDist` in its constructors, in `setDistribution` and in sample requests such as `nextDouble(distribution)`.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates both parameters of samples stem:[x_1, \dots, x_n] by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+With stem:[t_i = (x_i - \mu)/s], the log likelihood is
+
+[stem]
+++++
+\ln L(\mu, s) = -n \ln s - \sum_{i=1}^{n} \Bigl(t_i + 2 \ln\left(1 + e^{-t_i}\right)\Bigr)
+++++
+
+and setting both derivatives to zero gives the likelihood equations
+
+[stem]
+++++
+\sum_{i=1}^{n} \tanh\frac{t_i}{2} = 0, \qquad \sum_{i=1}^{n} t_i \tanh\frac{t_i}{2} = n
+++++
+
+which have no closed-form solution.
+The estimator maximizes the log likelihood with the downhill simplex method (xref:reference.adoc#nelder-mead-1965[Nelder and Mead 1965]), over stem:[\mu] and stem:[\ln s] so that the scale stays positive.
+The samples are first centered at their median and divided by their interquartile range, or by their standard deviation if that range is zero.
+The estimated standard deviation is stem:[\hat\sigma = \pi \hat s/\sqrt3].
+
+The logistic distribution is left out of the results when there are fewer than 3 samples, when all samples are equal, when the parameters are not representable, or when the minimization does not converge.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution of mean 1 and standard deviation 2, draws 10000 samples and estimates both parameters back from them.
+
+[source,java,indent=0]
+----
+include::example$LogisticDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$LogisticDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `LogisticDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LogisticDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LogisticDist.java[source]
+
+| `LogisticRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LogisticRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LogisticRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+|===

@@ -30,6 +30,13 @@ Antora documentation source lives in `docs/modules/ROOT`; build it locally with:
 cd docs && npx antora antora-playbook.yml
 ```
 
+Each of the 21 distributions has its own page (`<slug>-distribution.adoc`; normal and chi-squared keep
+`*-distribution-algorithm.adoc`), and `continuous-distributions-algorithm.adoc` and
+`discrete-distributions-algorithm.adoc` are overviews. After `mvn -q compile`, from `docs/`, `npm run figures`
+regenerates the figures of `docs/scripts/figures/FigureGenerator.java`, and `npm run examples` (or `examples:check`)
+regenerates (or verifies) the output of the examples in `docs/modules/ROOT/examples`; never edit their `.txt` files by
+hand.
+
 ## Architecture
 
 The library is organized around two independent concerns: randomizers, and distributions built on shared special functions.

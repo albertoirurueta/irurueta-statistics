@@ -1,0 +1,309 @@
+= Binomial Distribution
+:description: Mass, cumulative distribution, inverse, moments, sampling and estimation of the binomial distribution, with derivations and a Java example.
+:keywords: binomial distribution, Bernoulli trials, probability mass function, cumulative distribution function, inverse cdf, incomplete beta function, maximum likelihood, BinomialDist, BinomialRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The binomial distribution models the number of successes in stem:[n] independent trials, each one succeeding with the same probability stem:[q].
+Typical examples are the number of heads in stem:[n] tosses of a coin, or the number of defective items in a sample of a large production.
+`BinomialDist` implements it as described in section 6.14.14 of xref:reference.adoc#nr3[Press et al. 2007].
+A general reference is xref:reference.adoc#johnson-kemp-kotz[Johnson, Kemp and Kotz 2005].
+
+The success probability is called stem:[q] on this page, and `successProbability` in the code, to avoid confusion with the probability mass function stem:[p].
+
+It is related to other distributions of this library:
+
+* With many trials and a small success probability, so that stem:[nq = \lambda], it approaches the xref:poisson-distribution.adoc[Poisson distribution] of parameter stem:[\lambda].
+* Its c.d.f. is that of a xref:beta-distribution.adoc[beta distribution]: stem:[P(X \le k) = P(B \le 1 - q)], where stem:[B] is beta with parameters stem:[n - k] and stem:[k + 1].
+* For large stem:[nq(1-q)] it approaches a xref:normal-distribution-algorithm.adoc[normal distribution] with the same mean and variance.
+* The number of failures before the first success in the same trials, without limiting their number, follows a xref:geometric-distribution.adoc[geometric distribution].
+
+== Parameters and support
+
+The distribution has two parameters, the number of trials stem:[n] and the success probability stem:[q].
+Its support is the integers stem:[0 \le k \le n].
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `n`
+| integer greater than 0
+| Number of trials.
+
+| `successProbability`
+| greater than 0 and lower than 1
+| Probability of success of each trial.
+|===
+
+`new BinomialDist(n, successProbability)` creates a distribution, whose parameters are read and changed with `getN()`, `setN(n)`, `getSuccessProbability()` and `setSuccessProbability(q)`.
+The constructor, the setters and the static methods throw `IllegalArgumentException` if a parameter is outside its range, including a `NaN` probability.
+A rejected setter leaves the instance unmodified.
+
+`BinomialRandomizer` generates values of this distribution.
+When no parameters are provided it uses `BinomialRandomizer.DEFAULT_N`, equal to 1, and `BinomialRandomizer.DEFAULT_SUCCESS_PROBABILITY`, equal to 0.5.
+
+Every evaluation is available as an instance method, such as `p(k)`, and as a static method receiving the point first and then the parameters, such as `BinomialDist.p(k, n, q)`.
+
+== Probability mass function
+
+[stem]
+++++
+p(k) = P(X = k) = \begin{cases} \dbinom{n}{k} q^k (1-q)^{n-k} & 0 \le k \le n \\[2ex] 0 & \text{otherwise} \end{cases}
+++++
+
+=== Derivation
+
+A particular sequence of stem:[n] trials with stem:[k] successes and stem:[n-k] failures has probability stem:[q^k (1-q)^{n-k}], because the trials are independent.
+There are stem:[\binom{n}{k} = \frac{n!}{k!\,(n-k)!}] such sequences, one for each choice of the positions of the successes, and they are mutually exclusive.
+
+=== Normalization
+
+The masses are those of the terms of the binomial theorem, which gives the distribution its name:
+
+[stem]
+++++
+\sum_{k=0}^{n} \binom{n}{k} q^k (1-q)^{n-k} = \bigl(q + (1-q)\bigr)^n = 1
+++++
+
+.Binomial probability mass for (n = 10, q = 0.5), (n = 20, q = 0.3) and (n = 20, q = 0.8). The stems of the three series are shifted horizontally so that they do not overlap; every one of them is at an integer.
+image::binomial-distribution-pdf.svg[Stem plot of binomial probability masses; each series has a single hump around n times q and the one with q = 0.5 is symmetric,width=680]
+
+== Cumulative distribution function
+
+stem:[I_x(a, b)] is the regularized incomplete beta function of xref:incomplete-beta-function.adoc[] (see also xref:reference.adoc#nist-dlmf[DLMF], section 8.17):
+
+[stem]
+++++
+\operatorname{cdf}(k) = P(X \le k) = \begin{cases} 0 & k < 0 \\ I_{1-q}(n-k,\, k+1) & 0 \le k < n \\ 1 & k \ge n \end{cases}
+++++
+
+Note that xref:reference.adoc#nr3[Press et al. 2007] define the cumulative distribution of discrete variables as stem:[P(X < k)], whereas this library uses stem:[P(X \le k)].
+
+=== Derivation
+
+Fix stem:[0 \le k < n] and consider the c.d.f. as a function of stem:[q]:
+
+[stem]
+++++
+F(q) = \sum_{j=0}^{k} \binom{n}{j} q^j (1-q)^{n-j}
+++++
+
+Differentiating each term and using stem:[j \binom{n}{j} = n \binom{n-1}{j-1}] and stem:[(n-j) \binom{n}{j} = n \binom{n-1}{j}] gives
+
+[stem]
+++++
+\frac{d}{dq} \left[ \binom{n}{j} q^j (1-q)^{n-j} \right] = n \bigl( b_{j-1}(q) - b_j(q) \bigr),
+\qquad b_j(q) = \binom{n-1}{j} q^j (1-q)^{n-1-j}
+++++
+
+with stem:[b_{-1} = 0].
+The sum telescopes:
+
+[stem]
+++++
+F'(q) = -n\, b_k(q) = -n \binom{n-1}{k} q^k (1-q)^{n-1-k}
+++++
+
+At stem:[q = 1] all the trials succeed, so stem:[F(1) = 0] because stem:[k < n].
+Therefore, substituting stem:[u = 1 - t] in the integral,
+
+[stem]
+++++
+F(q) = n \binom{n-1}{k} \int_q^1 t^k (1-t)^{n-1-k}\, dt
+= n \binom{n-1}{k} \int_0^{1-q} u^{n-k-1} (1-u)^{k}\, du
+++++
+
+The constant is the inverse of the beta function,
+
+[stem]
+++++
+\frac{1}{B(n-k, k+1)} = \frac{n!}{(n-k-1)!\; k!} = n \binom{n-1}{k}
+++++
+
+so stem:[F(q) = I_{1-q}(n-k, k+1)].
+
+.Binomial cumulative distribution function for (n = 10, q = 0.5), (n = 20, q = 0.3) and (n = 20, q = 0.8).
+image::binomial-distribution-cdf.svg[Step functions rising from 0 to 1 with a jump at every integer of the support; the larger n times q is the further to the right they rise,width=680]
+
+== Inverse cumulative distribution function
+
+The c.d.f. of a discrete variable is a step function, so most probabilities are never reached exactly.
+The _generalized inverse_ is used instead:
+
+[stem]
+++++
+\operatorname{invcdf}(p) = \min \{ k \ge 0 : \operatorname{cdf}(k) \ge p \}, \qquad 0 < p < 1
+++++
+
+Its values are between 0 and stem:[n].
+There is no closed form, and `invcdf` searches for the value as described in <<numerical-evaluation,Numerical evaluation>>.
+It throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+
+.Binomial inverse cumulative distribution function for (n = 10, q = 0.5), (n = 20, q = 0.3) and (n = 20, q = 0.8), drawn up to p = 0.999.
+image::binomial-distribution-invcdf.svg[Step functions taking integer values that grow with p; the larger n times q is the larger the quantiles,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[nq]
+| `getMean()`
+
+| Variance
+| stem:[nq(1-q)]
+| `getVariance()`
+
+| Median
+| no closed form
+| `invcdf(0.5)`
+
+| Mode
+| stem:[\lfloor (n+1) q \rfloor], and also stem:[(n+1) q - 1] if stem:[(n+1) q] is an integer
+|
+|===
+
+=== Mean and variance
+
+Let stem:[B_i] be 1 if trial stem:[i] succeeds and 0 otherwise.
+These _Bernoulli_ variables are independent, and stem:[X = B_1 + \cdots + B_n].
+Since stem:[B_i^2 = B_i],
+
+[stem]
+++++
+\mathbb{E}(B_i) = q, \qquad \operatorname{Var}(B_i) = \mathbb{E}(B_i^2) - \mathbb{E}(B_i)^2 = q - q^2 = q (1-q)
+++++
+
+The mean of a sum is the sum of the means and, for independent variables, the same holds for the variances:
+
+[stem]
+++++
+\mathbb{E}(X) = n q, \qquad \operatorname{Var}(X) = n q (1-q)
+++++
+
+=== Median
+
+The median has no closed form.
+`invcdf(0.5)` returns the smallest integer whose computed c.d.f. reaches 1/2.
+When the exact c.d.f. is equal to 1/2 at some integer, rounding decides which of two consecutive integers is returned.
+For instance, `BinomialDist.invcdf(0.5, 9, 0.5)` is 5, although stem:[P(X \le 4) = 1/2] exactly.
+
+=== Mode
+
+The ratio of consecutive masses is
+
+[stem]
+++++
+\frac{p(k)}{p(k-1)} = \frac{(n-k+1)\, q}{k\, (1-q)}, \qquad 1 \le k \le n
+++++
+
+which is at least 1 exactly when stem:[k \le (n+1) q].
+The masses grow up to stem:[k = \lfloor (n+1) q \rfloor] and decrease afterwards, so that value is the mode.
+When stem:[(n+1) q] is an integer the ratio there is 1, so stem:[(n+1) q - 1] is also a mode.
+
+[#numerical-evaluation]
+== Numerical evaluation
+
+The mass is computed as the exponential of a sum of logarithms of factorials and of powers, so that no factorial overflows.
+The terms of that sum are much larger than the result when stem:[n] is large, so rounding errors are amplified: the relative error of the mass can reach about stem:[10^{-5}] for stem:[n = 10^9].
+
+`cdf` calls `Beta.betai(n - k, k + 1.0, 1.0 - q)` and shares the accuracy limits of the xref:incomplete-beta-function.adoc[incomplete beta function].
+It loses precision when one of its two parameters is very large and the other is 3000 or less, with a relative error of about stem:[4 \times 10^{-7}] when the large one is stem:[10^8].
+The interface declares that `cdf` and `invcdf` throw the checked `MaxIterationsExceededException`, which reports that an iterative method did not converge.
+Far in the right tail, stem:[1 - \operatorname{cdf}(k)] computed by subtraction loses relative precision.
+For stem:[0 \le k < n], the tail probability stem:[P(X > k)] can be evaluated instead as `Beta.betai(k + 1.0, n - k, q)`.
+
+`invcdf` uses the same quantile search as the Poisson and geometric distributions.
+It starts at stem:[nq] rounded to the closest integer, moves away from it with steps that double until the solution is bracketed, and then bisects the bracket.
+The number of evaluations of the c.d.f. therefore grows with the logarithm of the distance between the starting point and the solution.
+
+Points outside the support give no error: `p(k)` is 0 for `k` lower than 0 or greater than `n`, and `cdf(k)` is 0 below the support and 1 from `n` on.
+The mean and the variance are finite for all valid parameters.
+
+== Generating samples
+
+`BinomialRandomizer` always generates values for stem:[s = \min(q, 1-q)] and returns stem:[n - k] instead of stem:[k] when stem:[q > 0.5].
+This is valid because the number of failures, stem:[n - X], is binomial with success probability stem:[1 - q].
+The method depends on stem:[ns]:
+
+* For stem:[ns < 10], _sequential inversion_ (section 7.3 of xref:reference.adoc#nr3[Press et al. 2007]): a uniform value is compared with the accumulated masses, obtained one after another from stem:[p(0)] with the ratio of consecutive masses shown above.
+* For stem:[ns \ge 10], the _transformed rejection method with squeeze_ (BTRS) of xref:reference.adoc#hormann-1993-binomial[Hörmann 1993], whose cost does not grow with stem:[n].
+
+For very large stem:[n], the accuracy of the rejection method is limited by that of the logarithms of factorials.
+xref:random-sampling-algorithms.adoc[Random sampling] describes both methods.
+
+Like every parametric randomizer, `BinomialRandomizer` also accepts a `BinomialDist` in its constructors, in `setDistribution` and in sample requests such as `nextInt(distribution)`.
+
+== Estimating the parameters
+
+`DiscreteDistributionDetector` estimates both parameters from samples stem:[x_1, \dots, x_N] by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+Here stem:[N] is the number of samples and stem:[\bar{x}] their mean.
+The log likelihood is
+
+[stem]
+++++
+\ln L(n, q) = \sum_{i=1}^{N} \Bigl( \ln \binom{n}{x_i} + x_i \ln q + (n - x_i) \ln (1-q) \Bigr)
+++++
+
+For a fixed stem:[n], its derivative with respect to stem:[q] is zero at a single point, which is its maximum when the samples are neither all 0 nor all stem:[n]:
+
+[stem]
+++++
+\frac{\sum x_i}{q} - \frac{\sum (n - x_i)}{1-q} = 0 \quad \Longrightarrow \quad \hat q(n) = \frac{\bar{x}}{n}
+++++
+
+Substituting stem:[\hat q(n)] leaves a function of stem:[n] alone, the _profile likelihood_.
+The estimate of stem:[n] is the first integer, not lower than the largest sample, at which that function stops increasing.
+`BinomialEstimator` brackets it with steps that double, starting at the largest sample, and then bisects the bracket.
+
+The profile likelihood has a finite maximum only if the variance of the samples (dividing by stem:[N]) is smaller than their mean, as it is for the distribution itself, where stem:[nq(1-q) < nq].
+Accordingly, the binomial distribution is left out of the results when:
+
+* there are fewer than 3 samples;
+* any sample is negative;
+* all samples are equal;
+* the variance of the samples is not smaller than their mean; or
+* the estimate of stem:[n] exceeds `Integer.MAX_VALUE`.
+
+The estimate of stem:[n] is very sensitive to the samples when stem:[q] is small, because the mean and the variance are then almost equal.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution of 20 trials, shows its symmetry, draws 10000 samples and estimates both parameters back from them.
+
+[source,java,indent=0]
+----
+include::example$BinomialDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$BinomialDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `BinomialDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BinomialDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BinomialDist.java[source]
+
+| `BinomialRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BinomialRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BinomialRandomizer.java[source]
+
+| `DiscreteDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DiscreteDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DiscreteDistributionDetector.java[source]
+|===

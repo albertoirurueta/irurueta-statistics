@@ -1,0 +1,10 @@
+p(3) = 0.333333
+p(6) = 0.00000
+cdf(3) = 0.333333
+invcdf(0.9) = 4.70000
+mean = 3.50000
+variance = 0.750000
+median = 3.50000
+sample mean = 3.50962
+estimated a = 2.00004
+estimated b = 4.99999

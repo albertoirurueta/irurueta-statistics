@@ -97,4 +97,5 @@ double valueAt95Percent = normalDist.invcdf(0.95);
 
 Start with xref:installation.adoc[] to add the dependency.
 Then read xref:random-generation.adoc[] for pseudo-random value generation (the algorithms are in xref:random-sampling-algorithms.adoc[]) and xref:distributions.adoc[] for probability distributions and uncertainty propagation.
+The formulas, derivations, figures and examples of each distribution are on its own page, linked from the overviews of the xref:continuous-distributions-algorithm.adoc[continuous] and xref:discrete-distributions-algorithm.adoc[discrete] distributions.
 To find which distribution some data follow, read xref:distribution-detection.adoc[] (the estimators are in xref:distribution-detection-algorithm.adoc[]).

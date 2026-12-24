@@ -1,0 +1,303 @@
+= Exponential Distribution
+:description: Density, cumulative distribution, inverse, moments, sampling and estimation of the exponential distribution, with derivations and a Java example.
+:keywords: exponential distribution, rate parameter, probability density function, cumulative distribution function, inverse cdf, memoryless property, inverse transform sampling, maximum likelihood, ExponentialDist, ExponentialRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The exponential distribution models the waiting time until the next event when events happen independently of each other at a constant average rate stem:[\beta] per unit of time, as in a Poisson process.
+Typical examples are the time between two arrivals, or the lifetime of a component that does not age.
+`ExponentialDist` implements it as described in section 6.14.5 of xref:reference.adoc#nr3[Press et al. 2007].
+General references are xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995] and the xref:reference.adoc#nist-handbook-distributions[NIST/SEMATECH gallery of distributions].
+
+It is related to other distributions of this library:
+
+* It is the xref:gamma-distribution.adoc[gamma distribution] with shape 1 and rate stem:[\beta].
+The sum of stem:[n] independent exponential values of rate stem:[\beta] follows a gamma distribution with shape stem:[n] and rate stem:[\beta].
+* It is the xref:weibull-distribution.adoc[Weibull distribution] with scale stem:[1/\beta] and shape 1.
+* With stem:[\beta = 1/2] it is the xref:chi-squared-distribution-algorithm.adoc[chi-squared distribution] with 2 degrees of freedom.
+* If stem:[X] follows a xref:pareto-distribution.adoc[Pareto distribution] with parameters stem:[x_m] and stem:[\alpha], then stem:[\ln(X/x_m)] is exponential with rate stem:[\alpha].
+* The integer part of an exponential value follows a xref:geometric-distribution.adoc[geometric distribution] with success probability stem:[q = 1 - e^{-\beta}].
+
+== Parameters and support
+
+The distribution has one parameter, the _rate_ stem:[\beta > 0], which is the inverse of the scale.
+Its support is stem:[x \ge 0].
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `beta`
+| finite and greater than 0
+| Rate, the average number of events per unit of time.
+|===
+
+`new ExponentialDist(beta)` creates a distribution, and `getBeta()` and `setBeta(beta)` read and change its rate.
+The constructor, `setBeta` and the static methods throw `IllegalArgumentException` if `beta` is zero, negative, infinite or `NaN`.
+A rejected `setBeta` leaves the instance unmodified.
+
+`ExponentialRandomizer` generates values of this distribution.
+Its rate is `ExponentialRandomizer.DEFAULT_BETA`, equal to 1, when none is provided.
+
+Every evaluation is available as an instance method, such as `p(x)`, and as a static method receiving the point first and then the rate, such as `ExponentialDist.p(x, beta)`.
+
+== Probability density function
+
+[stem]
+++++
+p(x) = \begin{cases} \beta e^{-\beta x} & x \ge 0 \\ 0 & x < 0 \end{cases}
+++++
+
+=== Derivation
+
+Let stem:[S(x) = P(X > x)] be the probability that the event has not happened after a time stem:[x].
+A constant rate means that, if the event has not happened at time stem:[x], the probability that it happens during the next short interval of length stem:[h] is stem:[\beta h + o(h)], whatever stem:[x] is:
+
+[stem]
+++++
+S(x + h) = S(x)\,\bigl(1 - \beta h + o(h)\bigr)
+++++
+
+Subtracting stem:[S(x)], dividing by stem:[h] and letting stem:[h \to 0] gives a differential equation with initial condition stem:[S(0) = 1]:
+
+[stem]
+++++
+S'(x) = -\beta S(x) \quad \Longrightarrow \quad S(x) = e^{-\beta x}
+++++
+
+The density is stem:[p(x) = -S'(x) = \beta e^{-\beta x}].
+
+=== Normalization
+
+The density is positive and integrates to 1:
+
+[stem]
+++++
+\int_0^\infty \beta e^{-\beta x}\, dx = \Bigl[-e^{-\beta x}\Bigr]_0^\infty = 0 - (-1) = 1
+++++
+
+At stem:[x = 0] the density is stem:[\beta], so it is greater than 1 when stem:[\beta > 1].
+
+.Exponential density for rates 0.5, 1 and 2.
+image::exponential-distribution-pdf.svg[Exponential densities decreasing from a height equal to the rate at x = 0; the higher the rate the faster they decay,width=680]
+
+== Cumulative distribution function
+
+[stem]
+++++
+\operatorname{cdf}(x) = P(X \le x) = \begin{cases} 1 - e^{-\beta x} & x > 0 \\ 0 & x \le 0 \end{cases}
+++++
+
+=== Derivation
+
+For stem:[x > 0] only the part of the integral inside the support contributes:
+
+[stem]
+++++
+\operatorname{cdf}(x) = \int_0^x \beta e^{-\beta t}\, dt = \Bigl[-e^{-\beta t}\Bigr]_0^x = 1 - e^{-\beta x}
+++++
+
+.Exponential cumulative distribution function for rates 0.5, 1 and 2.
+image::exponential-distribution-cdf.svg[Exponential cumulative distribution functions rising from 0 at x = 0 towards 1; the higher the rate the sooner they approach 1,width=680]
+
+== Inverse cumulative distribution function
+
+[stem]
+++++
+\operatorname{invcdf}(p) = -\frac{\ln(1 - p)}{\beta}, \qquad 0 < p < 1
+++++
+
+`invcdf` throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+
+=== Derivation
+
+The c.d.f. is continuous and strictly increasing on stem:[x \ge 0], from 0 towards 1, so every stem:[p] in stem:[(0, 1)] is reached at exactly one point:
+
+[stem]
+++++
+p = 1 - e^{-\beta x} \iff e^{-\beta x} = 1 - p \iff x = -\frac{\ln(1-p)}{\beta}
+++++
+
+.Exponential inverse cumulative distribution function for rates 0.5, 1 and 2.
+image::exponential-distribution-invcdf.svg[Exponential quantile functions starting at 0 and growing without bound as p approaches 1; the lower the rate the larger the quantiles,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[1/\beta]
+| `getMean()`
+
+| Variance
+| stem:[1/\beta^2]
+| `getVariance()`
+
+| Median
+| stem:[\ln 2/\beta]
+| `invcdf(0.5)`
+
+| Mode
+| stem:[0]
+|
+|===
+
+=== Mean
+
+Integrating by parts with stem:[u = x] and stem:[dv = \beta e^{-\beta x}\,dx]:
+
+[stem]
+++++
+\mathbb{E}(X) = \int_0^\infty x\, \beta e^{-\beta x}\, dx
+= \Bigl[-x e^{-\beta x}\Bigr]_0^\infty + \int_0^\infty e^{-\beta x}\, dx
+= 0 + \frac{1}{\beta}
+++++
+
+The term in brackets vanishes at infinity because the exponential decays faster than stem:[x] grows.
+
+=== Variance
+
+Integrating by parts again, with stem:[u = x^2]:
+
+[stem]
+++++
+\mathbb{E}(X^2) = \int_0^\infty x^2\, \beta e^{-\beta x}\, dx
+= \Bigl[-x^2 e^{-\beta x}\Bigr]_0^\infty + \int_0^\infty 2x\, e^{-\beta x}\, dx
+= \frac{2}{\beta}\, \mathbb{E}(X) = \frac{2}{\beta^2}
+++++
+
+Therefore,
+
+[stem]
+++++
+\operatorname{Var}(X) = \mathbb{E}(X^2) - \mathbb{E}(X)^2 = \frac{2}{\beta^2} - \frac{1}{\beta^2} = \frac{1}{\beta^2}
+++++
+
+so the standard deviation is equal to the mean.
+
+=== Median
+
+The median stem:[m] leaves half of the probability on each side:
+
+[stem]
+++++
+1 - e^{-\beta m} = \frac{1}{2} \quad \Longrightarrow \quad m = \frac{\ln 2}{\beta}
+++++
+
+It is smaller than the mean, because the distribution has a long tail to the right.
+
+=== Mode
+
+The density is strictly decreasing on stem:[x \ge 0], so its maximum, stem:[\beta], is at stem:[x = 0].
+
+=== Memoryless property
+
+Having already waited a time stem:[s] does not change the distribution of the remaining time.
+For stem:[s, t \ge 0]:
+
+[stem]
+++++
+P(X > s + t \mid X > s) = \frac{P(X > s + t)}{P(X > s)} = \frac{e^{-\beta (s + t)}}{e^{-\beta s}} = e^{-\beta t} = P(X > t)
+++++
+
+The exponential distribution is the only continuous distribution on stem:[x \ge 0] with this property (xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995]).
+
+== Numerical evaluation
+
+The density is evaluated as written above.
+The other two functions are rewritten to keep their relative precision where the direct formulas cancel:
+
+* `cdf` computes `-Math.expm1(-beta * x)`.
+For small stem:[\beta x], `1 - Math.exp(-beta * x)` subtracts two nearly equal numbers and loses most of its digits, or returns exactly 0.
+* `invcdf` computes `-Math.log1p(-p) / beta`.
+For small stem:[p], `Math.log(1 - p)` would round `1 - p` before taking the logarithm.
+
+The complement stem:[1 - \operatorname{cdf}(x)], computed by subtraction, still loses precision far in the right tail.
+When the tail probability is needed there, evaluate `Math.exp(-beta * x)` directly.
+
+The points outside the support give no error: `p(x)` is 0 for negative `x`, `cdf(x)` is 0 for `x` not greater than 0, and both return `NaN` if `x` is `NaN`.
+
+Mathematically both moments are finite for every valid rate.
+In double precision, however, `getVariance()` overflows to `+Infinity` for rates below about stem:[7.5 \times 10^{-155}] and underflows to 0 for rates above about stem:[10^{162}].
+
+== Generating samples
+
+`ExponentialRandomizer` uses the _inverse transform_ method: if stem:[U] is uniform in stem:[(0, 1)], then
+
+[stem]
+++++
+X = \operatorname{invcdf}(U) = -\frac{\ln(1 - U)}{\beta}
+++++
+
+follows the exponential distribution, because stem:[P(X \le x) = P(U \le \operatorname{cdf}(x)) = \operatorname{cdf}(x)].
+xref:random-sampling-algorithms.adoc[Random sampling] describes the method for every distribution (see also xref:reference.adoc#devroye-1986[Devroye 1986], chapter II.2).
+
+Zeros returned by the internal `Random` are discarded.
+Each value consumes one uniform value, apart from those discarded zeros.
+With `java.util.Random` or `SecureRandom`, stem:[U] is at most stem:[1 - 2^{-53}], so no value exceeds stem:[53 \ln 2/\beta \approx 36.7/\beta].
+For rates so small that a value does not fit in a `double`, the generated value is infinite.
+
+Like every parametric randomizer, `ExponentialRandomizer` also accepts an `ExponentialDist` in its constructors, in `setDistribution` and in sample requests such as `nextDouble(distribution)`.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates the rate of samples stem:[x_1, \dots, x_n] by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+The log likelihood is
+
+[stem]
+++++
+\ln L(\beta) = \sum_{i=1}^{n} \ln\bigl(\beta e^{-\beta x_i}\bigr) = n \ln \beta - \beta \sum_{i=1}^{n} x_i
+++++
+
+Its derivative is zero at a single point,
+
+[stem]
+++++
+\frac{d \ln L}{d\beta} = \frac{n}{\beta} - \sum_{i=1}^{n} x_i = 0
+\quad \Longrightarrow \quad
+\hat\beta = \frac{n}{\sum x_i} = \frac{1}{\bar{x}}
+++++
+
+and it is a maximum, because the second derivative, stem:[-n/\beta^2], is negative.
+
+The exponential distribution is left out of the results when there are fewer than 2 samples, when any sample is negative, or when stem:[1/\bar{x}] is not a finite positive number, as when every sample is zero.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution of rate 2, checks the memoryless property, draws 10000 samples and estimates the rate back from them.
+
+[source,java,indent=0]
+----
+include::example$ExponentialDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$ExponentialDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `ExponentialDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ExponentialDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ExponentialDist.java[source]
+
+| `ExponentialRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ExponentialRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ExponentialRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+|===

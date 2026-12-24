@@ -1,0 +1,11 @@
+p(0.2) = 2.45760
+cdf(0.2) = 0.344640
+invcdf(0.95) = 0.581803
+mean = 0.285714
+variance = 0.0255102
+median = 0.264450
+mode = 0.200000
+1 - cdf(0.8) with swapped shapes = 0.344640
+sample mean = 0.285683
+estimated alpha = 2.01831
+estimated beta = 5.04643

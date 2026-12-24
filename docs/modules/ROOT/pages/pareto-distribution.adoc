@@ -1,0 +1,314 @@
+= Pareto Distribution
+:description: Density, cumulative distribution, inverse, moments, sampling and estimation of the Pareto distribution, with derivations and a Java example.
+:keywords: Pareto distribution, power law, heavy tail, shape parameter, probability density function, cumulative distribution function, inverse cdf, inverse transform sampling, maximum likelihood, ParetoDist, ParetoRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The Pareto distribution (of type I) models positive quantities with a minimum value and a heavy right tail, which decays as a power instead of as an exponential.
+Typical examples are incomes or wealth above a threshold, sizes of cities or files, and large insurance claims.
+`ParetoDist` implements it.
+General references are xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995] and, for sampling, xref:reference.adoc#devroye-1986[Devroye 1986].
+
+It is related to other distributions of this library:
+
+* If stem:[X] follows a Pareto distribution with parameters stem:[x_m] and stem:[\alpha], then stem:[\ln(X/x_m)] follows an xref:exponential-distribution.adoc[exponential distribution] with rate stem:[\alpha].
+* In the same case, stem:[(x_m/X)^{\alpha}] follows a xref:uniform-distribution.adoc[uniform distribution] on stem:[(0, 1)].
+
+== Parameters and support
+
+The distribution has two parameters, given in this order: the _scale_ stem:[x_m > 0], which is the minimum value of the variable, and the _shape_ stem:[\alpha > 0], which tells how fast the tail decays.
+Its support is stem:[x \ge x_m].
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `xm`
+| finite and greater than 0
+| Scale, the minimum value of the variable.
+
+| `alpha`
+| finite and greater than 0
+| Shape, the exponent of the tail. The smaller it is, the heavier the tail.
+|===
+
+`new ParetoDist(xm, alpha)` creates a distribution, and `getXm()`, `setXm(xm)`, `getAlpha()` and `setAlpha(alpha)` read and change its parameters.
+The constructor, the setters and the static methods throw `IllegalArgumentException` if a parameter is zero, negative, infinite or `NaN`.
+A rejected setter leaves the instance unmodified.
+
+`ParetoRandomizer` generates values of this distribution.
+When no parameters are provided, it uses `ParetoRandomizer.DEFAULT_XM` and `ParetoRandomizer.DEFAULT_ALPHA`, both equal to 1.
+Note that the mean of the default distribution is infinite.
+
+Every evaluation is available as an instance method, such as `p(x)`, and as a static method receiving the point first and then the parameters, such as `ParetoDist.p(x, xm, alpha)`.
+
+== Probability density function
+
+[stem]
+++++
+p(x) = \begin{cases} \dfrac{\alpha x_m^{\alpha}}{x^{\alpha+1}} & x \ge x_m \\ 0 & x < x_m \end{cases}
+++++
+
+=== Derivation
+
+The Pareto tail has the same shape at every scale: knowing that the variable exceeds a level stem:[s \ge x_m], the probability that it exceeds that level multiplied by a factor stem:[t \ge 1] does not depend on stem:[s].
+Let stem:[R(t) = P(X > t x_m)].
+The property means that stem:[R(u t)/R(u) = R(t)] for stem:[u, t \ge 1], that is, stem:[R(u t) = R(u)\,R(t)].
+With stem:[G(y) = R(e^y)] this is stem:[G(y_1 + y_2) = G(y_1)\,G(y_2)].
+For a continuous variable with minimum stem:[x_m], stem:[G] is continuous, stem:[G(0) = 1] and stem:[G(y)] tends to 0, and the only such solutions are stem:[G(y) = e^{-\alpha y}] with stem:[\alpha > 0].
+Therefore,
+
+[stem]
+++++
+P(X > x) = R\!\left(\frac{x}{x_m}\right) = \left(\frac{x_m}{x}\right)^{\alpha}, \qquad x \ge x_m
+++++
+
+and the density is minus the derivative of this probability, stem:[p(x) = \alpha x_m^{\alpha} x^{-\alpha - 1}].
+
+=== Normalization
+
+The density is positive on the support and integrates to 1:
+
+[stem]
+++++
+\int_{x_m}^\infty \alpha x_m^{\alpha} x^{-\alpha-1}\, dx = \Bigl[-x_m^{\alpha} x^{-\alpha}\Bigr]_{x_m}^\infty = 0 - (-1) = 1
+++++
+
+At stem:[x = x_m] the density is stem:[\alpha/x_m].
+
+.Pareto density for (x~m~, α) equal to (1, 1), (1, 2), (1, 3) and (2, 2).
+image::pareto-distribution-pdf.svg[Pareto densities jumping at x equal to the minimum value to a height of alpha divided by that value and then decreasing; the larger the shape the higher they start and the faster they decay,width=680]
+
+== Cumulative distribution function
+
+[stem]
+++++
+\operatorname{cdf}(x) = P(X \le x) = \begin{cases} 1 - \left(\dfrac{x_m}{x}\right)^{\alpha} & x \ge x_m \\ 0 & x < x_m \end{cases}
+++++
+
+=== Derivation
+
+For stem:[x \ge x_m] only the part of the integral inside the support contributes:
+
+[stem]
+++++
+\operatorname{cdf}(x) = \int_{x_m}^x \alpha x_m^{\alpha} t^{-\alpha-1}\, dt = \Bigl[-x_m^{\alpha} t^{-\alpha}\Bigr]_{x_m}^x = 1 - \left(\frac{x_m}{x}\right)^{\alpha}
+++++
+
+.Pareto cumulative distribution function for (x~m~, α) equal to (1, 1), (1, 2), (1, 3) and (2, 2).
+image::pareto-distribution-cdf.svg[Pareto cumulative distribution functions rising from 0 at the minimum value towards 1; the larger the shape the sooner they approach 1,width=680]
+
+== Inverse cumulative distribution function
+
+[stem]
+++++
+\operatorname{invcdf}(p) = x_m (1 - p)^{-1/\alpha}, \qquad 0 < p < 1
+++++
+
+`invcdf` throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+
+=== Derivation
+
+The c.d.f. is continuous and strictly increasing on stem:[x \ge x_m], from 0 towards 1, so every stem:[p] in stem:[(0, 1)] is reached at exactly one point:
+
+[stem]
+++++
+p = 1 - \left(\frac{x_m}{x}\right)^{\alpha} \iff \frac{x_m}{x} = (1 - p)^{1/\alpha} \iff x = x_m (1 - p)^{-1/\alpha}
+++++
+
+.Pareto inverse cumulative distribution function for (x~m~, α) equal to (1, 1), (1, 2), (1, 3) and (2, 2).
+image::pareto-distribution-invcdf.svg[Pareto quantile functions starting at the minimum value and growing without bound as p approaches 1; the smaller the shape the faster they grow,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[\alpha x_m/(\alpha - 1)] for stem:[\alpha > 1], otherwise stem:[+\infty]
+| `getMean()`
+
+| Variance
+| stem:[\alpha x_m^2/((\alpha - 1)^2 (\alpha - 2))] for stem:[\alpha > 2], otherwise stem:[+\infty]
+| `getVariance()`
+
+| Median
+| stem:[x_m 2^{1/\alpha}]
+| `invcdf(0.5)`
+
+| Mode
+| stem:[x_m]
+|
+|===
+
+=== Moments
+
+The moment of order stem:[n] is
+
+[stem]
+++++
+\mathbb{E}(X^n) = \int_{x_m}^\infty x^n\, \alpha x_m^{\alpha} x^{-\alpha-1}\, dx = \alpha x_m^{\alpha} \int_{x_m}^\infty x^{n-\alpha-1}\, dx
+++++
+
+The integrand is a power of stem:[x], and its integral up to infinity is finite only when the exponent is smaller than stem:[-1], that is, when stem:[n < \alpha]:
+
+[stem]
+++++
+\mathbb{E}(X^n) = \alpha x_m^{\alpha} \left[\frac{x^{n-\alpha}}{n-\alpha}\right]_{x_m}^\infty = \frac{\alpha x_m^n}{\alpha - n}, \qquad n < \alpha
+++++
+
+When stem:[n = \alpha] the integrand is stem:[1/x], whose integral grows as a logarithm, and when stem:[n > \alpha] it grows as a power.
+In both cases the moment is infinite: the density does not decay fast enough to compensate stem:[x^n].
+
+=== Mean
+
+With stem:[n = 1], stem:[\mathbb{E}(X) = \alpha x_m/(\alpha - 1)] for stem:[\alpha > 1].
+For stem:[\alpha \le 1] the integral diverges and `getMean()` returns `+Infinity`.
+The sample mean of such a distribution does not settle as more samples are added.
+
+=== Variance
+
+With stem:[n = 2], for stem:[\alpha > 2]:
+
+[stem]
+++++
+\operatorname{Var}(X) = \frac{\alpha x_m^2}{\alpha - 2} - \frac{\alpha^2 x_m^2}{(\alpha - 1)^2} = \alpha x_m^2\, \frac{(\alpha-1)^2 - \alpha(\alpha-2)}{(\alpha-1)^2 (\alpha-2)} = \frac{\alpha x_m^2}{(\alpha-1)^2 (\alpha-2)}
+++++
+
+For stem:[1 < \alpha \le 2] the mean is finite but the second moment, and with it the variance, is infinite.
+For stem:[\alpha \le 1] the mean is already infinite, so there is no finite value to measure deviations from.
+`getVariance()` returns `+Infinity` in both cases, that is, whenever stem:[\alpha \le 2].
+
+=== Median
+
+The median stem:[m] leaves half of the probability on each side, so it is stem:[\operatorname{invcdf}(1/2)]:
+
+[stem]
+++++
+\left(\frac{x_m}{m}\right)^{\alpha} = \frac{1}{2} \quad \Longrightarrow \quad m = x_m 2^{1/\alpha}
+++++
+
+It is finite for every shape, even when the mean is not.
+
+=== Mode
+
+The density is strictly decreasing on stem:[x \ge x_m], so its maximum, stem:[\alpha/x_m], is at stem:[x = x_m].
+The density is 0 just below that point, so it is discontinuous there.
+
+=== Logarithm of a Pareto variable
+
+Let stem:[Y = \ln(X/x_m)].
+For stem:[y \ge 0]:
+
+[stem]
+++++
+P(Y > y) = P(X > x_m e^{y}) = \left(\frac{x_m}{x_m e^{y}}\right)^{\alpha} = e^{-\alpha y}
+++++
+
+so stem:[Y] is exponential with rate stem:[\alpha], mean stem:[1/\alpha] and variance stem:[1/\alpha^2].
+
+== Numerical evaluation
+
+The three functions are computed from stem:[\ln(x/x_m)], which the library evaluates as `+Math.log1p((x - xm) / xm)+`, keeping relative precision when stem:[x] is close to stem:[x_m].
+If that quotient overflows, it uses `Math.log(x) - Math.log(xm)` instead.
+
+* `p` computes `alpha * Math.exp(-alpha * logRatio) / x`, which avoids evaluating stem:[x_m^{\alpha}] and stem:[x^{\alpha+1}] separately, since either of them may overflow.
+* `cdf` computes `-Math.expm1(-alpha * logRatio)`, which does not cancel near stem:[x_m].
+* `invcdf` computes `xm * Math.exp(-Math.log1p(-p) / alpha)`, which keeps precision for small stem:[p].
+
+The complement stem:[1 - \operatorname{cdf}(x)], computed by subtraction, loses precision far in the right tail.
+When the tail probability is needed there, evaluate `Math.pow(xm / x, alpha)` directly.
+
+Points below `xm` give no error: `p(x)` and `cdf(x)` are 0.
+At positive infinity `p` is 0 and `cdf` is 1, and both return `NaN` if `x` is `NaN`.
+A quantile that does not fit in a `double` is returned as `+Infinity`.
+`getMean()` and `getVariance()` can also overflow to `+Infinity`, or underflow to 0, for extreme values of `xm`, although the mathematical moment is finite.
+
+== Generating samples
+
+`ParetoRandomizer` uses the _inverse transform_ method: if stem:[U] is uniform in stem:[(0, 1)], then
+
+[stem]
+++++
+X = \operatorname{invcdf}(U) = x_m (1 - U)^{-1/\alpha}
+++++
+
+follows the Pareto distribution, because stem:[P(X \le x) = P(U \le \operatorname{cdf}(x)) = \operatorname{cdf}(x)].
+xref:random-sampling-algorithms.adoc[Random sampling] describes the method for every distribution (see also xref:reference.adoc#devroye-1986[Devroye 1986], chapter II.2).
+
+Zeros returned by the internal `Random` are discarded.
+Each value consumes one uniform value, apart from those discarded zeros.
+Generated values are never lower than stem:[x_m].
+With `java.util.Random` or `SecureRandom`, stem:[U] is at most stem:[1 - 2^{-53}], so no value exceeds stem:[x_m 2^{53/\alpha}].
+When a value does not fit in a `double`, as can happen for stem:[x_m = 1] and stem:[\alpha] below about 0.052, the generated value is `+Infinity`.
+
+Like every parametric randomizer, `ParetoRandomizer` also accepts a `ParetoDist` in its constructors, in `setDistribution` and in sample requests such as `nextDouble(distribution)`.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates both parameters of samples stem:[x_1, \dots, x_n] by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+When stem:[x_m] is not greater than any sample, the log likelihood is
+
+[stem]
+++++
+\ln L(x_m, \alpha) = n \ln \alpha + n \alpha \ln x_m - (\alpha + 1) \sum_{i=1}^{n} \ln x_i
+++++
+
+and it is stem:[-\infty] otherwise, because a sample below stem:[x_m] has zero density.
+It increases with stem:[x_m] for every stem:[\alpha], so stem:[x_m] takes the largest allowed value:
+
+[stem]
+++++
+\hat{x}_m = \min_i x_i
+++++
+
+Setting the derivative with respect to stem:[\alpha] to zero gives
+
+[stem]
+++++
+\frac{\partial \ln L}{\partial \alpha} = \frac{n}{\alpha} - \sum_{i=1}^{n} \ln\frac{x_i}{x_m} = 0 \quad \Longrightarrow \quad \hat\alpha = \frac{n}{\sum \ln (x_i / \hat{x}_m)}
+++++
+
+and it is a maximum, because the second derivative, stem:[-n/\alpha^2], is negative.
+Notice that stem:[1/\hat\alpha] is the mean of the exponential variable stem:[\ln(X/x_m)].
+
+The Pareto distribution is left out of the results when there are fewer than 3 samples, when any sample is not positive, or when all of them are equal.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution of shape 3, shows a divergent mean, draws 10000 samples and estimates the parameters back from them.
+
+[source,java,indent=0]
+----
+include::example$ParetoDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$ParetoDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `ParetoDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ParetoDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ParetoDist.java[source]
+
+| `ParetoRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ParetoRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ParetoRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+|===

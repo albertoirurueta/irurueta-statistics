@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" class="nr-chart" role="img">
+<title>Difference in BIC to the best candidate</title>
+<desc>Difference between the BIC of each candidate fitted to the same 1000 gamma samples and the BIC of the best one; lower is better. Bars longer than 1000 are cut. Candidates that cannot fit the samples are not shown. gamma: 0.0; gumbel: 15.4; rayleigh: 24.6; weibull: 31.2; log-normal: 50.3; triangular: 160.6; logistic: 181.6; Student's t: 187.0; normal: 201.9; laplace: 247.2; cauchy: 465.3; chi-squared: 467.2; F: 517.6; exponential: 597.1; uniform: 837.9; pareto: 2473.2; Kolmogorov-Smirnov: 13511.5;</desc>
+
+<style>
+  .nr-chart { --grid: #e1e0d9; --baseline: #c3c2b7; --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  }
+  :root[data-theme="dark"] .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  .nr-chart .grid { stroke: var(--grid); stroke-width: 1; }
+  .nr-chart .baseline { stroke: var(--baseline); stroke-width: 1.25; }
+  .nr-chart .tick-label { fill: var(--muted); font-size: 12px; }
+  .nr-chart .axis-label { fill: var(--text-secondary); font-size: 13px; }
+  .nr-chart .title { fill: var(--text-primary); font-size: 15px; font-weight: 600; }
+  .nr-chart .curve-label { fill: var(--text-secondary); font-size: 12.5px; font-weight: 600; }
+  .nr-chart .asymptote { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+</style>
+
+<text x="150" y="18" class="title">Difference in BIC to the best candidate</text>
+<line x1="150.00" y1="32.00" x2="150.00" y2="376.00" class="grid"/>
+<text x="150.00" y="394" class="tick-label" text-anchor="middle">0</text>
+<line x1="227.85" y1="32.00" x2="227.85" y2="376.00" class="grid"/>
+<text x="227.85" y="394" class="tick-label" text-anchor="middle">200</text>
+<line x1="305.69" y1="32.00" x2="305.69" y2="376.00" class="grid"/>
+<text x="305.69" y="394" class="tick-label" text-anchor="middle">400</text>
+<line x1="383.54" y1="32.00" x2="383.54" y2="376.00" class="grid"/>
+<text x="383.54" y="394" class="tick-label" text-anchor="middle">600</text>
+<line x1="461.38" y1="32.00" x2="461.38" y2="376.00" class="grid"/>
+<text x="461.38" y="394" class="tick-label" text-anchor="middle">800</text>
+<line x1="539.23" y1="32.00" x2="539.23" y2="376.00" class="grid"/>
+<text x="539.23" y="394" class="tick-label" text-anchor="middle">1000</text>
+<line x1="617.08" y1="32.00" x2="617.08" y2="376.00" class="grid"/>
+<text x="617.08" y="394" class="tick-label" text-anchor="middle">1200</text>
+<line x1="150.00" y1="376.00" x2="656.00" y2="376.00" class="baseline"/>
+<line x1="150.00" y1="32.00" x2="150.00" y2="376.00" class="baseline"/>
+<text x="403.00" y="414" class="axis-label" text-anchor="middle">BIC − best BIC</text>
+<text x="142.00" y="46.12" class="curve-label" text-anchor="end">gamma</text>
+<text x="156.00" y="46.12" class="curve-label" text-anchor="start">0.0</text>
+<rect x="150.00" y="55.88" width="6.01" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="142.00" y="66.35" class="curve-label" text-anchor="end">gumbel</text>
+<text x="162.01" y="66.35" class="curve-label" text-anchor="start">15.4</text>
+<rect x="150.00" y="76.11" width="9.58" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="142.00" y="86.59" class="curve-label" text-anchor="end">rayleigh</text>
+<text x="165.58" y="86.59" class="curve-label" text-anchor="start">24.6</text>
+<rect x="150.00" y="96.35" width="12.13" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="142.00" y="106.82" class="curve-label" text-anchor="end">weibull</text>
+<text x="168.13" y="106.82" class="curve-label" text-anchor="start">31.2</text>
+<rect x="150.00" y="116.58" width="19.57" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="142.00" y="127.06" class="curve-label" text-anchor="end">log-normal</text>
+<text x="175.57" y="127.06" class="curve-label" text-anchor="start">50.3</text>
+<rect x="150.00" y="136.82" width="62.52" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="142.00" y="147.29" class="curve-label" text-anchor="end">triangular</text>
+<text x="218.52" y="147.29" class="curve-label" text-anchor="start">160.6</text>
+<rect x="150.00" y="157.05" width="70.69" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="142.00" y="167.53" class="curve-label" text-anchor="end">logistic</text>
+<text x="226.69" y="167.53" class="curve-label" text-anchor="start">181.6</text>
+<rect x="150.00" y="177.29" width="72.78" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="142.00" y="187.76" class="curve-label" text-anchor="end">Student's t</text>
+<text x="228.78" y="187.76" class="curve-label" text-anchor="start">187.0</text>
+<rect x="150.00" y="197.52" width="78.60" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="142.00" y="208.00" class="curve-label" text-anchor="end">normal</text>
+<text x="234.60" y="208.00" class="curve-label" text-anchor="start">201.9</text>
+<rect x="150.00" y="217.76" width="96.20" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="142.00" y="228.24" class="curve-label" text-anchor="end">laplace</text>
+<text x="252.20" y="228.24" class="curve-label" text-anchor="start">247.2</text>
+<rect x="150.00" y="238.00" width="181.12" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="142.00" y="248.47" class="curve-label" text-anchor="end">cauchy</text>
+<text x="337.12" y="248.47" class="curve-label" text-anchor="start">465.3</text>
+<rect x="150.00" y="258.23" width="181.83" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="142.00" y="268.71" class="curve-label" text-anchor="end">chi-squared</text>
+<text x="337.83" y="268.71" class="curve-label" text-anchor="start">467.2</text>
+<rect x="150.00" y="278.47" width="201.45" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="142.00" y="288.94" class="curve-label" text-anchor="end">F</text>
+<text x="357.45" y="288.94" class="curve-label" text-anchor="start">517.6</text>
+<rect x="150.00" y="298.70" width="232.42" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="142.00" y="309.18" class="curve-label" text-anchor="end">exponential</text>
+<text x="388.42" y="309.18" class="curve-label" text-anchor="start">597.1</text>
+<rect x="150.00" y="318.94" width="326.15" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="142.00" y="329.41" class="curve-label" text-anchor="end">uniform</text>
+<text x="482.15" y="329.41" class="curve-label" text-anchor="start">837.9</text>
+<rect x="150.00" y="339.17" width="389.23" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<path d="M523.23,353.65 l6,-16 m4,0 l-6,16" fill="none" class="baseline"/>
+<text x="142.00" y="349.65" class="curve-label" text-anchor="end">pareto</text>
+<text x="545.23" y="349.65" class="curve-label" text-anchor="start">&gt; 1000: 2473.2</text>
+<rect x="150.00" y="359.41" width="389.23" height="12.95" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<path d="M523.23,373.88 l6,-16 m4,0 l-6,16" fill="none" class="baseline"/>
+<text x="142.00" y="369.88" class="curve-label" text-anchor="end">Kolmogorov-Smirnov</text>
+<text x="545.23" y="369.88" class="curve-label" text-anchor="start">&gt; 1000: 13511.5</text>
+</svg>

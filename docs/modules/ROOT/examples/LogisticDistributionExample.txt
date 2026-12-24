@@ -1,0 +1,10 @@
+p(1) = 0.226725
+cdf(3) = 0.859820
+invcdf(0.95) = 4.24671
+mean = 1.00000
+variance = 4.00000
+median = 1.00000
+scale s = 1.10266
+sample mean = 1.01529
+estimated mu = 1.02123
+estimated sig = 2.00697

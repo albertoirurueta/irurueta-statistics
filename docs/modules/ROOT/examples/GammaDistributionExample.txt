@@ -1,0 +1,12 @@
+p(1) = 0.541341
+cdf(1) = 0.323324
+invcdf(0.95) = 3.14790
+mean = 1.50000
+variance = 0.750000
+median = 1.33703
+mode = 1.00000
+closed form cdf(1) = 0.323324
+P(X > 15) = 4.50102e-11
+sample mean = 1.50115
+estimated alpha = 2.99554
+estimated beta = 1.99550

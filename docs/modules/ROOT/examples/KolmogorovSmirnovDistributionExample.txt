@@ -1,0 +1,10 @@
+p(1) = 1.07195
+cdf(1) = 0.730000
+qks(1) = 0.270000
+mean = 0.868731
+variance = 0.0677732
+median = 0.827574
+critical value at 5% = 1.35810
+D = 0.0224014
+p-value = 0.692583
+sample mean = 0.864816

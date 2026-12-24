@@ -1,0 +1,10 @@
+p(3) = 0.204835
+cdf(3) = 0.598447
+invcdf(0.95) = 6.45529
+mean = 2.86582
+variance = 3.70110
+median = 2.54977
+fraction of maxima <= 1 = 0.699700
+Gumbel(0, 1) cdf(1) = 0.692201
+estimated mu = 1.96793
+estimated beta = 1.50556

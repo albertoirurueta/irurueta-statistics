@@ -1,0 +1,299 @@
+= Gumbel Distribution
+:description: Density, cumulative distribution, inverse, moments, sampling and estimation of the Gumbel distribution of maxima, with derivations and a Java example.
+:keywords: Gumbel distribution, extreme value distribution, maximum, location, scale, probability density function, cumulative distribution function, inverse cdf, inverse transform sampling, maximum likelihood, GumbelDist, GumbelRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The Gumbel distribution, also called the type I extreme value distribution, models the largest of many independent values whose tail decays exponentially.
+Typical examples are the highest water level of a river in a year, or the largest load that a structure supports during its life.
+`GumbelDist` implements its version for maxima.
+For minima, negate the data: if stem:[X] is a minimum of this kind, stem:[-X] is a maximum.
+General references are xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995] and the xref:reference.adoc#nist-handbook-distributions[NIST/SEMATECH gallery of distributions].
+
+It is related to other distributions of this library:
+
+* It is the limit of the maximum of many xref:exponential-distribution.adoc[exponential] values, as shown below.
+* If stem:[E] is exponential with rate 1, then stem:[\mu - \beta \ln E] is Gumbel with parameters stem:[\mu] and stem:[\beta].
+* If stem:[X] follows a xref:weibull-distribution.adoc[Weibull distribution] with scale stem:[\lambda] and shape stem:[k], then stem:[-\ln X] is Gumbel with stem:[\mu = -\ln \lambda] and stem:[\beta = 1/k].
+* The difference of two independent Gumbel values of the same scale stem:[\beta] follows a xref:logistic-distribution.adoc[logistic distribution] of scale stem:[\beta], whose standard deviation is stem:[\pi \beta/\sqrt{3}].
+* The maximum of stem:[n] independent Gumbel values with parameters stem:[\mu] and stem:[\beta] is Gumbel with parameters stem:[\mu + \beta \ln n] and stem:[\beta], because stem:[\operatorname{cdf}(x)^n] is again a Gumbel c.d.f.
+
+== Parameters and support
+
+The distribution has two parameters, given in this order: the _location_ stem:[\mu], which is its mode, and the _scale_ stem:[\beta > 0].
+Its support is the whole real line.
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `mu`
+| any finite value
+| Location, the mode of the distribution.
+
+| `beta`
+| finite and greater than 0
+| Scale, proportional to the standard deviation.
+|===
+
+`new GumbelDist(mu, beta)` creates a distribution, and `getMu()`, `setMu(mu)`, `getBeta()` and `setBeta(beta)` read and change its parameters.
+The constructor, the setters and the static methods throw `IllegalArgumentException` if `mu` is infinite or `NaN`, or if `beta` is zero, negative, infinite or `NaN`.
+A rejected setter leaves the instance unmodified.
+
+`GumbelRandomizer` generates values of this distribution.
+When no parameters are provided, it uses `GumbelRandomizer.DEFAULT_MU`, equal to 0, and `GumbelRandomizer.DEFAULT_BETA`, equal to 1.
+
+Every evaluation is available as an instance method, such as `p(x)`, and as a static method receiving the point first and then the parameters, such as `GumbelDist.p(x, mu, beta)`.
+
+== Probability density function
+
+With stem:[z = (x - \mu)/\beta]:
+
+[stem]
+++++
+p(x) = \frac{1}{\beta}\, e^{-(z + e^{-z})}
+++++
+
+=== Derivation
+
+Let stem:[M_n] be the maximum of stem:[n] independent exponential values of rate stem:[1/\beta].
+All of them are at most a value when the maximum is, so stem:[P(M_n \le x) = (1 - e^{-x/\beta})^n] for stem:[x \ge 0].
+The maximum grows with stem:[n] as stem:[\beta \ln n].
+Subtracting that growth, for any stem:[y] and stem:[n] large enough:
+
+[stem]
+++++
+P(M_n - \beta \ln n \le y) = \left(1 - e^{-(y + \beta \ln n)/\beta}\right)^n = \left(1 - \frac{e^{-y/\beta}}{n}\right)^n \xrightarrow[n \to \infty]{} e^{-e^{-y/\beta}}
+++++
+
+The limit is the c.d.f. of the Gumbel distribution with stem:[\mu = 0].
+Shifting it by stem:[\mu] gives the general case, and its derivative is the density above.
+
+=== Normalization
+
+The density is positive.
+The substitution stem:[t = e^{-z}], with stem:[dt = -t\, dx/\beta], turns its integral into that of an exponential density:
+
+[stem]
+++++
+\int_{-\infty}^{\infty} \frac{1}{\beta}\, e^{-z}\, e^{-e^{-z}}\, dx = \int_0^\infty e^{-t}\, dt = 1
+++++
+
+.Gumbel density for (μ, β) equal to (0, 1), (0, 0.5), (0, 2) and (2, 1).
+image::gumbel-distribution-pdf.svg[Skewed bell-shaped Gumbel densities with a longer right tail; each peaks at its location; a smaller scale gives a taller and narrower curve,width=680]
+
+== Cumulative distribution function
+
+[stem]
+++++
+\operatorname{cdf}(x) = P(X \le x) = e^{-e^{-z}}, \qquad z = \frac{x - \mu}{\beta}
+++++
+
+=== Derivation
+
+With the same substitution as above, stem:[t] decreases from stem:[\infty] to stem:[e^{-z}] as the variable of integration increases up to stem:[x]:
+
+[stem]
+++++
+\operatorname{cdf}(x) = \int_{e^{-z}}^\infty e^{-t}\, dt = e^{-e^{-z}}
+++++
+
+.Gumbel cumulative distribution function for (μ, β) equal to (0, 1), (0, 0.5), (0, 2) and (2, 1).
+image::gumbel-distribution-cdf.svg[S-shaped Gumbel cumulative distribution functions; a smaller scale gives a steeper rise and a larger location moves the curve to the right,width=680]
+
+== Inverse cumulative distribution function
+
+[stem]
+++++
+\operatorname{invcdf}(p) = \mu - \beta \ln(-\ln p), \qquad 0 < p < 1
+++++
+
+`invcdf` throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+
+=== Derivation
+
+The c.d.f. is continuous and strictly increasing from 0 to 1, so every stem:[p] in stem:[(0, 1)] is reached at exactly one point.
+Taking logarithms twice:
+
+[stem]
+++++
+p = e^{-e^{-z}} \iff -\ln p = e^{-z} \iff z = -\ln(-\ln p)
+++++
+
+.Gumbel inverse cumulative distribution function for (μ, β) equal to (0, 1), (0, 0.5), (0, 2) and (2, 1).
+image::gumbel-distribution-invcdf.svg[Gumbel quantile functions increasing from minus infinity to infinity as p goes from 0 to 1; a larger scale spreads the quantiles further apart,width=680]
+
+== Mean, variance, median and mode
+
+Here stem:[\gamma \approx 0.5772157] is the Euler-Mascheroni constant.
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[\mu + \gamma \beta]
+| `getMean()`
+
+| Variance
+| stem:[\pi^2 \beta^2/6]
+| `getVariance()`
+
+| Median
+| stem:[\mu - \beta \ln(\ln 2) \approx \mu + 0.366513\,\beta]
+| `invcdf(0.5)`
+
+| Mode
+| stem:[\mu]
+|
+|===
+
+=== Moments of the standard distribution
+
+Let stem:[Z = (X - \mu)/\beta].
+The substitution stem:[t = e^{-z}] shows that stem:[Z = -\ln T] with stem:[T] exponential of rate 1, so its moments are integrals that appear when the gamma function stem:[\Gamma(s) = \int_0^\infty t^{s-1} e^{-t}\, dt] is differentiated under the integral sign with respect to stem:[s]:
+
+[stem]
+++++
+\mathbb{E}(Z) = -\int_0^\infty \ln t \, e^{-t}\, dt = -\Gamma^{\prime}(1), \qquad \mathbb{E}(Z^2) = \int_0^\infty \ln^2 t \, e^{-t}\, dt = \Gamma^{\prime\prime}(1)
+++++
+
+The digamma function is stem:[\psi = \Gamma^{\prime}/\Gamma], so stem:[\Gamma^{\prime} = \Gamma \psi] and stem:[\Gamma^{\prime\prime} = \Gamma (\psi^2 + \psi^{\prime})].
+Since stem:[\Gamma(1) = 1], stem:[\psi(1) = -\gamma] and stem:[\psi^{\prime}(1) = \sum_{k \ge 1} 1/k^2 = \pi^2/6] (NIST DLMF, xref:reference.adoc#nist-dlmf[gamma and digamma functions]):
+
+[stem]
+++++
+\Gamma^{\prime}(1) = -\gamma, \qquad \Gamma^{\prime\prime}(1) = \gamma^2 + \frac{\pi^2}{6}
+++++
+
+=== Mean
+
+stem:[\mathbb{E}(Z) = \gamma], and since stem:[X = \mu + \beta Z]:
+
+[stem]
+++++
+\mathbb{E}(X) = \mu + \gamma \beta
+++++
+
+=== Variance
+
+[stem]
+++++
+\operatorname{Var}(X) = \beta^2 \left(\mathbb{E}(Z^2) - \mathbb{E}(Z)^2\right) = \beta^2 \left(\gamma^2 + \frac{\pi^2}{6} - \gamma^2\right) = \frac{\pi^2 \beta^2}{6}
+++++
+
+=== Median
+
+The median stem:[m] is stem:[\operatorname{invcdf}(1/2)]:
+
+[stem]
+++++
+m = \mu - \beta \ln(-\ln(1/2)) = \mu - \beta \ln(\ln 2)
+++++
+
+Since stem:[\ln 2 < 1], the median is greater than stem:[\mu].
+
+=== Mode
+
+The derivative of the logarithm of the density with respect to stem:[z] is stem:[-1 + e^{-z}], which is positive for stem:[z < 0] and negative for stem:[z > 0].
+The maximum is therefore at stem:[x = \mu], where the density is stem:[1/(e \beta)].
+Mode, median and mean are in that order, as expected from a longer right tail.
+
+== Numerical evaluation
+
+The three functions are computed as written above.
+There is no error for any point: `p` is 0 at both infinities, `cdf` is 0 at negative infinity and 1 at positive infinity, and both return `NaN` if `x` is `NaN`.
+
+The left tail decays as a double exponential, so `p` and `cdf` underflow to 0 a few scales below `mu` (for stem:[z] below about stem:[-6.6]).
+In the right tail, stem:[1 - \operatorname{cdf}(x)] computed by subtraction loses precision.
+When the tail probability is needed there, evaluate `-Math.expm1(-Math.exp(-z))`.
+
+Mathematically both moments are finite for every valid pair of parameters.
+In double precision, however, `getVariance()` overflows to `+Infinity` for `beta` above about stem:[10^{154}] and underflows to 0 for `beta` below about stem:[10^{-162}].
+
+== Generating samples
+
+`GumbelRandomizer` uses the _inverse transform_ method: if stem:[U] is uniform in stem:[(0, 1)], then
+
+[stem]
+++++
+X = \operatorname{invcdf}(U) = \mu - \beta \ln(-\ln U)
+++++
+
+follows the Gumbel distribution, because stem:[P(X \le x) = P(U \le \operatorname{cdf}(x)) = \operatorname{cdf}(x)].
+xref:random-sampling-algorithms.adoc[Random sampling] describes the method for every distribution (see also xref:reference.adoc#devroye-1986[Devroye 1986], chapter II.2).
+
+Zeros returned by the internal `Random` are discarded.
+Each value consumes one uniform value, apart from those discarded zeros.
+With `java.util.Random` or `SecureRandom`, stem:[U] lies between stem:[2^{-53}] and stem:[1 - 2^{-53}], so values lie approximately between stem:[\mu - 3.60\,\beta] and stem:[\mu + 36.7\,\beta].
+A value that does not fit in a `double`, which only happens with extremely large parameters, is infinite.
+
+Like every parametric randomizer, `GumbelRandomizer` also accepts a `GumbelDist` in its constructors, in `setDistribution` and in sample requests such as `nextDouble(distribution)`.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates both parameters of samples stem:[x_1, \dots, x_n] by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+With stem:[z_i = (x_i - \mu)/\beta], the log likelihood is
+
+[stem]
+++++
+\ln L(\mu, \beta) = -n \ln \beta - \sum_{i=1}^{n} z_i - \sum_{i=1}^{n} e^{-z_i}
+++++
+
+Setting the derivative with respect to stem:[\mu] to zero gives stem:[\sum e^{-z_i} = n], which can be solved for stem:[\mu] once stem:[\beta] is known:
+
+[stem]
+++++
+\mu = -\beta \ln\left(\frac{1}{n} \sum_{i=1}^{n} e^{-x_i/\beta}\right)
+++++
+
+Setting the derivative with respect to stem:[\beta] to zero gives stem:[\sum z_i (1 - e^{-z_i}) = n].
+Substituting stem:[z_i] and the value of stem:[\mu] leaves an equation in stem:[\beta] alone, where stem:[\bar{x}] is the mean of the samples:
+
+[stem]
+++++
+\beta = \bar{x} - \frac{\sum x_i e^{-x_i/\beta}}{\sum e^{-x_i/\beta}}
+++++
+
+The library solves it with Brent's method (xref:reference.adoc#nr3[Press et al. 2007], section 9.3; xref:reference.adoc#brent-1973[Brent 1973]).
+Before that, it subtracts the smallest sample from all of them, so that the exponentials do not overflow, and divides them by their range, so that the sums do not overflow either.
+
+The Gumbel distribution is left out of the results when there are fewer than 3 samples, when all of them are equal, when their range is not finite, or when the equation cannot be solved with finite parameters.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution, checks the limit of the maximum of exponential values, draws 10000 samples and estimates the parameters back from them.
+
+[source,java,indent=0]
+----
+include::example$GumbelDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$GumbelDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `GumbelDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GumbelDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GumbelDist.java[source]
+
+| `GumbelRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GumbelRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GumbelRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+|===

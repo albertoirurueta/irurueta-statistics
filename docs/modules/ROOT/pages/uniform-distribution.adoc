@@ -1,0 +1,251 @@
+= Uniform Distribution
+:description: Density, cumulative distribution, inverse, moments, sampling and estimation of the continuous uniform distribution, with derivations and a Java example.
+:keywords: continuous uniform distribution, probability density function, cumulative distribution function, inverse cdf, maximum likelihood, random number generation, UniformDist, UniformRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The continuous uniform distribution models a value that is equally likely to fall anywhere inside an interval: subintervals of the same length have the same probability, wherever they are.
+It is used for rounding errors, for quantities of which only the limits are known, and as the starting point of most random sampling methods.
+`UniformDist` implements it.
+General references are xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995] and the xref:reference.adoc#nist-handbook-distributions[NIST/SEMATECH gallery of distributions].
+
+It is related to other distributions of this library:
+
+* With limits 0 and 1 it is the xref:beta-distribution.adoc[beta distribution] with both shapes equal to 1.
+* If stem:[U] is uniform between 0 and 1, then stem:[-\ln U / \beta] follows an xref:exponential-distribution.adoc[exponential distribution] with rate stem:[\beta].
+* More generally, stem:[\operatorname{invcdf}(U)] follows the distribution whose inverse cumulative distribution function is applied, which is the basis of xref:random-sampling-algorithms.adoc[random sampling].
+* The sum of two independent values uniform on the same interval follows a symmetric xref:triangular-distribution.adoc[triangular distribution].
+
+== Parameters and support
+
+The distribution has two parameters, the lower limit stem:[a] and the upper limit stem:[b].
+Its support is stem:[a \le x \le b].
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `a`
+| finite and lower than `b`
+| Lower limit of the support.
+
+| `b`
+| finite and greater than `a`
+| Upper limit of the support.
+|===
+
+The width `b - a` must also be finite in double precision.
+
+`new UniformDist(a, b)` creates a distribution, `getA()` and `getB()` read its limits, and `setRange(a, b)` changes both at once.
+The constructor, `setRange` and the static methods throw `IllegalArgumentException` if a limit is infinite or `NaN`, if `a` is not lower than `b`, or if `b - a` overflows.
+A rejected `setRange` leaves the instance unmodified.
+
+`UniformRandomizer` generates values of this distribution.
+It holds no parameters and declares no default constants: `nextDouble()` returns values between 0, included, and 1, excluded, and other limits are given in each request.
+
+Every evaluation is available as an instance method, such as `p(x)`, and as a static method receiving the point first and then the limits, such as `UniformDist.p(x, a, b)`.
+
+== Probability density function
+
+[stem]
+++++
+p(x) = \begin{cases} \dfrac{1}{b-a} & a \le x \le b \\ 0 & \text{otherwise} \end{cases}
+++++
+
+Both limits belong to the support, so `p(a)` and `p(b)` return stem:[1/(b-a)].
+
+=== Derivation
+
+_Equally likely anywhere_ means that the density has a constant value stem:[h] on the interval and is 0 outside it.
+The total probability must be 1, which fixes the constant:
+
+[stem]
+++++
+\int_a^b h\, dx = h\,(b - a) = 1 \quad \Longrightarrow \quad h = \frac{1}{b-a}
+++++
+
+The same equation shows that the density is normalized.
+It is greater than 1 when the interval is shorter than 1.
+
+.Uniform density for the limits (0, 1), (-1, 1) and (1, 4).
+image::uniform-distribution-pdf.svg[Uniform densities which are flat inside their limits and zero outside; the wider the interval the lower the height,width=680]
+
+== Cumulative distribution function
+
+[stem]
+++++
+\operatorname{cdf}(x) = P(X \le x) = \begin{cases} 0 & x \le a \\ \dfrac{x-a}{b-a} & a < x < b \\ 1 & x \ge b \end{cases}
+++++
+
+=== Derivation
+
+For stem:[x] inside the interval, the probability is the area of a rectangle of width stem:[x - a]:
+
+[stem]
+++++
+\operatorname{cdf}(x) = \int_a^x \frac{1}{b-a}\, dt = \frac{x-a}{b-a}
+++++
+
+.Uniform cumulative distribution function for the limits (0, 1), (-1, 1) and (1, 4).
+image::uniform-distribution-cdf.svg[Uniform cumulative distribution functions rising along a straight line from 0 at the lower limit to 1 at the upper limit,width=680]
+
+== Inverse cumulative distribution function
+
+[stem]
+++++
+\operatorname{invcdf}(p) = a + p\,(b - a), \qquad 0 < p < 1
+++++
+
+`invcdf` throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+
+=== Derivation
+
+The c.d.f. is continuous and strictly increasing between the limits, so each stem:[p] in stem:[(0, 1)] is reached at one point:
+
+[stem]
+++++
+p = \frac{x-a}{b-a} \iff x = a + p\,(b-a)
+++++
+
+.Uniform inverse cumulative distribution function for the limits (0, 1), (-1, 1) and (1, 4).
+image::uniform-distribution-invcdf.svg[Uniform quantile functions which are straight lines from the lower limit to the upper limit,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[(a+b)/2]
+| `getMean()`
+
+| Variance
+| stem:[(b-a)^2/12]
+| `getVariance()`
+
+| Median
+| stem:[(a+b)/2]
+| `invcdf(0.5)`
+
+| Mode
+| every stem:[x] with stem:[a \le x \le b]
+|
+|===
+
+=== Mean
+
+[stem]
+++++
+\mathbb{E}(X) = \int_a^b \frac{x}{b-a}\, dx = \frac{b^2 - a^2}{2\,(b-a)} = \frac{a+b}{2}
+++++
+
+=== Variance
+
+Let stem:[m = (a+b)/2] be the mean and stem:[w = b - a] the width.
+With stem:[t = x - m], which goes from stem:[-w/2] to stem:[w/2]:
+
+[stem]
+++++
+\operatorname{Var}(X) = \int_a^b \frac{(x-m)^2}{b-a}\, dx = \frac{1}{w} \int_{-w/2}^{w/2} t^2\, dt = \frac{1}{w} \cdot \frac{w^3}{12} = \frac{w^2}{12}
+++++
+
+=== Median
+
+The equation stem:[\operatorname{cdf}(m) = 1/2] gives the middle of the interval, which is equal to the mean because the density is symmetric around it.
+
+=== Mode
+
+The density takes its maximum, stem:[1/(b-a)], on the whole support, so every value between the limits is a mode.
+The distribution has no single most likely value.
+
+== Numerical evaluation
+
+* `getMean()` computes `0.5 * a + 0.5 * b`, halving each limit first so that the sum cannot overflow.
+* `invcdf` returns `Math.min(a + p * (b - a), b)`, so that rounding never places the result beyond the upper limit.
+
+The points outside the support give no error: `p(x)` is 0, `cdf(x)` is 0 below `a` and 1 above `b`, and both return `NaN` if `x` is `NaN`.
+
+Both moments are finite for every valid pair of limits.
+In double precision, however, `getVariance()` computes the square of the width, which overflows to `+Infinity` for widths above about stem:[1.3 \times 10^{154}] and underflows to 0 for extremely narrow intervals.
+
+== Generating samples
+
+`UniformRandomizer` scales and shifts the value returned by `nextDouble()` of its internal `Random`, which is uniform in stem:[[0, 1)] (see xref:reference.adoc#java-random[the Java API]):
+
+[stem]
+++++
+X = a + U\,(b - a)
+++++
+
+This is the _inverse transform_ method applied to the inverse c.d.f. above (xref:reference.adoc#devroye-1986[Devroye 1986], chapter II.2), described in xref:random-sampling-algorithms.adoc[Random sampling].
+Each value consumes one uniform value.
+Zeros are not discarded here, so the lower limit can be generated; the upper limit is excluded in exact arithmetic, but rounding can produce it.
+
+`UniformRandomizer` offers these requests:
+
+* `nextDouble(min, max)`, `fill(array, min, max)` and `nextDoubles(length, min, max)`, which throw `IllegalArgumentException` if `max` is not greater than `min`.
+* The same requests receiving a `UniformDist`, such as `nextDouble(distribution)`.
+The randomizer does not keep the distribution.
+* Versions for `int`, `long`, `float` and `boolean` values.
+Requests of `int` and `long` values receiving a distribution truncate the `double` value towards zero.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates the limits of samples stem:[x_1, \dots, x_n] by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+The likelihood is zero if any sample lies outside stem:[[a, b\]], and otherwise is
+
+[stem]
+++++
+L(a, b) = \prod_{i=1}^{n} \frac{1}{b-a} = (b-a)^{-n}, \qquad a \le \min_i x_i, \quad b \ge \max_i x_i
+++++
+
+It increases as the interval gets narrower, so its derivative never vanishes and the maximum is at the narrowest interval containing every sample:
+
+[stem]
+++++
+\hat a = \min_i x_i, \qquad \hat b = \max_i x_i
+++++
+
+The estimated interval is never wider than the true one.
+For independent samples, the expected value of the estimated width is stem:[(b-a)\,(n-1)/(n+1)].
+
+The uniform distribution is left out of the results when there are fewer than 3 samples, when all samples are equal, or when the difference between the largest and the smallest overflows.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution between 2 and 5, draws 10000 samples and estimates the limits back from them.
+
+[source,java,indent=0]
+----
+include::example$UniformDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$UniformDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `UniformDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/UniformDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/UniformDist.java[source]
+
+| `UniformRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/UniformRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/UniformRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+|===
