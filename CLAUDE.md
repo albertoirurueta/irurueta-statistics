@@ -21,6 +21,9 @@ mvn site                                   # full Maven site (javadoc, coverage,
 
 Checkstyle config is `checkstyle.xml` at the repo root (120-char line limit, mandatory package-info Javadoc, no tabs, etc.) — reports go to `target/checkstyle-result.xml`, `target/pmd.xml`, `target/spotbugsXml.xml`.
 
+`maven-enforcer-plugin` (`requireReleaseDeps`, `onlyWhenRelease`) fails any build from `validate` on when the project
+version is a release and any dependency is a SNAPSHOT. `-SNAPSHOT` builds are not affected.
+
 Antora documentation source lives in `docs/modules/ROOT`; build it locally with:
 
 ```bash

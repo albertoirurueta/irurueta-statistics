@@ -36,6 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The build of a release version now fails if it depends on SNAPSHOT versions (`maven-enforcer-plugin`).
 - `new GaussianRandomizer(null)` no longer compiles, because the constructor that receives a `NormalDist` makes a
   literal `null` ambiguous. Write `new GaussianRandomizer((Random) null)`, which still throws `NullPointerException`.
 
