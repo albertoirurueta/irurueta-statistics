@@ -15,6 +15,7 @@ mvn test -Dtest=ChiSqDistTest#testCdf      # run a single test method
 mvn package                                # build the jar, runs JaCoCo agent
 mvn clean jacoco:prepare-agent test jacoco:report   # generate coverage report (target/site/jacoco)
 mvn clean compile checkstyle:checkstyle pmd:pmd spotbugs:spotbugs  # static analysis (Checkstyle/PMD/SpotBugs)
+mvn checkstyle:check@member-ordering       # member ordering of production and test sources (fails on violations)
 mvn site                                   # full Maven site (javadoc, coverage, static analysis reports)
 ```
 
@@ -61,11 +62,17 @@ The full rules live in `.claude/skills/iru-java-code-one-task/reference/` (`clas
   constructors, methods, nested types. Within each band order members `public`, `protected`, package-private,
   `private`. Overloads of the same method name stay contiguous. Private helpers live in the private band, not next
   to their caller. In test classes: constants, fields, lifecycle methods, tests, private helpers, nested types.
-  Checkstyle enforces `DeclarationOrder` and `OverloadMethodsDeclarationOrder`.
+  **New members are inserted in their band, never appended at the end of the class**: in a test class a new test
+  goes before the first private helper. Overloads share one visibility; a less visible helper gets its own name.
+  `checkstyle-ordering.xml` enforces all of this on production **and test** sources (`DeclarationOrder`,
+  `OverloadMethodsDeclarationOrder`, `InnerTypeLast` and `MatchXpath` rules for the visibility order of methods and
+  constructors and for lifecycle methods before tests). Its `member-ordering` execution runs in the `validate`
+  phase, so any `mvn` build from `validate` on (`compile`, `test`, `package`) fails on a violation; run it alone
+  with `mvn checkstyle:check@member-ordering`. The same rules are in `checkstyle.xml`: change both files together.
 - **Type inference**: use `final var` (or `var` when the variable is reassigned) for every local whose type can be
   inferred, including `for` loop indices. Exceptions: uninitialised declarations (e.g. `double sum;` in the
   Numerical Recipes routines), cases needing a specific numeric width, or a required supertype.
 - **Parameters** are declared `final`.
 - **Test naming**: `methodBeingTested_whenCondition_expectedResult` (use `constructor` for constructors), one
-  scenario per test method, each with a one-line Javadoc, using JUnit assertions. Checkstyle does not scan test
-  sources, so this is a review convention.
+  scenario per test method, each with a one-line Javadoc, using JUnit assertions. `checkstyle.xml` does not scan
+  test sources, so this is a review convention.

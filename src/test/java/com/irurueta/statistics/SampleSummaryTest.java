@@ -358,37 +358,6 @@ class SampleSummaryTest {
     }
 
     /**
-     * Adds all values to a summary.
-     *
-     * @param summary summary to be filled.
-     * @param values  values to be added.
-     * @return the summary.
-     */
-    private static SampleSummary summarize(final SampleSummary summary, final double[] values) {
-        Arrays.stream(values).forEach(summary::add);
-        return summary;
-    }
-
-    /**
-     * Checks that a merged summary keeps count, extremes and mean, with a bounded size.
-     *
-     * @param summary summary of the values.
-     * @param values   summarized values.
-     * @param capacity capacity of the summary.
-     */
-    private static void assertSummarizes(final SampleSummary summary, final double[] values, final int capacity) {
-        final var statistics = Arrays.stream(values).summaryStatistics();
-
-        assertFalse(summary.isExact());
-        assertTrue(summary.size() <= capacity);
-        assertEquals(values.length, summary.getCount());
-        assertEquals(statistics.getMin(), summary.min());
-        assertEquals(statistics.getMax(), summary.max());
-        assertEquals(statistics.getAverage(), summary.mean(), Math.abs(statistics.getAverage()) * MEAN_ERROR);
-    }
-
-
-    /**
      * Once samples have been merged, sums of polynomials of second degree are still exact, because every merged point
      * keeps the mean and the variance of its samples.
      */
@@ -435,5 +404,35 @@ class SampleSummaryTest {
         }
 
         assertTrue(Math.abs(corrected - expected) < 0.25 * Math.abs(uncorrected - expected));
+    }
+
+    /**
+     * Adds all values to a summary.
+     *
+     * @param summary summary to be filled.
+     * @param values  values to be added.
+     * @return the summary.
+     */
+    private static SampleSummary summarize(final SampleSummary summary, final double[] values) {
+        Arrays.stream(values).forEach(summary::add);
+        return summary;
+    }
+
+    /**
+     * Checks that a merged summary keeps count, extremes and mean, with a bounded size.
+     *
+     * @param summary summary of the values.
+     * @param values   summarized values.
+     * @param capacity capacity of the summary.
+     */
+    private static void assertSummarizes(final SampleSummary summary, final double[] values, final int capacity) {
+        final var statistics = Arrays.stream(values).summaryStatistics();
+
+        assertFalse(summary.isExact());
+        assertTrue(summary.size() <= capacity);
+        assertEquals(values.length, summary.getCount());
+        assertEquals(statistics.getMin(), summary.min());
+        assertEquals(statistics.getMax(), summary.max());
+        assertEquals(statistics.getAverage(), summary.mean(), Math.abs(statistics.getAverage()) * MEAN_ERROR);
     }
 }

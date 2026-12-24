@@ -65,6 +65,56 @@
 		<module name="PackageDeclaration"/>
 		<module name="DeclarationOrder"/>
 		<module name="OverloadMethodsDeclarationOrder"/>
+
+		<!-- Member ordering by visibility; keep in sync with checkstyle-ordering.xml, which also covers tests -->
+		<!-- methods: public, protected, package-private, private -->
+		<module name="MatchXpath">
+			<property name="id" value="PrivateMethodBeforeMoreVisibleMethod"/>
+			<property name="query" value="//OBJBLOCK/METHOD_DEF[./MODIFIERS/LITERAL_PRIVATE and following-sibling::METHOD_DEF[not(./MODIFIERS/LITERAL_PRIVATE)]]"/>
+			<message key="matchxpath.match" value="Member ordering: private method declared before a more visible method. Private methods go after public, protected and package-private ones."/>
+		</module>
+		<module name="MatchXpath">
+			<property name="id" value="PackagePrivateMethodBeforeMoreVisibleMethod"/>
+			<property name="query" value="//*[self::CLASS_DEF or self::ENUM_DEF or self::RECORD_DEF]/OBJBLOCK/METHOD_DEF[not(./MODIFIERS/LITERAL_PRIVATE or ./MODIFIERS/LITERAL_PROTECTED or ./MODIFIERS/LITERAL_PUBLIC) and following-sibling::METHOD_DEF[./MODIFIERS/LITERAL_PUBLIC or ./MODIFIERS/LITERAL_PROTECTED]]"/>
+			<message key="matchxpath.match" value="Member ordering: package-private method declared before a public or protected method."/>
+		</module>
+		<module name="MatchXpath">
+			<property name="id" value="ProtectedMethodBeforePublicMethod"/>
+			<property name="query" value="//OBJBLOCK/METHOD_DEF[./MODIFIERS/LITERAL_PROTECTED and following-sibling::METHOD_DEF[./MODIFIERS/LITERAL_PUBLIC]]"/>
+			<message key="matchxpath.match" value="Member ordering: protected method declared before a public method."/>
+		</module>
+
+		<!-- constructors: public, protected, package-private, private -->
+		<module name="MatchXpath">
+			<property name="id" value="PrivateConstructorBeforeMoreVisibleConstructor"/>
+			<property name="query" value="//OBJBLOCK/CTOR_DEF[./MODIFIERS/LITERAL_PRIVATE and following-sibling::CTOR_DEF[not(./MODIFIERS/LITERAL_PRIVATE)]]"/>
+			<message key="matchxpath.match" value="Member ordering: private constructor declared before a more visible constructor."/>
+		</module>
+		<module name="MatchXpath">
+			<property name="id" value="PackagePrivateConstructorBeforeMoreVisibleConstructor"/>
+			<property name="query" value="//CLASS_DEF/OBJBLOCK/CTOR_DEF[not(./MODIFIERS/LITERAL_PRIVATE or ./MODIFIERS/LITERAL_PROTECTED or ./MODIFIERS/LITERAL_PUBLIC) and following-sibling::CTOR_DEF[./MODIFIERS/LITERAL_PUBLIC or ./MODIFIERS/LITERAL_PROTECTED]]"/>
+			<message key="matchxpath.match" value="Member ordering: package-private constructor declared before a public or protected constructor."/>
+		</module>
+		<module name="MatchXpath">
+			<property name="id" value="ProtectedConstructorBeforePublicConstructor"/>
+			<property name="query" value="//OBJBLOCK/CTOR_DEF[./MODIFIERS/LITERAL_PROTECTED and following-sibling::CTOR_DEF[./MODIFIERS/LITERAL_PUBLIC]]"/>
+			<message key="matchxpath.match" value="Member ordering: protected constructor declared before a public constructor."/>
+		</module>
+
+		<!-- methods before nested types, and constructors before methods -->
+		<module name="MatchXpath">
+			<property name="id" value="MethodBeforeConstructor"/>
+			<property name="query" value="//OBJBLOCK/METHOD_DEF[following-sibling::CTOR_DEF or following-sibling::COMPACT_CTOR_DEF]"/>
+			<message key="matchxpath.match" value="Member ordering: method declared before a constructor."/>
+		</module>
+
+		<!-- test classes: lifecycle methods before tests -->
+		<module name="MatchXpath">
+			<property name="id" value="TestBeforeLifecycleMethod"/>
+			<property name="query" value="//OBJBLOCK/METHOD_DEF[./MODIFIERS/ANNOTATION/IDENT[@text='Test' or @text='ParameterizedTest' or @text='RepeatedTest'] and following-sibling::METHOD_DEF[./MODIFIERS/ANNOTATION/IDENT[@text='BeforeAll' or @text='BeforeEach' or @text='AfterEach' or @text='AfterAll']]]"/>
+			<message key="matchxpath.match" value="Member ordering: test declared before a lifecycle method. Lifecycle methods go before tests."/>
+		</module>
+
 		<module name="ParameterAssignment"/>
 		<module name="ExplicitInitialization"/>
 		<module name="DefaultComesLast"/>
