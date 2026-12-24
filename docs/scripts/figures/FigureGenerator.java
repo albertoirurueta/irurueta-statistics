@@ -334,7 +334,9 @@ public class FigureGenerator {
                 final var value = distribution.cdf(k);
                 steps.add(new double[]{k, previous});
                 steps.add(new double[]{k, value});
-                jumps.add(new double[]{k, value});
+                if (value > previous) {
+                    jumps.add(new double[]{k, value});
+                }
                 previous = value;
             }
             steps.add(new double[]{last + 0.5, previous});
@@ -497,7 +499,7 @@ public class FigureGenerator {
         var fitted = 0.0;
         final var steps = new ArrayList<double[]>();
         final var xMin = -2.0;
-        final var xMax = 7.0;
+        final var xMax = 9.0;
         steps.add(new double[]{xMin, 0});
         for (var i = 0; i < values.length; i++) {
             final var x = values[i];

@@ -208,6 +208,7 @@ image::inverse-transform.svg[Dashed lines from four values u on the vertical axi
 === The samplers
 
 The inversion samplers return stem:[\operatorname{invcdf}(U)], using the `invcdf` of the matching `*Dist` class; `GeometricRandomizer` is the exception explained below.
+`WeibullRandomizer` additionally returns stem:[\lambda] in the degenerate case where stem:[1/k] overflows and `invcdf` gives `NaN`.
 Each formula follows from solving stem:[u = F(x)] for stem:[x].
 
 [cols="1,2,2", options="header"]
@@ -281,7 +282,7 @@ P(K \ge k) = P\!\left(\frac{\ln U}{\ln(1-q)} \ge k\right) = P\bigl(\ln U \le k \
 
 so stem:[P(K \le k) = 1 - (1-q)^{k+1} = F(k)]. stem:[\blacksquare]
 
-With stem:[q = 1], stem:[\ln(1-q)] is stem:[-\infty] and every value is 0, as it must be.
+The library requires stem:[0 < q < 1]; as stem:[q] approaches 1, stem:[\ln(1-q)] tends to stem:[-\infty] and every value is 0.
 
 === Zeros, and U against 1 - U
 
@@ -294,7 +295,7 @@ Conditioning a uniform value on not being 0 leaves it uniform.
 If stem:[U] is uniform on stem:[(0, 1)], so is stem:[1 - U], because stem:[P(1 - U \le t) = P(U \ge 1 - t) = t].
 Replacing one by the other keeps the distribution but changes the sequence produced by a given seed.
 The library uses the form that matches `invcdf`, which grows with stem:[U]: an exponential sample is stem:[-\ln(1-U)/\beta], not stem:[-\ln U / \beta].
-The geometric sampler uses the other form, so its value is `invcdf` of stem:[1 - U].
+The geometric sampler uses the other form, so its value is `invcdf` of stem:[1 - U], except when stem:[U] is exactly a power of stem:[1-q], which has probability zero.
 
 == Rejection
 
@@ -630,9 +631,12 @@ It is accepted at once if stem:[u_s \ge 0.07] and stem:[v \le v_r], which is the
 
 This is the test above with stem:[\tilde f(k) = \lambda^k e^{-\lambda}/k!] and stem:[\kappa = 1/\alpha].
 The bound stem:[\tilde f(k)\, G'(u) \le \kappa] of the proof is not exact for these fitted constants.
-A numerical check of means from 10 upwards, which is not a proof, finds it exceeded by at most about 0.6 % at isolated values of stem:[u], where the candidate is then accepted with probability 1.
+A numerical check of means from 10 upwards, which is not a proof, finds it exceeded by at most about 0.6 % on short intervals of stem:[u], where the candidate is then accepted with probability 1.
 For the means checked between 10 and 200, this lowers the probability of a value by a relative amount of at most about stem:[4 \cdot 10^{-5}].
-The squeeze and the early rejection above must also agree with the full test; a check of means from 10 to 3000 finds no point for which they do not, but this is not proved here.
+The squeeze and the early rejection above should also agree with the full test.
+A numerical check of means from 10 to 3000 finds that the early rejection always does.
+The squeeze does not for a few means between about 18.5 and 55.4 (26, 32 and 45 among the integers): for stem:[u_s] just above 0.07 on the lower side, the acceptance probability of the full test falls below stem:[v_r] by up to 0.004, which raises the probability of one value by a relative amount of at most about stem:[4 \cdot 10^{-5}].
+Neither is proved here.
 
 From stem:[\lambda = 2^{32}] the probability of a value not exceeding `Integer.MAX_VALUE` is negligible, so `Integer.MAX_VALUE` is returned without iterating.
 Below that limit, larger candidates are saturated at `Integer.MAX_VALUE`.
@@ -704,7 +708,7 @@ The requests of `ParametricRandomizer` that receive a distribution, such as `nex
 === Inversion from first principles
 
 Two generators with the same seed produce the same uniform values, so applying `invcdf` to them reproduces a randomizer.
-The geometric sampler matches `invcdf` of stem:[1 - U] instead.
+The geometric sampler matches `invcdf` of stem:[1 - U] instead, except for values of stem:[U] that are exactly a power of stem:[1-q].
 
 [source,java,indent=0]
 ----

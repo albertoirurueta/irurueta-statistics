@@ -110,7 +110,7 @@ Substituting it, and writing stem:[S = \sum (x - \bar{x})^2],
 
 The derivative is positive below this value and negative above it, so it is the global maximum.
 This estimator divides by stem:[n], not by stem:[n-1]: it is biased, since stem:[\mathbb{E}(\hat\sigma^2) = \sigma^2 (n-1)/n].
-The samples must not be all equal.
+The samples must not be all equal, and their variance must not overflow.
 
 === Laplace
 
@@ -126,7 +126,7 @@ This function is convex and piecewise linear, and between samples its slope is t
 The slope is negative before the median and positive after it, so the median minimizes stem:[h].
 With an even number of samples every point between the two central ones is a minimum; the library takes their midpoint.
 Then stem:[\partial \ln L/\partial b = -n/b + h/b^2] changes sign from positive to negative at stem:[\hat b = h(\tilde{x})/n], the mean absolute deviation from the median.
-The samples must not be all equal.
+The samples must not be all equal, and their mean absolute deviation must be finite.
 
 === Exponential
 
@@ -226,14 +226,14 @@ So it is as safe as bisection and, for smooth functions, much faster.
 It stops at double precision, or throws `MaxIterationsExceededException` after 200 iterations.
 Each equation below comes with an interval that provably contains the root.
 
-`Digamma` uses the recurrence stem:[\psi(x) = \psi(x+1) - 1/x] until the argument is at least 10, and then the asymptotic series (xref:reference.adoc#nist-dlmf[DLMF 5.15])
+`Digamma` uses the recurrence stem:[\psi(x) = \psi(x+1) - 1/x] until the argument is at least 10, and then the asymptotic series (xref:reference.adoc#nist-dlmf[DLMF 5.11], equation 5.11.2)
 
 [stem]
 ++++
 \psi(x) \approx \ln x - \frac{1}{2x} - \frac{1}{12 x^2} + \frac{1}{120 x^4} - \frac{1}{252 x^6} + \frac{1}{240 x^8} - \frac{1}{132 x^{10}}
 ++++
 
-Both proofs below use the derivative of this function, the trigamma function stem:[\psi'(x) = \sum_{j=0}^{\infty} (x+j)^{-2} > 0].
+Both proofs below use the derivative of this function, the trigamma function stem:[\psi'(x) = \sum_{j=0}^{\infty} (x+j)^{-2} > 0] (xref:reference.adoc#nist-dlmf[DLMF 5.15]).
 
 === Gamma
 
@@ -521,7 +521,7 @@ Points outside the range are evaluated at its end, plus a quadratic penalty.
 The candidate is left out if the range is empty.
 An estimate on an end of the range is not an unrestricted maximum; stem:[10^6] means that the samples cannot be told from normal ones.
 
-Searches start from stem:[\nu] equal to 1, 5 and 30, with the location 0 and scales 0.5, 0.69 and 0.73, which match an interquartile range of 1.
+Searches start from stem:[\nu] equal to 1, 5 and 30, with the location 0 and scales 0.5, 0.69 and 0.73, which match an interquartile range of 1 (a starting value of stem:[\nu] outside the allowed range is moved to its nearest end).
 This likelihood is not known here to have a single local maximum, so the several starts only make finding the best one more likely.
 
 === Beta
@@ -543,7 +543,7 @@ The Hessian of stem:[\ln B] is the covariance matrix of those statistics, which 
 It has at most one stationary point, and taking logarithms, a one to one change, does not add any.
 That the minimum exists for samples that are not all equal is a property of this kind of family which is not proved here.
 
-The search starts from the method of moments, stem:[\alpha + \beta = \bar{x} (1 - \bar{x})/v - 1] and stem:[\alpha = \bar{x} (\alpha + \beta)], where stem:[v] is the variance (with stem:[\alpha + \beta = 2] if that is not positive).
+Two searches are made, one from the method of moments, stem:[\alpha + \beta = \bar{x} (1 - \bar{x})/v - 1] and stem:[\alpha = \bar{x} (\alpha + \beta)], where stem:[v] is the variance (with stem:[\alpha + \beta = 2] if that is not positive), and one from stem:[\alpha = \beta = 1]; the one reaching the lower objective is kept.
 The samples must be strictly between 0 and 1 and not all equal.
 Estimates not strictly between stem:[10^{-8}] and stem:[10^{8}] are rejected.
 
@@ -601,7 +601,7 @@ For stem:[a = c = \min x], let stem:[d_i] be the distances of the samples to the
 The sum is strictly decreasing in stem:[w > 1], tends to stem:[+\infty] at 1 because some stem:[d_i = 1], and is smaller than stem:[n] at stem:[w = 2] because stem:[d_i = 0] for the smallest sample.
 So the root is unique, it lies between 1 and 2, and it is the maximum.
 The most likely of the three solutions is kept.
-The samples must not be all equal.
+The samples must not be all equal and their range must be finite.
 
 == Selection criteria
 

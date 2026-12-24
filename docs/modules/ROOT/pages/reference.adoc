@@ -55,7 +55,8 @@ https://www.itl.nist.gov/div898/handbook/eda/section3/eda366.htm[Gallery of dist
 [#nist-dlmf]
 National Institute of Standards and Technology, _Digital Library of Mathematical Functions_:
 https://dlmf.nist.gov/5.2[gamma function],
-https://dlmf.nist.gov/5.15[digamma function],
+https://dlmf.nist.gov/5.11[asymptotic expansions of the digamma function],
+https://dlmf.nist.gov/5.15[polygamma functions],
 https://dlmf.nist.gov/7.2[error functions],
 https://dlmf.nist.gov/8.2[incomplete gamma functions] and
 https://dlmf.nist.gov/8.17[incomplete beta functions].

@@ -132,7 +132,7 @@ There is no closed form.
 It throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
 Results larger than `Integer.MAX_VALUE` are limited to that value, even though the c.d.f. may still be below `p` there.
 
-.Poisson inverse cumulative distribution function for lambda 1, 4 and 10, drawn up to p = 0.999.
+.Poisson inverse cumulative distribution function for lambda 1, 4 and 10, drawn up to p = 0.999 and clipped at 20.
 image::poisson-distribution-invcdf.svg[Step functions taking integer values that grow with p and climb steeply as p approaches 1; the larger lambda is the larger the quantiles,width=680]
 
 == Mean, variance, median and mode
