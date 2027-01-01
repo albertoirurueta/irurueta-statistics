@@ -48,14 +48,29 @@ jobs:
 
       - name: Skip if this release was already synced
         id: guard
+        env:
+          BASE_BRANCH: ${{ steps.versions.outputs.sync_branch }}
         run: |
           set -euo pipefail
-          if git ls-remote --exit-code --heads origin "${{ steps.versions.outputs.sync_branch }}" >/dev/null 2>&1; then
-            echo "::notice::${{ steps.versions.outputs.sync_branch }} already exists on origin; skipping."
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          fi
+          git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
+          # An existing branch only means "already synced" when it contains the released commit. A
+          # leftover branch with the same name (e.g. sync_1.5.0, created for the 1.5.0-SNAPSHOT bump
+          # under the former naming scheme) must not block the sync: use the next free name instead.
+          SYNC_BRANCH="$BASE_BRANCH"
+          SUFFIX=0
+          EXISTS=false
+          while git show-ref --verify --quiet "refs/remotes/origin/$SYNC_BRANCH"; do
+            if git merge-base --is-ancestor origin/master "origin/$SYNC_BRANCH"; then
+              echo "::notice::$SYNC_BRANCH already contains this release; skipping."
+              EXISTS=true
+              break
+            fi
+            echo "::warning::$SYNC_BRANCH exists but does not contain this release; trying another name."
+            SUFFIX=$((SUFFIX + 1))
+            SYNC_BRANCH="${BASE_BRANCH}_${SUFFIX}"
+          done
+          echo "exists=$EXISTS" >> "$GITHUB_OUTPUT"
+          echo "sync_branch=$SYNC_BRANCH" >> "$GITHUB_OUTPUT"
 
       - name: Configure git identity
         if: steps.guard.outputs.exists == 'false'
@@ -67,7 +82,7 @@ jobs:
         if: steps.guard.outputs.exists == 'false'
         run: |
           git fetch origin develop master
-          git checkout -b "${{ steps.versions.outputs.sync_branch }}" "origin/develop"
+          git checkout -b "${{ steps.guard.outputs.sync_branch }}" "origin/develop"
 
       - name: Merge the released branch into the sync branch
         if: steps.guard.outputs.exists == 'false'
@@ -97,7 +112,7 @@ jobs:
 
       - name: Push sync branch
         if: steps.guard.outputs.exists == 'false'
-        run: git push origin "${{ steps.versions.outputs.sync_branch }}"
+        run: git push origin "${{ steps.guard.outputs.sync_branch }}"
 
       - name: Ensure the sync label exists
         if: steps.guard.outputs.exists == 'false'
@@ -114,7 +129,7 @@ jobs:
         run: |
           gh pr create \
             --base develop \
-            --head "${{ steps.versions.outputs.sync_branch }}" \
+            --head "${{ steps.guard.outputs.sync_branch }}" \
             --title "Sync ${{ steps.versions.outputs.next_snapshot }}" \
             --body "Merges \`master\` back into \`develop\` after releasing \`${{ steps.versions.outputs.release_version }}\`, and bumps the development snapshot version to \`${{ steps.versions.outputs.next_snapshot }}\` in \`pom.xml\`, \`README.md\`, and the Antora docs." \
             --label sync
