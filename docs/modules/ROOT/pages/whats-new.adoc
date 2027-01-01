@@ -4,7 +4,7 @@
 
 NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
 
-== Unreleased
+== 1.5.0
 
 📝 Extended the documentation with one page per distribution (xref:continuous-distributions-algorithm.adoc[continuous] and xref:discrete-distributions-algorithm.adoc[discrete]), with derivations, figures generated from the library and examples that are compiled and run; rewrote the pages on xref:random-sampling-algorithms.adoc[random sampling] and xref:distribution-detection-algorithm.adoc[distribution detection] with their proofs; and extended the xref:reference.adoc[bibliography].
 
