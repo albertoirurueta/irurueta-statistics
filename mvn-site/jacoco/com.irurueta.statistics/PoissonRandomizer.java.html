@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PoissonRandomizer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">PoissonRandomizer.java</span></div><h1>PoissonRandomizer.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Random;
+
+/**
+ * Generates pseudo-random values following a Poisson distribution of mean {@code lambda &gt; 0}, whose support is
+ * {@code k = 0, 1, 2, ...}. Values are integers.
+ * &lt;p&gt;
+ * For {@code lambda &lt; 10}, uniform values are multiplied until their product is below {@code exp(-lambda)}, and the
+ * generated value is the number of factors minus one (D. E. Knuth, &lt;i&gt;The Art of Computer Programming&lt;/i&gt;, volume 2,
+ * section 3.4.1).
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * For {@code lambda &gt;= 10}, the transformed rejection method with squeeze (PTRS) of W. Hörmann, &quot;The transformed
+ * rejection method for generating Poisson random variables&quot;, Insurance: Mathematics and Economics 12 (1993), is
+ * used.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Values are limited to the range of {@link DiscreteDistribution}: those exceeding {@link Integer#MAX_VALUE} are
+ * returned as {@link Integer#MAX_VALUE}. From {@code lambda = 2^32} every value exceeds that limit, so it is returned
+ * directly, without using the internal random.
+ * &lt;/p&gt;
+ */
+public final class PoissonRandomizer extends ParametricRandomizer&lt;PoissonDist&gt; {
+
+    /**
+     * Default mean number of events.
+     */
+    public static final double DEFAULT_LAMBDA = 1.0;
+
+    /**
+     * Mean from which the transformed rejection method is used.
+     */
+    private static final double PTRS_THRESHOLD = 10.0;
+
+    /**
+     * Mean from which every value exceeds {@link Integer#MAX_VALUE}, equal to 2^32.
+     */
+    private static final double SATURATION_LAMBDA = 0x1p32;
+
+    /**
+     * Constant term of the coefficient b of the transformation.
+     */
+    private static final double B_OFFSET = 0.931;
+
+    /**
+     * Factor of the square root of the mean in the coefficient b of the transformation.
+     */
+    private static final double B_FACTOR = 2.53;
+
+    /**
+     * Constant term of the coefficient a of the transformation.
+     */
+    private static final double A_OFFSET = -0.059;
+
+    /**
+     * Factor of the coefficient b in the coefficient a of the transformation.
+     */
+    private static final double A_FACTOR = 0.02483;
+
+    /**
+     * Constant term of the inverse of alpha.
+     */
+    private static final double INV_ALPHA_OFFSET = 1.1239;
+
+    /**
+     * Numerator of the variable term of the inverse of alpha.
+     */
+    private static final double INV_ALPHA_NUMERATOR = 1.1328;
+
+    /**
+     * Value subtracted from the coefficient b in the inverse of alpha.
+     */
+    private static final double INV_ALPHA_SHIFT = 3.4;
+
+    /**
+     * Constant term of the squeeze limit vr.
+     */
+    private static final double VR_OFFSET = 0.9277;
+
+    /**
+     * Numerator of the variable term of the squeeze limit vr.
+     */
+    private static final double VR_NUMERATOR = 3.6224;
+
+    /**
+     * Shift applied to the transformed value before rounding it down.
+     */
+    private static final double K_SHIFT = 0.43;
+
+    /**
+     * Smallest distance to the border of the interval for which a value can be accepted by the squeeze.
+     */
+    private static final double SQUEEZE_US = 0.07;
+
+    /**
+     * Distance to the border of the interval below which values can be rejected early.
+     */
+    private static final double REJECTION_US = 0.013;
+
+    /**
+     * Distribution followed by the generated values, which holds the parameters.
+     */
+    private final PoissonDist distribution;
+
+    /**
+     * Constructor using default parameters.
+     */
+    public PoissonRandomizer() {
+<span class="fc" id="L125">        this(DEFAULT_LAMBDA);</span>
+<span class="fc" id="L126">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param lambda mean number of events, finite and greater than zero.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+    public PoissonRandomizer(final double lambda) {
+<span class="fc" id="L135">        this(new Random(), lambda);</span>
+<span class="fc" id="L136">    }</span>
+
+    /**
+     * Constructor using default parameters.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @throws NullPointerException if {@code internalRandom} is {@code null}.
+     */
+    public PoissonRandomizer(final Random internalRandom) {
+<span class="fc" id="L145">        this(internalRandom, DEFAULT_LAMBDA);</span>
+<span class="fc" id="L146">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param lambda         mean number of events, finite and greater than zero.
+     * @throws NullPointerException     if {@code internalRandom} is {@code null}.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+    public PoissonRandomizer(final Random internalRandom, final double lambda) {
+<span class="fc" id="L157">        super(internalRandom);</span>
+<span class="fc" id="L158">        distribution = new PoissonDist(lambda);</span>
+<span class="fc" id="L159">    }</span>
+
+    /**
+     * Constructor using a default {@link Random} instance.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    public PoissonRandomizer(final PoissonDist distribution) {
+<span class="fc" id="L168">        this(new Random(), distribution);</span>
+<span class="fc" id="L169">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose parameters are copied.
+     * @throws NullPointerException if {@code internalRandom} or {@code distribution} is {@code null}.
+     */
+    public PoissonRandomizer(final Random internalRandom, final PoissonDist distribution) {
+<span class="fc" id="L179">        super(internalRandom);</span>
+<span class="fc" id="L180">        this.distribution = new PoissonDist(distribution);</span>
+<span class="fc" id="L181">    }</span>
+
+    /**
+     * Gets the mean number of events.
+     *
+     * @return mean number of events.
+     */
+    public double getLambda() {
+<span class="fc" id="L189">        return distribution.getLambda();</span>
+    }
+
+    /**
+     * Sets the mean number of events.
+     *
+     * @param lambda mean number of events, finite and greater than zero.
+     * @throws IllegalArgumentException if the value is invalid.
+     */
+    public void setLambda(final double lambda) {
+<span class="fc" id="L199">        distribution.setLambda(lambda);</span>
+<span class="fc" id="L200">    }</span>
+
+    /**
+     * Returns the distribution followed by the values generated by the requests that receive no distribution.
+     *
+     * @return a new instance on each call, holding the parameters of this randomizer.
+     */
+    @Override
+    public PoissonDist getDistribution() {
+<span class="fc" id="L209">        return new PoissonDist(distribution);</span>
+    }
+
+    /**
+     * Sets the parameters of this randomizer to those of the provided distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    @Override
+    public void setDistribution(final PoissonDist distribution) {
+<span class="fc" id="L220">        this.distribution.copyFrom(distribution);</span>
+<span class="fc" id="L221">    }</span>
+
+    /**
+     * Returns next random value following the distribution.
+     *
+     * @return next random value, an integer between 0 and {@link Integer#MAX_VALUE}.
+     */
+    @Override
+    public double nextDouble() {
+<span class="fc" id="L230">        return generate(distribution);</span>
+    }
+
+    /**
+     * Gets the type of this randomizer.
+     *
+     * @return {@link RandomizerType#POISSON_RANDOMIZER}.
+     */
+    @Override
+    public RandomizerType getType() {
+<span class="fc" id="L240">        return RandomizerType.POISSON_RANDOMIZER;</span>
+    }
+
+    /**
+     * Generates a value following the provided distribution.
+     *
+     * @param sampled distribution followed by the generated value, already validated.
+     * @return next random value, an integer between 0 and {@link Integer#MAX_VALUE}.
+     */
+    @Override
+    protected double generate(final PoissonDist sampled) {
+<span class="fc" id="L251">        final var lambda = sampled.getLambda();</span>
+<span class="fc bfc" id="L252" title="All 2 branches covered.">        if (lambda &lt; PTRS_THRESHOLD) {</span>
+<span class="fc" id="L253">            return nextByMultiplication(lambda);</span>
+        }
+<span class="fc bfc" id="L255" title="All 2 branches covered.">        if (lambda &gt;= SATURATION_LAMBDA) {</span>
+<span class="fc" id="L256">            return Integer.MAX_VALUE;</span>
+        }
+<span class="fc" id="L258">        return Math.min(nextByTransformedRejection(lambda), Integer.MAX_VALUE);</span>
+    }
+
+    /**
+     * Generates a value by multiplying uniform values, which is suitable for small means.
+     *
+     * @param lambda mean number of events.
+     * @return a value following the distribution.
+     */
+    private int nextByMultiplication(final double lambda) {
+<span class="fc" id="L268">        final var limit = Math.exp(-lambda);</span>
+<span class="fc" id="L269">        var product = nextOpenUniform();</span>
+<span class="fc" id="L270">        var k = 0;</span>
+<span class="fc bfc" id="L271" title="All 2 branches covered.">        while (product &gt;= limit) {</span>
+<span class="fc" id="L272">            product *= nextOpenUniform();</span>
+<span class="fc" id="L273">            k++;</span>
+        }
+<span class="fc" id="L275">        return k;</span>
+    }
+
+    /**
+     * Generates a value with the PTRS method of Hörmann, which is valid for means of 10 or greater.
+     *
+     * @param lambda mean number of events.
+     * @return a value following the distribution, which may exceed {@link Integer#MAX_VALUE}.
+     */
+    private double nextByTransformedRejection(final double lambda) {
+<span class="fc" id="L285">        final var b = B_OFFSET + B_FACTOR * Math.sqrt(lambda);</span>
+<span class="fc" id="L286">        final var a = A_OFFSET + A_FACTOR * b;</span>
+<span class="fc" id="L287">        final var invAlpha = INV_ALPHA_OFFSET + INV_ALPHA_NUMERATOR / (b - INV_ALPHA_SHIFT);</span>
+<span class="fc" id="L288">        final var vr = VR_OFFSET - VR_NUMERATOR / (b - 2);</span>
+<span class="fc" id="L289">        final var logLambda = Math.log(lambda);</span>
+
+        while (true) {
+<span class="fc" id="L292">            final var u = nextOpenUniform() - 0.5;</span>
+<span class="fc" id="L293">            final var v = nextOpenUniform();</span>
+<span class="fc" id="L294">            final var us = 0.5 - Math.abs(u);</span>
+<span class="fc" id="L295">            final var k = Math.floor((2 * a / us + b) * u + lambda + K_SHIFT);</span>
+
+<span class="fc bfc" id="L297" title="All 4 branches covered.">            if (us &gt;= SQUEEZE_US &amp;&amp; v &lt;= vr) {</span>
+<span class="fc" id="L298">                return k;</span>
+            }
+<span class="fc bfc" id="L300" title="All 6 branches covered.">            if (k &lt; 0 || (us &lt; REJECTION_US &amp;&amp; v &gt; us)) {</span>
+<span class="fc" id="L301">                continue;</span>
+            }
+<span class="fc bfc" id="L303" title="All 2 branches covered.">            if (Math.log(v * invAlpha / (a / (us * us) + b)) &lt;= k * logLambda - lambda - Gamma.gammln(k + 1)) {</span>
+<span class="fc" id="L304">                return k;</span>
+            }
+<span class="fc" id="L306">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

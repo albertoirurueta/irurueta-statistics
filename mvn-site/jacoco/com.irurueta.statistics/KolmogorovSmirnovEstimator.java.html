@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>KolmogorovSmirnovEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">KolmogorovSmirnovEstimator.java</span></div><h1>KolmogorovSmirnovEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Optional;
+
+/**
+ * Estimator of a {@link KSDist}, which has no parameters, so there is nothing to estimate. It cannot be fitted if there
+ * are no samples or any of them is not positive.
+ * &lt;p&gt;
+ * The logarithm of the density takes the leading term of each of the series of {@link KSDist#pdfks(double)} out of the
+ * sum, so that it stays finite where the density underflows.
+ */
+<span class="fc" id="L27">final class KolmogorovSmirnovEstimator implements DistributionEstimator&lt;KSDist&gt; {</span>
+
+    /**
+     * Point from which the series for large arguments is used, as in {@link KSDist}.
+     */
+    private static final double SERIES_THRESHOLD = 1.18;
+
+    /**
+     * Number of terms of each series, as in {@link KSDist}.
+     */
+    private static final int SERIES_TERMS = 5;
+
+    /**
+     * Factor of the exponents of the series for small arguments.
+     */
+    private static final double EXPONENT_FACTOR = Math.PI * Math.PI / 8.0;
+
+    /**
+     * Logarithm of the square root of two pi.
+     */
+<span class="fc" id="L47">    private static final double LOG_SQRT_TWO_PI = 0.5 * Math.log(2.0 * Math.PI);</span>
+
+    /**
+     * Logarithm of two.
+     */
+<span class="fc" id="L52">    private static final double LOG_TWO = Math.log(2.0);</span>
+
+    /**
+     * Logarithm of the factor of the density series for large arguments.
+     */
+<span class="fc" id="L57">    private static final double LOG_EIGHT = Math.log(8.0);</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public DistributionType getType() {
+<span class="fc" id="L64">        return DistributionType.KOLMOGOROV_SMIRNOV;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Optional&lt;KSDist&gt; estimate(final SampleSummary samples) {
+        // comparisons with NaN, obtained when there are no samples, are false
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        return samples.min() &gt; 0.0 ? Optional.of(new KSDist()) : Optional.empty();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double logP(final double x, final KSDist distribution) {
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (!(x &gt; 0.0)) {</span>
+<span class="fc" id="L82">            return Double.NEGATIVE_INFINITY;</span>
+        }
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        return x &lt; SERIES_THRESHOLD ? smallLogDensity(x) : largeLogDensity(x);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double cdf(final double x, final KSDist distribution) {
+<span class="fc" id="L92">        return distribution.cdf(x);</span>
+    }
+
+    /**
+     * Logarithm of the density obtained from the series for small arguments, taking its first term out of the sum.
+     *
+     * @param x point to be evaluated, positive.
+     * @return logarithm of the density, negative infinity if it cannot be represented.
+     */
+    private static double smallLogDensity(final double x) {
+<span class="fc" id="L102">        final var w = EXPONENT_FACTOR / (x * x);</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (Double.isInfinite(w)) {</span>
+<span class="fc" id="L104">            return Double.NEGATIVE_INFINITY;</span>
+        }
+<span class="fc" id="L106">        var tail = 0.0;</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        for (var k = 2; k &lt;= SERIES_TERMS; k++) {</span>
+<span class="fc" id="L108">            final var odd = 2.0 * k - 1.0;</span>
+<span class="fc" id="L109">            final var square = odd * odd;</span>
+<span class="fc" id="L110">            final var exponential = Math.exp(-(square - 1.0) * w);</span>
+            // a huge w would otherwise give the product of zero and infinity
+<span class="fc bfc" id="L112" title="All 2 branches covered.">            if (exponential &gt; 0.0) {</span>
+<span class="fc" id="L113">                tail += exponential * (2.0 * square * w - 1.0);</span>
+            }
+        }
+        // the logarithm of the first term, 2 w - 1, is split so that it cannot overflow
+<span class="fc" id="L117">        return LOG_SQRT_TWO_PI - 2.0 * Math.log(x) - w + LOG_TWO + Math.log(w - 0.5)</span>
+<span class="fc" id="L118">                + Math.log1p(tail / (2.0 * w - 1.0));</span>
+    }
+
+    /**
+     * Logarithm of the density obtained from the series for large arguments, taking its first term out of the sum.
+     *
+     * @param x point to be evaluated.
+     * @return logarithm of the density, negative infinity if it cannot be represented.
+     */
+    private static double largeLogDensity(final double x) {
+<span class="fc" id="L128">        final var square = x * x;</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">        if (Double.isInfinite(square)) {</span>
+<span class="fc" id="L130">            return Double.NEGATIVE_INFINITY;</span>
+        }
+<span class="fc" id="L132">        var tail = 0.0;</span>
+<span class="fc" id="L133">        var sign = -1.0;</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        for (var k = 2; k &lt;= SERIES_TERMS; k++) {</span>
+<span class="fc" id="L135">            tail += sign * k * k * Math.exp(-2.0 * (k * k - 1.0) * square);</span>
+<span class="fc" id="L136">            sign = -sign;</span>
+        }
+<span class="fc" id="L138">        return LOG_EIGHT + Math.log(x) - 2.0 * square + Math.log1p(tail);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

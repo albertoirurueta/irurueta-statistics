@@ -1,0 +1,338 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WeibullDist.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">WeibullDist.java</span></div><h1>WeibullDist.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Contains methods to work with Weibull distributions of scale {@code lambda &gt; 0} and shape {@code k &gt; 0}, whose
+ * support is {@code x &gt;= 0}. With {@code z = x / lambda}:
+ * &lt;ul&gt;
+ *     &lt;li&gt;density: {@code (k / lambda) z^(k - 1) exp(-z^k)};&lt;/li&gt;
+ *     &lt;li&gt;cumulative distribution function: {@code 1 - exp(-z^k)};&lt;/li&gt;
+ *     &lt;li&gt;inverse cumulative distribution function: {@code lambda (-log(1 - p))^(1 / k)};&lt;/li&gt;
+ *     &lt;li&gt;mean: {@code lambda G(1 + 1 / k)}, where {@code G} is the gamma function;&lt;/li&gt;
+ *     &lt;li&gt;variance: {@code lambda^2 (G(1 + 2 / k) - G(1 + 1 / k)^2)}.&lt;/li&gt;
+ * &lt;/ul&gt;
+ * &lt;p&gt;
+ * This class is based in Numerical Recipes 3rd ed. section 6.14.6.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Instances are serializable and can be deep copied following the contract of {@link Copyable}.
+ * &lt;/p&gt;
+ */
+public final class WeibullDist implements ContinuousDistribution, Copyable&lt;WeibullDist&gt; {
+    /**
+     * Version of the serialized form of this class.
+     */
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * Name of the scale parameter used in error messages.
+     */
+    private static final String LAMBDA_NAME = &quot;lambda&quot;;
+
+    /**
+     * Name of the shape parameter used in error messages.
+     */
+    private static final String K_NAME = &quot;k&quot;;
+
+    /**
+     * Largest value of {@code 1 / k} for which the variance is computed with a series expansion.
+     */
+    private static final double SERIES_THRESHOLD = 0.02;
+
+    /**
+     * Values of the Riemann zeta function at 2, 3, ..., 12, used by the series expansion of the variance.
+     */
+<span class="fc" id="L59">    private static final double[] ZETA = {</span>
+        1.6449340668482264, 1.2020569031595943, 1.0823232337111382, 1.03692775514337, 1.0173430619844492,
+        1.008349277381923, 1.0040773561979444, 1.0020083928260821, 1.000994575127818, 1.0004941886041194,
+        1.000246086553308
+    };
+
+    /**
+     * Scale parameter.
+     */
+    private double lambda;
+
+    /**
+     * Shape parameter.
+     */
+    private double k;
+
+    /**
+     * Constructor.
+     *
+     * @param lambda scale parameter, finite and greater than zero.
+     * @param k      shape parameter, finite and greater than zero.
+     * @throws IllegalArgumentException if any parameter is not finite or not greater than zero.
+     */
+<span class="fc" id="L82">    public WeibullDist(final double lambda, final double k) {</span>
+<span class="fc" id="L83">        this.lambda = DistributionValidator.requirePositive(lambda, LAMBDA_NAME);</span>
+<span class="fc" id="L84">        this.k = DistributionValidator.requirePositive(k, K_NAME);</span>
+<span class="fc" id="L85">    }</span>
+
+    /**
+     * Copy constructor.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+<span class="fc" id="L93">    public WeibullDist(final WeibullDist other) {</span>
+<span class="fc" id="L94">        lambda = other.lambda;</span>
+<span class="fc" id="L95">        k = other.k;</span>
+<span class="fc" id="L96">    }</span>
+
+    /**
+     * Gets the scale parameter.
+     *
+     * @return scale parameter.
+     */
+    public double getLambda() {
+<span class="fc" id="L104">        return lambda;</span>
+    }
+
+    /**
+     * Sets the scale parameter.
+     *
+     * @param lambda scale parameter, finite and greater than zero.
+     * @throws IllegalArgumentException if the value is not finite or not greater than zero.
+     */
+    public void setLambda(final double lambda) {
+<span class="fc" id="L114">        this.lambda = DistributionValidator.requirePositive(lambda, LAMBDA_NAME);</span>
+<span class="fc" id="L115">    }</span>
+
+    /**
+     * Gets the shape parameter.
+     *
+     * @return shape parameter.
+     */
+    public double getK() {
+<span class="fc" id="L123">        return k;</span>
+    }
+
+    /**
+     * Sets the shape parameter.
+     *
+     * @param k shape parameter, finite and greater than zero.
+     * @throws IllegalArgumentException if the value is not finite or not greater than zero.
+     */
+    public void setK(final double k) {
+<span class="fc" id="L133">        this.k = DistributionValidator.requirePositive(k, K_NAME);</span>
+<span class="fc" id="L134">    }</span>
+
+    /**
+     * Evaluates the probability density function (p.d.f.) of a Weibull distribution.
+     *
+     * @param x      point where the p.d.f. is evaluated.
+     * @param lambda scale parameter, finite and greater than zero.
+     * @param k      shape parameter, finite and greater than zero.
+     * @return density at {@code x}, 0 for negative values. At zero it is {@link Double#POSITIVE_INFINITY} if
+     * {@code k &lt; 1}, {@code 1 / lambda} if {@code k = 1} and 0 if {@code k &gt; 1}.
+     * @throws IllegalArgumentException if any parameter is not finite or not greater than zero.
+     */
+    public static double p(final double x, final double lambda, final double k) {
+<span class="fc" id="L147">        DistributionValidator.requirePositive(lambda, LAMBDA_NAME);</span>
+<span class="fc" id="L148">        DistributionValidator.requirePositive(k, K_NAME);</span>
+
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        if (x &lt; 0.0) {</span>
+<span class="fc" id="L151">            return 0.0;</span>
+        }
+
+<span class="fc" id="L154">        final var z = x / lambda;</span>
+<span class="fc bfc" id="L155" title="All 2 branches covered.">        if (z == 0.0) {</span>
+<span class="fc" id="L156">            return densityAtOrigin(lambda, k);</span>
+        }
+
+<span class="fc" id="L159">        final var zk = Math.pow(z, k);</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        if (Double.isInfinite(zk)) {</span>
+<span class="fc" id="L161">            return 0.0;</span>
+        }
+
+<span class="fc" id="L164">        return k / lambda * Math.exp((k - 1.0) * Math.log(z) - zk);</span>
+    }
+
+    /**
+     * Evaluates the probability density function (p.d.f.) of this distribution.
+     *
+     * @param x point where the p.d.f. is evaluated.
+     * @return density at {@code x}.
+     */
+    @Override
+    public double p(final double x) {
+<span class="fc" id="L175">        return p(x, lambda, k);</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function (c.d.f.) of a Weibull distribution.
+     *
+     * @param x      point where the c.d.f. is evaluated.
+     * @param lambda scale parameter, finite and greater than zero.
+     * @param k      shape parameter, finite and greater than zero.
+     * @return probability of the random variable being lower than or equal to {@code x}.
+     * @throws IllegalArgumentException if any parameter is not finite or not greater than zero.
+     */
+    public static double cdf(final double x, final double lambda, final double k) {
+<span class="fc" id="L188">        DistributionValidator.requirePositive(lambda, LAMBDA_NAME);</span>
+<span class="fc" id="L189">        DistributionValidator.requirePositive(k, K_NAME);</span>
+
+<span class="fc bfc" id="L191" title="All 2 branches covered.">        if (x &lt;= 0.0) {</span>
+<span class="fc" id="L192">            return 0.0;</span>
+        }
+
+<span class="fc" id="L195">        return -Math.expm1(-Math.pow(x / lambda, k));</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function (c.d.f.) of this distribution.
+     *
+     * @param x point where the c.d.f. is evaluated.
+     * @return probability of the random variable being lower than or equal to {@code x}.
+     */
+    @Override
+    public double cdf(final double x) {
+<span class="fc" id="L206">        return cdf(x, lambda, k);</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of a Weibull distribution.
+     *
+     * @param p      probability, between 0 and 1 (both excluded).
+     * @param lambda scale parameter, finite and greater than zero.
+     * @param k      shape parameter, finite and greater than zero.
+     * @return value {@code x} for which the c.d.f. is equal to {@code p}.
+     * @throws IllegalArgumentException if {@code p} is outside its domain, or if any parameter is not finite or not
+     *                                  greater than zero.
+     */
+    public static double invcdf(final double p, final double lambda, final double k) {
+<span class="fc" id="L220">        DistributionValidator.requireProbability(p);</span>
+<span class="fc" id="L221">        DistributionValidator.requirePositive(lambda, LAMBDA_NAME);</span>
+<span class="fc" id="L222">        DistributionValidator.requirePositive(k, K_NAME);</span>
+
+<span class="fc" id="L224">        return lambda * Math.pow(-Math.log1p(-p), 1.0 / k);</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of this distribution.
+     *
+     * @param p probability, between 0 and 1 (both excluded).
+     * @return value {@code x} for which the c.d.f. is equal to {@code p}.
+     * @throws IllegalArgumentException if {@code p} is outside its domain.
+     */
+    @Override
+    public double invcdf(final double p) {
+<span class="fc" id="L236">        return invcdf(p, lambda, k);</span>
+    }
+
+    /**
+     * Gets the mean of this distribution.
+     *
+     * @return the mean, which is {@link Double#POSITIVE_INFINITY} if it exceeds the range of a double.
+     */
+    @Override
+    public double getMean() {
+<span class="fc" id="L246">        return Math.exp(Math.log(lambda) + Gamma.gammln(1.0 + 1.0 / k));</span>
+    }
+
+    /**
+     * Gets the variance of this distribution.
+     *
+     * @return the variance, which is {@link Double#POSITIVE_INFINITY} if it exceeds the range of a double.
+     */
+    @Override
+    public double getVariance() {
+<span class="fc" id="L256">        final var x = 1.0 / k;</span>
+<span class="fc" id="L257">        final var logSecondMoment = Gamma.gammln(1.0 + 2.0 * x);</span>
+        // ratio of the squared first moment to the second one is exp(-d), where d is the value below
+<span class="fc bfc" id="L259" title="All 2 branches covered.">        final var d = x &lt;= SERIES_THRESHOLD</span>
+<span class="fc" id="L260">                ? logMomentsDifference(x)</span>
+<span class="fc" id="L261">                : logSecondMoment - 2.0 * Gamma.gammln(1.0 + x);</span>
+
+<span class="fc" id="L263">        return Math.exp(2.0 * Math.log(lambda) + logSecondMoment + Math.log(-Math.expm1(-d)));</span>
+    }
+
+    /**
+     * Creates a deep copy of this instance.
+     *
+     * @return a new instance with the same parameters.
+     */
+    @Override
+    public WeibullDist copy() {
+<span class="fc" id="L273">        return new WeibullDist(this);</span>
+    }
+
+    /**
+     * Replaces the state of this instance with the state of provided instance.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+    @Override
+    public void copyFrom(final WeibullDist other) {
+<span class="fc" id="L284">        lambda = other.lambda;</span>
+<span class="fc" id="L285">        k = other.k;</span>
+<span class="fc" id="L286">    }</span>
+
+    /**
+     * Copies the state of this instance into provided instance. It is equivalent to {@code result.copyFrom(this)}.
+     *
+     * @param result instance where the copy is stored.
+     * @throws NullPointerException if {@code result} is {@code null}.
+     */
+    @Override
+    public void copyTo(final WeibullDist result) {
+<span class="fc" id="L296">        result.copyFrom(this);</span>
+<span class="fc" id="L297">    }</span>
+
+    /**
+     * Computes the limit of the density at zero.
+     *
+     * @param lambda scale parameter.
+     * @param k      shape parameter.
+     * @return the limit of the density at zero.
+     */
+    private static double densityAtOrigin(final double lambda, final double k) {
+<span class="fc bfc" id="L307" title="All 2 branches covered.">        if (k &lt; 1.0) {</span>
+<span class="fc" id="L308">            return Double.POSITIVE_INFINITY;</span>
+        }
+<span class="fc bfc" id="L310" title="All 2 branches covered.">        return k &gt; 1.0 ? 0.0 : 1.0 / lambda;</span>
+    }
+
+    /**
+     * Computes {@code ln G(1 + 2x) - 2 ln G(1 + x)} for small {@code x} with its Taylor series
+     * {@code sum((-1)^n zeta(n) (2^n - 2) x^n / n, n &gt;= 2)}. Subtracting the logarithms of the gamma function
+     * directly cancels: the difference is of order {@code x^2} while the error of each logarithm does not decrease
+     * with {@code x}.
+     *
+     * @param x inverse of the shape parameter, not greater than {@link #SERIES_THRESHOLD}.
+     * @return the difference of logarithms.
+     */
+    private static double logMomentsDifference(final double x) {
+<span class="fc" id="L323">        var sum = 0.0;</span>
+<span class="fc" id="L324">        var power = x;</span>
+<span class="fc" id="L325">        var twoPower = 2.0;</span>
+<span class="fc" id="L326">        var sign = -1.0;</span>
+<span class="fc" id="L327">        var n = 1;</span>
+<span class="fc bfc" id="L328" title="All 2 branches covered.">        for (final var zeta : ZETA) {</span>
+<span class="fc" id="L329">            n++;</span>
+<span class="fc" id="L330">            power *= x;</span>
+<span class="fc" id="L331">            twoPower *= 2.0;</span>
+<span class="fc" id="L332">            sign = -sign;</span>
+<span class="fc" id="L333">            sum += sign * zeta * (twoPower - 2.0) * power / n;</span>
+        }
+<span class="fc" id="L335">        return sum;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

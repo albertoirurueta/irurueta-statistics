@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FRandomizer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">FRandomizer.java</span></div><h1>FRandomizer.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Random;
+
+/**
+ * Generates pseudo-random values following an F distribution of {@code nu1 &gt; 0} and {@code nu2 &gt; 0} degrees of
+ * freedom, whose support is {@code x &gt;= 0}. A value is {@code (a / nu1) / (b / nu2)}, being {@code a} and {@code b}
+ * standard gamma values of shapes {@code nu1 / 2} and {@code nu2 / 2}. It is computed from their logarithms, which
+ * does not underflow for small degrees of freedom.
+ * &lt;p&gt;
+ * Gamma values are generated with the method of G. Marsaglia and W. W. Tsang, &quot;A simple method for generating gamma
+ * variables&quot;, ACM Transactions on Mathematical Software 26 (2000), as &lt;i&gt;Numerical Recipes, 3rd Edition&lt;/i&gt; does in
+ * section 7.3.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * A value that does not fit in a double is returned as {@link Double#POSITIVE_INFINITY}, and a value too close to zero
+ * is returned as 0. When the degrees of freedom are so small that both logarithms do not fit in a double, the limit of
+ * the distribution is used: infinity with probability {@code nu1 / (nu1 + nu2)} and 0 otherwise.
+ * &lt;/p&gt;
+ */
+public final class FRandomizer extends ParametricRandomizer&lt;FDist&gt; {
+
+    /**
+     * Default numerator degrees of freedom.
+     */
+    public static final double DEFAULT_NU1 = 1.0;
+
+    /**
+     * Default denominator degrees of freedom.
+     */
+    public static final double DEFAULT_NU2 = 1.0;
+
+    /**
+     * Distribution followed by the generated values, which holds the parameters.
+     */
+    private final FDist distribution;
+
+    /**
+     * Constructor using default parameters.
+     */
+    public FRandomizer() {
+<span class="fc" id="L57">        this(DEFAULT_NU1, DEFAULT_NU2);</span>
+<span class="fc" id="L58">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param nu1 numerator degrees of freedom, finite and greater than zero.
+     * @param nu2 denominator degrees of freedom, finite and greater than zero.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+    public FRandomizer(final double nu1, final double nu2) {
+<span class="fc" id="L68">        this(new Random(), nu1, nu2);</span>
+<span class="fc" id="L69">    }</span>
+
+    /**
+     * Constructor using the parameters of a distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    public FRandomizer(final FDist distribution) {
+<span class="fc" id="L78">        this(new Random(), distribution);</span>
+<span class="fc" id="L79">    }</span>
+
+    /**
+     * Constructor using default parameters.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @throws NullPointerException if {@code internalRandom} is {@code null}.
+     */
+    public FRandomizer(final Random internalRandom) {
+<span class="fc" id="L88">        this(internalRandom, DEFAULT_NU1, DEFAULT_NU2);</span>
+<span class="fc" id="L89">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param nu1            numerator degrees of freedom, finite and greater than zero.
+     * @param nu2            denominator degrees of freedom, finite and greater than zero.
+     * @throws NullPointerException     if {@code internalRandom} is {@code null}.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+    public FRandomizer(final Random internalRandom, final double nu1, final double nu2) {
+<span class="fc" id="L101">        super(internalRandom);</span>
+<span class="fc" id="L102">        distribution = new FDist(nu1, nu2);</span>
+<span class="fc" id="L103">    }</span>
+
+    /**
+     * Constructor using the parameters of a distribution, which are copied.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose parameters are copied.
+     * @throws NullPointerException if {@code internalRandom} or {@code distribution} is {@code null}.
+     */
+    public FRandomizer(final Random internalRandom, final FDist distribution) {
+<span class="fc" id="L113">        super(internalRandom);</span>
+<span class="fc" id="L114">        this.distribution = new FDist(distribution);</span>
+<span class="fc" id="L115">    }</span>
+
+    /**
+     * Gets the numerator degrees of freedom.
+     *
+     * @return numerator degrees of freedom.
+     */
+    public double getNu1() {
+<span class="fc" id="L123">        return distribution.getNu1();</span>
+    }
+
+    /**
+     * Sets the numerator degrees of freedom.
+     *
+     * @param nu1 numerator degrees of freedom, finite and greater than zero.
+     * @throws IllegalArgumentException if the value is invalid.
+     */
+    public void setNu1(final double nu1) {
+<span class="fc" id="L133">        distribution.setNu1(nu1);</span>
+<span class="fc" id="L134">    }</span>
+
+    /**
+     * Gets the denominator degrees of freedom.
+     *
+     * @return denominator degrees of freedom.
+     */
+    public double getNu2() {
+<span class="fc" id="L142">        return distribution.getNu2();</span>
+    }
+
+    /**
+     * Sets the denominator degrees of freedom.
+     *
+     * @param nu2 denominator degrees of freedom, finite and greater than zero.
+     * @throws IllegalArgumentException if the value is invalid.
+     */
+    public void setNu2(final double nu2) {
+<span class="fc" id="L152">        distribution.setNu2(nu2);</span>
+<span class="fc" id="L153">    }</span>
+
+    /**
+     * Returns the distribution followed by the generated values.
+     *
+     * @return a new instance on each call, holding the parameters of this randomizer.
+     */
+    @Override
+    public FDist getDistribution() {
+<span class="fc" id="L162">        return new FDist(distribution);</span>
+    }
+
+    /**
+     * Sets the parameters of this randomizer to those of the provided distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    @Override
+    public void setDistribution(final FDist distribution) {
+<span class="fc" id="L173">        this.distribution.copyFrom(distribution);</span>
+<span class="fc" id="L174">    }</span>
+
+    /**
+     * Returns next random value following the distribution.
+     *
+     * @return next random value, greater than or equal to zero, possibly {@link Double#POSITIVE_INFINITY}.
+     */
+    @Override
+    public double nextDouble() {
+<span class="fc" id="L183">        return generate(distribution);</span>
+    }
+
+    /**
+     * Gets the type of this randomizer.
+     *
+     * @return {@link RandomizerType#F_RANDOMIZER}.
+     */
+    @Override
+    public RandomizerType getType() {
+<span class="fc" id="L193">        return RandomizerType.F_RANDOMIZER;</span>
+    }
+
+    /**
+     * Generates a value following the provided distribution, using the internal random.
+     *
+     * @param sampled distribution followed by the generated value, already validated.
+     * @return generated value, in the same range as the values of {@link #nextDouble()}.
+     */
+    @Override
+    protected double generate(final FDist sampled) {
+<span class="fc" id="L204">        final var random = getInternalRandom();</span>
+<span class="fc" id="L205">        final var nu1 = sampled.getNu1();</span>
+<span class="fc" id="L206">        final var nu2 = sampled.getNu2();</span>
+<span class="fc" id="L207">        final var logA = GammaSampler.nextLog(random, halfShape(nu1));</span>
+<span class="fc" id="L208">        final var logB = GammaSampler.nextLog(random, halfShape(nu2));</span>
+<span class="fc bfc" id="L209" title="All 4 branches covered.">        if (logA == Double.NEGATIVE_INFINITY &amp;&amp; logB == Double.NEGATIVE_INFINITY) {</span>
+<span class="fc bfc" id="L210" title="All 2 branches covered.">            return nextOpenUniform() &lt; nu1 / (nu1 + nu2) ? Double.POSITIVE_INFINITY : 0.0;</span>
+        }
+<span class="fc" id="L212">        return Math.exp(logA - logB + Math.log(nu2) - Math.log(nu1));</span>
+    }
+
+    /**
+     * Gets the shape of the gamma value associated to some degrees of freedom.
+     *
+     * @param nu degrees of freedom.
+     * @return half of the degrees of freedom, or {@link Double#MIN_VALUE} if it underflows to 0.
+     */
+    private static double halfShape(final double nu) {
+<span class="fc" id="L222">        return Math.max(0.5 * nu, Double.MIN_VALUE);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

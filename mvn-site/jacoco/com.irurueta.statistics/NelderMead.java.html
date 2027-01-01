@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NelderMead.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">NelderMead.java</span></div><h1>NelderMead.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.function.ToDoubleFunction;
+
+/**
+ * Minimizes a multidimensional function without derivatives using the downhill simplex method of Nelder and Mead.
+ * &lt;p&gt;
+ * See Numerical Recipes (3rd Edition), section 10.5. Unlike the book, a small spread of the values of the function is
+ * not enough to stop: the simplex must also be small, since vertices placed symmetrically around a minimum have equal
+ * values while still being far from it.
+ * &lt;/p&gt;
+ */
+final class NelderMead {
+
+    /**
+     * Maximum number of function evaluations of each of the two searches.
+     */
+    private static final int MAX_EVALUATIONS = 20000;
+
+    /**
+     * Relative spread of the function values below which a small simplex has converged.
+     */
+    private static final double VALUE_TOLERANCE = 1e-12;
+
+    /**
+     * Relative size below which a simplex is small.
+     */
+    private static final double SIZE_TOLERANCE = 1e-8;
+
+    /**
+     * Relative size below which a simplex cannot be reduced further, whatever the spread of its values is.
+     */
+    private static final double COLLAPSE_TOLERANCE = 1e-14;
+
+    /**
+     * Value preventing a division by zero when computing the relative spread of the values.
+     */
+    private static final double TINY = 1e-10;
+
+    /**
+     * Factor reflecting the worst vertex through the centroid of the other ones.
+     */
+    private static final double REFLECTION = -1.0;
+
+    /**
+     * Factor moving a reflected vertex further away from the centroid.
+     */
+    private static final double EXPANSION = 2.0;
+
+    /**
+     * Factor moving a vertex towards the centroid, or towards the best vertex when the simplex shrinks.
+     */
+    private static final double CONTRACTION = 0.5;
+
+    /**
+     * Function being minimized.
+     */
+    private final ToDoubleFunction&lt;double[]&gt; f;
+
+    /**
+     * Initial displacement along each dimension.
+     */
+    private final double[] step;
+
+    /**
+     * Vertices of the simplex.
+     */
+    private final double[][] vertices;
+
+    /**
+     * Value of the function at each vertex.
+     */
+    private final double[] values;
+
+    /**
+     * Number of evaluations of the function made by this search.
+     */
+    private int evaluations;
+
+    /**
+     * Index of the vertex with the lowest value.
+     */
+    private int best;
+
+    /**
+     * Index of the vertex with the highest value.
+     */
+    private int worst;
+
+    /**
+     * Index of the vertex with the second highest value.
+     */
+    private int secondWorst;
+
+    /**
+     * Creates the initial simplex, made of the starting point and one point displaced along each dimension.
+     *
+     * @param f     function being minimized.
+     * @param start starting point.
+     * @param step  initial displacement along each dimension.
+     */
+<span class="fc" id="L117">    private NelderMead(final ToDoubleFunction&lt;double[]&gt; f, final double[] start, final double[] step) {</span>
+<span class="fc" id="L118">        this.f = f;</span>
+<span class="fc" id="L119">        this.step = step.clone();</span>
+<span class="fc" id="L120">        final var dimensions = start.length;</span>
+<span class="fc" id="L121">        vertices = new double[dimensions + 1][];</span>
+<span class="fc" id="L122">        values = new double[dimensions + 1];</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        for (var i = 0; i &lt;= dimensions; i++) {</span>
+<span class="fc" id="L124">            vertices[i] = start.clone();</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">            if (i &gt; 0) {</span>
+<span class="fc" id="L126">                vertices[i][i - 1] += step[i - 1];</span>
+            }
+<span class="fc" id="L128">            values[i] = evaluate(vertices[i]);</span>
+        }
+<span class="fc" id="L130">    }</span>
+
+    /**
+     * Searches a local minimum of a function, restarting the search once from the solution found to escape from a
+     * simplex that has degenerated.
+     *
+     * @param f     function to be minimized, which must not modify its argument. NaN and positive infinity, which can
+     *              be used to mark unfeasible points, are considered worse than any other value.
+     * @param start starting point.
+     * @param step  initial displacement along each dimension, setting the scale of the search.
+     * @return point where the minimum has been found.
+     * @throws IllegalArgumentException       if start is empty, step has a different length, any coordinate is not
+     *                                        finite or any displacement is zero.
+     * @throws MaxIterationsExceededException if the method does not converge, for instance because no feasible point
+     *                                        is found.
+     */
+    static double[] minimize(final ToDoubleFunction&lt;double[]&gt; f, final double[] start, final double[] step)
+            throws MaxIterationsExceededException {
+<span class="fc bfc" id="L148" title="All 4 branches covered.">        if (start.length == 0 || start.length != step.length) {</span>
+<span class="fc" id="L149">            throw new IllegalArgumentException(&quot;start and step must have the same non zero length&quot;);</span>
+        }
+<span class="fc bfc" id="L151" title="All 2 branches covered.">        for (var i = 0; i &lt; start.length; i++) {</span>
+<span class="fc" id="L152">            DistributionValidator.requireFinite(start[i], &quot;start&quot;);</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">            if (DistributionValidator.requireFinite(step[i], &quot;step&quot;) == 0.0) {</span>
+<span class="fc" id="L154">                throw new IllegalArgumentException(&quot;step must not be 0.0&quot;);</span>
+            }
+        }
+
+<span class="fc" id="L158">        final var solution = new NelderMead(f, start, step).search();</span>
+<span class="fc" id="L159">        return new NelderMead(f, solution, step).search();</span>
+    }
+
+    /**
+     * Transforms the simplex until it converges.
+     *
+     * @return the best vertex.
+     * @throws MaxIterationsExceededException if the method does not converge.
+     */
+    private double[] search() throws MaxIterationsExceededException {
+        while (true) {
+<span class="fc" id="L170">            rank();</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">            if (hasConverged()) {</span>
+<span class="fc" id="L172">                return vertices[best].clone();</span>
+            }
+<span class="fc bfc" id="L174" title="All 2 branches covered.">            if (evaluations &gt;= MAX_EVALUATIONS) {</span>
+<span class="fc" id="L175">                throw new MaxIterationsExceededException(&quot;minimization did not converge&quot;);</span>
+            }
+<span class="fc" id="L177">            transform();</span>
+        }
+    }
+
+    /**
+     * Finds the best, worst and second worst vertices.
+     */
+    private void rank() {
+<span class="fc" id="L185">        best = 0;</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">        worst = values[0] &gt; values[1] ? 0 : 1;</span>
+<span class="fc" id="L187">        secondWorst = 1 - worst;</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">        for (var i = 0; i &lt; values.length; i++) {</span>
+<span class="fc bfc" id="L189" title="All 2 branches covered.">            if (values[i] &lt;= values[best]) {</span>
+<span class="fc" id="L190">                best = i;</span>
+            }
+<span class="fc bfc" id="L192" title="All 2 branches covered.">            if (values[i] &gt; values[worst]) {</span>
+<span class="fc" id="L193">                secondWorst = worst;</span>
+<span class="fc" id="L194">                worst = i;</span>
+<span class="fc bfc" id="L195" title="All 4 branches covered.">            } else if (values[i] &gt; values[secondWorst] &amp;&amp; i != worst) {</span>
+<span class="fc" id="L196">                secondWorst = i;</span>
+            }
+        }
+<span class="fc" id="L199">    }</span>
+
+    /**
+     * Indicates whether the search is finished, which requires a feasible best vertex.
+     *
+     * @return true if the simplex has converged.
+     */
+    private boolean hasConverged() {
+<span class="fc" id="L207">        final var low = values[best];</span>
+<span class="fc bfc" id="L208" title="All 2 branches covered.">        if (low == Double.POSITIVE_INFINITY) {</span>
+<span class="fc" id="L209">            return false;</span>
+        }
+<span class="fc" id="L211">        final var size = size();</span>
+<span class="fc bfc" id="L212" title="All 2 branches covered.">        if (size &lt;= COLLAPSE_TOLERANCE) {</span>
+<span class="fc" id="L213">            return true;</span>
+        }
+<span class="fc" id="L215">        final var high = values[worst];</span>
+<span class="fc" id="L216">        final var spread = 2.0 * Math.abs(high - low) / (Math.abs(high) + Math.abs(low) + TINY);</span>
+<span class="fc bfc" id="L217" title="All 4 branches covered.">        return size &lt;= SIZE_TOLERANCE &amp;&amp; spread &lt;= VALUE_TOLERANCE;</span>
+    }
+
+    /**
+     * Computes the size of the simplex relative to the magnitude of the best vertex and the initial displacements.
+     *
+     * @return largest relative distance along any dimension between the best vertex and any other one.
+     */
+    private double size() {
+<span class="fc" id="L226">        var size = 0.0;</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">        for (final var vertex : vertices) {</span>
+<span class="fc bfc" id="L228" title="All 2 branches covered.">            for (var j = 0; j &lt; step.length; j++) {</span>
+<span class="fc" id="L229">                final var scale = Math.abs(vertices[best][j]) + Math.abs(step[j]);</span>
+<span class="fc" id="L230">                size = Math.max(size, Math.abs(vertex[j] - vertices[best][j]) / scale);</span>
+            }
+        }
+<span class="fc" id="L233">        return size;</span>
+    }
+
+    /**
+     * Makes one step of the method: a reflection, possibly followed by an expansion, a contraction or a shrinkage.
+     */
+    private void transform() {
+<span class="fc" id="L240">        final var reflected = moveWorst(REFLECTION);</span>
+<span class="fc bfc" id="L241" title="All 2 branches covered.">        if (reflected &gt;= values[secondWorst]) {</span>
+<span class="fc" id="L242">            final var previous = values[worst];</span>
+<span class="fc bfc" id="L243" title="All 2 branches covered.">            if (moveWorst(CONTRACTION) &gt;= previous) {</span>
+<span class="fc" id="L244">                shrink();</span>
+            }
+<span class="fc bfc" id="L246" title="All 2 branches covered.">        } else if (reflected &lt;= values[best]) {</span>
+<span class="fc" id="L247">            moveWorst(EXPANSION);</span>
+        }
+<span class="fc" id="L249">    }</span>
+
+    /**
+     * Moves the worst vertex along the line joining it with the centroid of the other ones, keeping the new point only
+     * if it improves the value.
+     *
+     * @param factor position of the new point, as a multiple of the offset of the worst vertex from the centroid.
+     * @return value of the function at the new point.
+     */
+    private double moveWorst(final double factor) {
+<span class="fc" id="L259">        final var point = new double[step.length];</span>
+<span class="fc bfc" id="L260" title="All 2 branches covered.">        for (var j = 0; j &lt; point.length; j++) {</span>
+<span class="fc" id="L261">            var sum = 0.0;</span>
+<span class="fc bfc" id="L262" title="All 2 branches covered.">            for (var i = 0; i &lt; vertices.length; i++) {</span>
+<span class="fc bfc" id="L263" title="All 2 branches covered.">                if (i != worst) {</span>
+<span class="fc" id="L264">                    sum += vertices[i][j];</span>
+                }
+            }
+<span class="fc" id="L267">            final var centroid = sum / point.length;</span>
+<span class="fc" id="L268">            point[j] = centroid + factor * (vertices[worst][j] - centroid);</span>
+        }
+
+<span class="fc" id="L271">        final var value = evaluate(point);</span>
+<span class="fc bfc" id="L272" title="All 2 branches covered.">        if (value &lt; values[worst]) {</span>
+<span class="fc" id="L273">            vertices[worst] = point;</span>
+<span class="fc" id="L274">            values[worst] = value;</span>
+        }
+<span class="fc" id="L276">        return value;</span>
+    }
+
+    /**
+     * Contracts every vertex towards the best one.
+     */
+    private void shrink() {
+<span class="fc bfc" id="L283" title="All 2 branches covered.">        for (var i = 0; i &lt; vertices.length; i++) {</span>
+<span class="fc bfc" id="L284" title="All 2 branches covered.">            if (i != best) {</span>
+<span class="fc bfc" id="L285" title="All 2 branches covered.">                for (var j = 0; j &lt; step.length; j++) {</span>
+<span class="fc" id="L286">                    vertices[i][j] = vertices[best][j] + CONTRACTION * (vertices[i][j] - vertices[best][j]);</span>
+                }
+<span class="fc" id="L288">                values[i] = evaluate(vertices[i]);</span>
+            }
+        }
+<span class="fc" id="L291">    }</span>
+
+    /**
+     * Evaluates the function, replacing undefined values by positive infinity.
+     *
+     * @param point point where the function is evaluated.
+     * @return value of the function.
+     */
+    private double evaluate(final double[] point) {
+<span class="fc" id="L300">        evaluations++;</span>
+<span class="fc" id="L301">        final var value = f.applyAsDouble(point);</span>
+<span class="fc bfc" id="L302" title="All 2 branches covered.">        return Double.isNaN(value) ? Double.POSITIVE_INFINITY : value;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

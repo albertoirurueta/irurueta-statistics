@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PoissonDist.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">PoissonDist.java</span></div><h1>PoissonDist.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Contains methods to work with Poisson distributions of mean {@code lambda &gt; 0}, which give the probability of the
+ * number {@code k} of events in an interval. Their support is {@code k = 0, 1, 2, ...}:
+ * &lt;ul&gt;
+ *     &lt;li&gt;probability mass function: {@code exp(-lambda) lambda^k / k!};&lt;/li&gt;
+ *     &lt;li&gt;cumulative distribution function: {@code P(X &lt;= k) = Q(k + 1, lambda)}, where {@code Q} is the regularized
+ *     upper incomplete gamma function;&lt;/li&gt;
+ *     &lt;li&gt;inverse cumulative distribution function: the smallest {@code k} for which {@code cdf(k) &gt;= p};&lt;/li&gt;
+ *     &lt;li&gt;mean: {@code lambda};&lt;/li&gt;
+ *     &lt;li&gt;variance: {@code lambda}.&lt;/li&gt;
+ * &lt;/ul&gt;
+ * &lt;p&gt;
+ * This class is based in Numerical Recipes 3rd ed. section 6.14.13. Note that Numerical Recipes defines the cumulative
+ * distribution function of discrete distributions as {@code P(X &lt; k)}, whereas this class uses {@code P(X &lt;= k)}.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Instances are serializable and can be deep copied following the contract of {@link Copyable}.
+ * &lt;/p&gt;
+ */
+public final class PoissonDist implements DiscreteDistribution, Copyable&lt;PoissonDist&gt; {
+    /**
+     * Version of the serialized form of this class.
+     */
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * Name of the parameter used in error messages.
+     */
+    private static final String LAMBDA_NAME = &quot;lambda&quot;;
+
+    /**
+     * Mean number of events.
+     */
+    private double lambda;
+
+    /**
+     * Constructor.
+     *
+     * @param lambda mean number of events, finite and greater than zero.
+     * @throws IllegalArgumentException if the parameter is not finite or not greater than zero.
+     */
+<span class="fc" id="L59">    public PoissonDist(final double lambda) {</span>
+<span class="fc" id="L60">        this.lambda = DistributionValidator.requirePositive(lambda, LAMBDA_NAME);</span>
+<span class="fc" id="L61">    }</span>
+
+    /**
+     * Copy constructor.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+<span class="fc" id="L69">    public PoissonDist(final PoissonDist other) {</span>
+<span class="fc" id="L70">        lambda = other.lambda;</span>
+<span class="fc" id="L71">    }</span>
+
+    /**
+     * Gets the mean number of events.
+     *
+     * @return mean number of events.
+     */
+    public double getLambda() {
+<span class="fc" id="L79">        return lambda;</span>
+    }
+
+    /**
+     * Sets the mean number of events.
+     *
+     * @param lambda mean number of events, finite and greater than zero.
+     * @throws IllegalArgumentException if the value is not finite or not greater than zero.
+     */
+    public void setLambda(final double lambda) {
+<span class="fc" id="L89">        this.lambda = DistributionValidator.requirePositive(lambda, LAMBDA_NAME);</span>
+<span class="fc" id="L90">    }</span>
+
+    /**
+     * Evaluates the probability mass function of a Poisson distribution.
+     *
+     * @param k      value where the probability is evaluated.
+     * @param lambda mean number of events, finite and greater than zero.
+     * @return probability of the random variable being equal to {@code k}, 0 for negative values.
+     * @throws IllegalArgumentException if the parameter is not finite or not greater than zero.
+     */
+    public static double p(final int k, final double lambda) {
+<span class="fc" id="L101">        DistributionValidator.requirePositive(lambda, LAMBDA_NAME);</span>
+
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (k &lt; 0) {</span>
+<span class="fc" id="L104">            return 0.0;</span>
+        }
+
+        // ln k! is obtained as ln G(k + 1), computed in double precision to avoid overflow
+<span class="fc" id="L108">        return Math.exp(-lambda + k * Math.log(lambda) - Gamma.gammln(k + 1.0));</span>
+    }
+
+    /**
+     * Evaluates the probability mass function of this distribution.
+     *
+     * @param k value where the probability is evaluated.
+     * @return probability of the random variable being equal to {@code k}.
+     */
+    @Override
+    public double p(final int k) {
+<span class="fc" id="L119">        return p(k, lambda);</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function (c.d.f.) of a Poisson distribution.
+     *
+     * @param k      value where the c.d.f. is evaluated.
+     * @param lambda mean number of events, finite and greater than zero.
+     * @return probability of the random variable being lower than or equal to {@code k}.
+     * @throws IllegalArgumentException       if the parameter is not finite or not greater than zero.
+     * @throws MaxIterationsExceededException if the numerical computation does not converge.
+     */
+    public static double cdf(final int k, final double lambda) throws MaxIterationsExceededException {
+<span class="fc" id="L132">        DistributionValidator.requirePositive(lambda, LAMBDA_NAME);</span>
+
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        if (k &lt; 0) {</span>
+<span class="fc" id="L135">            return 0.0;</span>
+        }
+
+<span class="fc" id="L138">        return new Gamma().gammq(k + 1.0, lambda);</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function (c.d.f.) of this distribution.
+     *
+     * @param k value where the c.d.f. is evaluated.
+     * @return probability of the random variable being lower than or equal to {@code k}.
+     * @throws MaxIterationsExceededException if the numerical computation does not converge.
+     */
+    @Override
+    public double cdf(final int k) throws MaxIterationsExceededException {
+<span class="fc" id="L150">        return cdf(k, lambda);</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of a Poisson distribution.
+     *
+     * @param p      probability, between 0 and 1 (both excluded).
+     * @param lambda mean number of events, finite and greater than zero.
+     * @return smallest {@code k} for which {@code cdf(k) &gt;= p}, limited to {@link Integer#MAX_VALUE}.
+     * @throws IllegalArgumentException       if {@code p} is outside its domain, or if the parameter is not finite or
+     *                                        not greater than zero.
+     * @throws MaxIterationsExceededException if the numerical computation does not converge.
+     */
+    public static int invcdf(final double p, final double lambda) throws MaxIterationsExceededException {
+<span class="fc" id="L164">        DistributionValidator.requireProbability(p);</span>
+<span class="fc" id="L165">        DistributionValidator.requirePositive(lambda, LAMBDA_NAME);</span>
+
+        // the search starts at the mean, the narrowing conversion saturates for large values
+<span class="fc" id="L168">        return DiscreteQuantileSearch.search(p, (int) lambda, Integer.MAX_VALUE, k -&gt; cdf(k, lambda));</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of this distribution.
+     *
+     * @param p probability, between 0 and 1 (both excluded).
+     * @return smallest {@code k} for which {@code cdf(k) &gt;= p}, limited to {@link Integer#MAX_VALUE}.
+     * @throws IllegalArgumentException       if {@code p} is outside its domain.
+     * @throws MaxIterationsExceededException if the numerical computation does not converge.
+     */
+    @Override
+    public int invcdf(final double p) throws MaxIterationsExceededException {
+<span class="fc" id="L181">        return invcdf(p, lambda);</span>
+    }
+
+    /**
+     * Gets the mean of this distribution.
+     *
+     * @return the mean.
+     */
+    @Override
+    public double getMean() {
+<span class="fc" id="L191">        return lambda;</span>
+    }
+
+    /**
+     * Gets the variance of this distribution.
+     *
+     * @return the variance.
+     */
+    @Override
+    public double getVariance() {
+<span class="fc" id="L201">        return lambda;</span>
+    }
+
+    /**
+     * Creates a deep copy of this instance.
+     *
+     * @return a new instance with the same parameter.
+     */
+    @Override
+    public PoissonDist copy() {
+<span class="fc" id="L211">        return new PoissonDist(this);</span>
+    }
+
+    /**
+     * Replaces the state of this instance with the state of provided instance.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+    @Override
+    public void copyFrom(final PoissonDist other) {
+<span class="fc" id="L222">        lambda = other.lambda;</span>
+<span class="fc" id="L223">    }</span>
+
+    /**
+     * Copies the state of this instance into provided instance. It is equivalent to {@code result.copyFrom(this)}.
+     *
+     * @param result instance where the copy is stored.
+     * @throws NullPointerException if {@code result} is {@code null}.
+     */
+    @Override
+    public void copyTo(final PoissonDist result) {
+<span class="fc" id="L233">        result.copyFrom(this);</span>
+<span class="fc" id="L234">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

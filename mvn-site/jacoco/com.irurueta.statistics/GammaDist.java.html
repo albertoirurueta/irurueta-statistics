@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GammaDist.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">GammaDist.java</span></div><h1>GammaDist.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Contains methods to work with gamma distributions of shape {@code alpha &gt; 0} and rate {@code beta &gt; 0}, whose
+ * support is {@code x &gt;= 0}:
+ * &lt;ul&gt;
+ *     &lt;li&gt;density: {@code beta^alpha x^(alpha - 1) exp(-beta x) / G(alpha)}, where {@code G} is the gamma
+ *     function;&lt;/li&gt;
+ *     &lt;li&gt;cumulative distribution function: {@code P(alpha, beta x)}, where {@code P} is the regularized lower
+ *     incomplete gamma function;&lt;/li&gt;
+ *     &lt;li&gt;inverse cumulative distribution function: {@code y / beta}, where {@code P(alpha, y) = p};&lt;/li&gt;
+ *     &lt;li&gt;mean: {@code alpha / beta};&lt;/li&gt;
+ *     &lt;li&gt;variance: {@code alpha / beta^2}.&lt;/li&gt;
+ * &lt;/ul&gt;
+ * &lt;p&gt;
+ * This class is based in Numerical Recipes 3rd ed. section 6.14.9.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Instances are serializable and can be deep copied following the contract of {@link Copyable}.
+ * &lt;/p&gt;
+ */
+public final class GammaDist implements ContinuousDistribution, Copyable&lt;GammaDist&gt; {
+    /**
+     * Version of the serialized form of this class.
+     */
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * Name of the shape parameter used in error messages.
+     */
+    private static final String ALPHA_NAME = &quot;alpha&quot;;
+
+    /**
+     * Name of the rate parameter used in error messages.
+     */
+    private static final String BETA_NAME = &quot;beta&quot;;
+
+    /**
+     * Shape parameter.
+     */
+    private double alpha;
+
+    /**
+     * Rate parameter.
+     */
+    private double beta;
+
+    /**
+     * Constructor.
+     *
+     * @param alpha shape parameter, finite and greater than zero.
+     * @param beta  rate parameter, finite and greater than zero.
+     * @throws IllegalArgumentException if any parameter is not finite or not greater than zero.
+     */
+<span class="fc" id="L70">    public GammaDist(final double alpha, final double beta) {</span>
+<span class="fc" id="L71">        this.alpha = DistributionValidator.requirePositive(alpha, ALPHA_NAME);</span>
+<span class="fc" id="L72">        this.beta = DistributionValidator.requirePositive(beta, BETA_NAME);</span>
+<span class="fc" id="L73">    }</span>
+
+    /**
+     * Copy constructor.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+<span class="fc" id="L81">    public GammaDist(final GammaDist other) {</span>
+<span class="fc" id="L82">        alpha = other.alpha;</span>
+<span class="fc" id="L83">        beta = other.beta;</span>
+<span class="fc" id="L84">    }</span>
+
+    /**
+     * Gets the shape parameter.
+     *
+     * @return shape parameter.
+     */
+    public double getAlpha() {
+<span class="fc" id="L92">        return alpha;</span>
+    }
+
+    /**
+     * Sets the shape parameter.
+     *
+     * @param alpha shape parameter, finite and greater than zero.
+     * @throws IllegalArgumentException if the value is not finite or not greater than zero.
+     */
+    public void setAlpha(final double alpha) {
+<span class="fc" id="L102">        this.alpha = DistributionValidator.requirePositive(alpha, ALPHA_NAME);</span>
+<span class="fc" id="L103">    }</span>
+
+    /**
+     * Gets the rate parameter.
+     *
+     * @return rate parameter.
+     */
+    public double getBeta() {
+<span class="fc" id="L111">        return beta;</span>
+    }
+
+    /**
+     * Sets the rate parameter.
+     *
+     * @param beta rate parameter, finite and greater than zero.
+     * @throws IllegalArgumentException if the value is not finite or not greater than zero.
+     */
+    public void setBeta(final double beta) {
+<span class="fc" id="L121">        this.beta = DistributionValidator.requirePositive(beta, BETA_NAME);</span>
+<span class="fc" id="L122">    }</span>
+
+    /**
+     * Evaluates the probability density function (p.d.f.) of a gamma distribution.
+     *
+     * @param x     point where the p.d.f. is evaluated.
+     * @param alpha shape parameter, finite and greater than zero.
+     * @param beta  rate parameter, finite and greater than zero.
+     * @return density at {@code x}, 0 for negative values. At zero it is {@link Double#POSITIVE_INFINITY} if
+     * {@code alpha &lt; 1}, {@code beta} if {@code alpha = 1} and 0 if {@code alpha &gt; 1}.
+     * @throws IllegalArgumentException if any parameter is not finite or not greater than zero.
+     */
+    public static double p(final double x, final double alpha, final double beta) {
+<span class="fc" id="L135">        DistributionValidator.requirePositive(alpha, ALPHA_NAME);</span>
+<span class="fc" id="L136">        DistributionValidator.requirePositive(beta, BETA_NAME);</span>
+
+<span class="fc bfc" id="L138" title="All 2 branches covered.">        if (x &lt; 0.0) {</span>
+<span class="fc" id="L139">            return 0.0;</span>
+        }
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        if (x == 0.0) {</span>
+<span class="fc" id="L142">            return densityAtOrigin(alpha, beta);</span>
+        }
+
+<span class="fc" id="L145">        final var z = beta * x;</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">        if (Double.isInfinite(z)) {</span>
+<span class="fc" id="L147">            return 0.0;</span>
+        }
+
+        // the logarithm of z is split so that it remains finite when the product underflows
+<span class="fc" id="L151">        final var logBeta = Math.log(beta);</span>
+<span class="fc" id="L152">        return Math.exp(logBeta + (alpha - 1.0) * (logBeta + Math.log(x)) - z - Gamma.gammln(alpha));</span>
+    }
+
+    /**
+     * Evaluates the probability density function (p.d.f.) of this distribution.
+     *
+     * @param x point where the p.d.f. is evaluated.
+     * @return density at {@code x}.
+     */
+    @Override
+    public double p(final double x) {
+<span class="fc" id="L163">        return p(x, alpha, beta);</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function (c.d.f.) of a gamma distribution.
+     *
+     * @param x     point where the c.d.f. is evaluated.
+     * @param alpha shape parameter, finite and greater than zero.
+     * @param beta  rate parameter, finite and greater than zero.
+     * @return probability of the random variable being lower than or equal to {@code x}.
+     * @throws IllegalArgumentException       if any parameter is not finite or not greater than zero.
+     * @throws MaxIterationsExceededException if the numerical computation does not converge.
+     */
+    public static double cdf(final double x, final double alpha, final double beta)
+            throws MaxIterationsExceededException {
+<span class="fc" id="L178">        DistributionValidator.requirePositive(alpha, ALPHA_NAME);</span>
+<span class="fc" id="L179">        DistributionValidator.requirePositive(beta, BETA_NAME);</span>
+
+<span class="fc bfc" id="L181" title="All 2 branches covered.">        if (Double.isNaN(x)) {</span>
+<span class="fc" id="L182">            return Double.NaN;</span>
+        }
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        if (x &lt;= 0.0) {</span>
+<span class="fc" id="L185">            return 0.0;</span>
+        }
+
+<span class="fc" id="L188">        final var z = beta * x;</span>
+<span class="fc bfc" id="L189" title="All 2 branches covered.">        if (Double.isInfinite(z)) {</span>
+<span class="fc" id="L190">            return 1.0;</span>
+        }
+
+<span class="fc" id="L193">        return new Gamma().gammp(alpha, z);</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function (c.d.f.) of this distribution.
+     *
+     * @param x point where the c.d.f. is evaluated.
+     * @return probability of the random variable being lower than or equal to {@code x}.
+     * @throws MaxIterationsExceededException if the numerical computation does not converge.
+     */
+    @Override
+    public double cdf(final double x) throws MaxIterationsExceededException {
+<span class="fc" id="L205">        return cdf(x, alpha, beta);</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of a gamma distribution.
+     *
+     * @param p     probability, between 0 and 1 (both excluded).
+     * @param alpha shape parameter, finite and greater than zero.
+     * @param beta  rate parameter, finite and greater than zero.
+     * @return value {@code x} for which the c.d.f. is equal to {@code p}.
+     * @throws IllegalArgumentException       if {@code p} is outside its domain, or if any parameter is not finite or
+     *                                        not greater than zero.
+     * @throws MaxIterationsExceededException if the numerical computation does not converge.
+     */
+    public static double invcdf(final double p, final double alpha, final double beta)
+            throws MaxIterationsExceededException {
+<span class="fc" id="L221">        DistributionValidator.requireProbability(p);</span>
+<span class="fc" id="L222">        DistributionValidator.requirePositive(alpha, ALPHA_NAME);</span>
+<span class="fc" id="L223">        DistributionValidator.requirePositive(beta, BETA_NAME);</span>
+
+<span class="fc" id="L225">        return new Gamma().invgammp(p, alpha) / beta;</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of this distribution.
+     *
+     * @param p probability, between 0 and 1 (both excluded).
+     * @return value {@code x} for which the c.d.f. is equal to {@code p}.
+     * @throws IllegalArgumentException       if {@code p} is outside its domain.
+     * @throws MaxIterationsExceededException if the numerical computation does not converge.
+     */
+    @Override
+    public double invcdf(final double p) throws MaxIterationsExceededException {
+<span class="fc" id="L238">        return invcdf(p, alpha, beta);</span>
+    }
+
+    /**
+     * Gets the mean of this distribution.
+     *
+     * @return the mean, which is {@link Double#POSITIVE_INFINITY} if it exceeds the range of a double.
+     */
+    @Override
+    public double getMean() {
+<span class="fc" id="L248">        return alpha / beta;</span>
+    }
+
+    /**
+     * Gets the variance of this distribution.
+     *
+     * @return the variance, which is {@link Double#POSITIVE_INFINITY} if it exceeds the range of a double.
+     */
+    @Override
+    public double getVariance() {
+        // divided twice to avoid overflow or underflow of the squared rate
+<span class="fc" id="L259">        return alpha / beta / beta;</span>
+    }
+
+    /**
+     * Creates a deep copy of this instance.
+     *
+     * @return a new instance with the same parameters.
+     */
+    @Override
+    public GammaDist copy() {
+<span class="fc" id="L269">        return new GammaDist(this);</span>
+    }
+
+    /**
+     * Replaces the state of this instance with the state of provided instance.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+    @Override
+    public void copyFrom(final GammaDist other) {
+<span class="fc" id="L280">        alpha = other.alpha;</span>
+<span class="fc" id="L281">        beta = other.beta;</span>
+<span class="fc" id="L282">    }</span>
+
+    /**
+     * Copies the state of this instance into provided instance. It is equivalent to {@code result.copyFrom(this)}.
+     *
+     * @param result instance where the copy is stored.
+     * @throws NullPointerException if {@code result} is {@code null}.
+     */
+    @Override
+    public void copyTo(final GammaDist result) {
+<span class="fc" id="L292">        result.copyFrom(this);</span>
+<span class="fc" id="L293">    }</span>
+
+    /**
+     * Computes the limit of the density at zero.
+     *
+     * @param alpha shape parameter.
+     * @param beta  rate parameter.
+     * @return the limit of the density at zero.
+     */
+    private static double densityAtOrigin(final double alpha, final double beta) {
+<span class="fc bfc" id="L303" title="All 2 branches covered.">        if (alpha &lt; 1.0) {</span>
+<span class="fc" id="L304">            return Double.POSITIVE_INFINITY;</span>
+        }
+<span class="fc bfc" id="L306" title="All 2 branches covered.">        return alpha &gt; 1.0 ? 0.0 : beta;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

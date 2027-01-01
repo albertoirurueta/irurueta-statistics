@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StandardizedSamples.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">StandardizedSamples.java</span></div><h1>StandardizedSamples.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Optional;
+import java.util.function.DoubleUnaryOperator;
+
+/**
+ * Samples shifted by their median and divided by their interquartile range, or by their standard deviation when that
+ * range is zero, so that minimizations do not depend on the location and scale of the data.
+ */
+final class StandardizedSamples {
+
+    /**
+     * Probability of the lower quartile.
+     */
+    private static final double LOWER_QUARTILE = 0.25;
+
+    /**
+     * Probability of the upper quartile.
+     */
+    private static final double UPPER_QUARTILE = 0.75;
+
+    /**
+     * Value subtracted from the samples.
+     */
+    private final double center;
+
+    /**
+     * Value dividing the shifted samples.
+     */
+    private final double scale;
+
+    /**
+     * Standardized values of the points.
+     */
+    private final double[] values;
+
+    /**
+     * Fraction of the samples held by each point.
+     */
+    private final double[] fractions;
+
+    /**
+     * Constructor.
+     *
+     * @param center    value subtracted from the samples.
+     * @param scale     value dividing the shifted samples.
+     * @param values    standardized values of the points.
+     * @param fractions fraction of the samples held by each point.
+     */
+    private StandardizedSamples(final double center, final double scale, final double[] values,
+<span class="fc" id="L66">            final double[] fractions) {</span>
+<span class="fc" id="L67">        this.center = center;</span>
+<span class="fc" id="L68">        this.scale = scale;</span>
+<span class="fc" id="L69">        this.values = values;</span>
+<span class="fc" id="L70">        this.fractions = fractions;</span>
+<span class="fc" id="L71">    }</span>
+
+    /**
+     * Standardizes some samples.
+     *
+     * @param samples summary of the samples.
+     * @return standardized samples, or empty if there are no samples, all of them are equal or their spread cannot be
+     * represented.
+     */
+    static Optional&lt;StandardizedSamples&gt; of(final SampleSummary samples) {
+<span class="fc bfc" id="L81" title="All 4 branches covered.">        if (samples.getCount() == 0 || samples.min() == samples.max()) {</span>
+<span class="fc" id="L82">            return Optional.empty();</span>
+        }
+
+<span class="fc" id="L85">        final var center = samples.median();</span>
+<span class="fc" id="L86">        var scale = samples.quantile(UPPER_QUARTILE) - samples.quantile(LOWER_QUARTILE);</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (scale == 0.0) {</span>
+<span class="fc" id="L88">            scale = Math.sqrt(samples.variance());</span>
+        }
+<span class="pc bpc" id="L90" title="1 of 4 branches missed.">        if (!(scale &gt; 0.0 &amp;&amp; Double.isFinite(scale))) {</span>
+<span class="fc" id="L91">            return Optional.empty();</span>
+        }
+
+<span class="fc" id="L94">        final var values = new double[samples.size()];</span>
+<span class="fc" id="L95">        final var fractions = new double[values.length];</span>
+<span class="fc" id="L96">        final var count = (double) samples.getCount();</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        for (var i = 0; i &lt; values.length; i++) {</span>
+<span class="fc" id="L98">            values[i] = (samples.value(i) - center) / scale;</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">            if (!Double.isFinite(values[i])) {</span>
+<span class="fc" id="L100">                return Optional.empty();</span>
+            }
+<span class="fc" id="L102">            fractions[i] = samples.weight(i) / count;</span>
+        }
+<span class="fc" id="L104">        return Optional.of(new StandardizedSamples(center, scale, values, fractions));</span>
+    }
+
+    /**
+     * Converts a standardized location into the units of the samples.
+     *
+     * @param location standardized location.
+     * @return location.
+     */
+    double location(final double location) {
+<span class="fc" id="L114">        return center + scale * location;</span>
+    }
+
+    /**
+     * Converts a standardized scale into the units of the samples.
+     *
+     * @param width standardized scale.
+     * @return scale.
+     */
+    double scale(final double width) {
+<span class="fc" id="L124">        return scale * width;</span>
+    }
+
+    /**
+     * Computes the mean over all samples of a function of their standardized values.
+     *
+     * @param f function, evaluated once for every point.
+     * @return mean of the values of the function.
+     */
+    double mean(final DoubleUnaryOperator f) {
+<span class="fc" id="L134">        var result = 0.0;</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">        for (var i = 0; i &lt; values.length; i++) {</span>
+<span class="fc" id="L136">            result += fractions[i] * f.applyAsDouble(values[i]);</span>
+        }
+<span class="fc" id="L138">        return result;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

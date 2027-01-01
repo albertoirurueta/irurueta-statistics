@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DistributionType.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">DistributionType.java</span></div><h1>DistributionType.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Indicates a type of statistical distribution.
+ */
+<span class="fc" id="L21">public enum DistributionType {</span>
+
+    /**
+     * Uniform distribution, modelled by {@link UniformDist}.
+     */
+<span class="fc" id="L26">    UNIFORM(false, 2),</span>
+
+    /**
+     * Normal (Gaussian) distribution, modelled by {@link NormalDist}.
+     */
+<span class="fc" id="L31">    NORMAL(false, 2),</span>
+
+    /**
+     * Exponential distribution, modelled by {@link ExponentialDist}.
+     */
+<span class="fc" id="L36">    EXPONENTIAL(false, 1),</span>
+
+    /**
+     * Cauchy distribution, modelled by {@link CauchyDist}.
+     */
+<span class="fc" id="L41">    CAUCHY(false, 2),</span>
+
+    /**
+     * Logistic distribution, modelled by {@link LogisticDist}.
+     */
+<span class="fc" id="L46">    LOGISTIC(false, 2),</span>
+
+    /**
+     * Lognormal distribution, modelled by {@link LognormalDist}.
+     */
+<span class="fc" id="L51">    LOGNORMAL(false, 2),</span>
+
+    /**
+     * Rayleigh distribution, modelled by {@link RayleighDist}.
+     */
+<span class="fc" id="L56">    RAYLEIGH(false, 1),</span>
+
+    /**
+     * Weibull distribution, modelled by {@link WeibullDist}.
+     */
+<span class="fc" id="L61">    WEIBULL(false, 2),</span>
+
+    /**
+     * Laplace distribution, modelled by {@link LaplaceDist}.
+     */
+<span class="fc" id="L66">    LAPLACE(false, 2),</span>
+
+    /**
+     * Triangular distribution, modelled by {@link TriangularDist}.
+     */
+<span class="fc" id="L71">    TRIANGULAR(false, 3),</span>
+
+    /**
+     * Pareto distribution, modelled by {@link ParetoDist}.
+     */
+<span class="fc" id="L76">    PARETO(false, 2),</span>
+
+    /**
+     * Gumbel (maximum) distribution, modelled by {@link GumbelDist}.
+     */
+<span class="fc" id="L81">    GUMBEL(false, 2),</span>
+
+    /**
+     * Gamma distribution, modelled by {@link GammaDist}.
+     */
+<span class="fc" id="L86">    GAMMA(false, 2),</span>
+
+    /**
+     * Chi squared distribution, modelled by {@link ChiSqDist}.
+     */
+<span class="fc" id="L91">    CHI_SQUARED(false, 1),</span>
+
+    /**
+     * Beta distribution, modelled by {@link BetaDist}.
+     */
+<span class="fc" id="L96">    BETA(false, 2),</span>
+
+    /**
+     * Student's t distribution, modelled by {@link StudentTDist}.
+     */
+<span class="fc" id="L101">    STUDENT_T(false, 3),</span>
+
+    /**
+     * Fisher-Snedecor F distribution, modelled by {@link FDist}.
+     */
+<span class="fc" id="L106">    F(false, 2),</span>
+
+    /**
+     * Kolmogorov-Smirnov distribution, modelled by {@link KSDist}.
+     */
+<span class="fc" id="L111">    KOLMOGOROV_SMIRNOV(false, 0),</span>
+
+    /**
+     * Poisson distribution, modelled by {@link PoissonDist}.
+     */
+<span class="fc" id="L116">    POISSON(true, 1),</span>
+
+    /**
+     * Binomial distribution, modelled by {@link BinomialDist}.
+     */
+<span class="fc" id="L121">    BINOMIAL(true, 2),</span>
+
+    /**
+     * Geometric distribution, modelled by {@link GeometricDist}.
+     */
+<span class="fc" id="L126">    GEOMETRIC(true, 1);</span>
+
+    /**
+     * Indicates whether the distribution is discrete.
+     */
+    private final boolean discrete;
+
+    /**
+     * Number of parameters of the distribution.
+     */
+    private final int parameterCount;
+
+    /**
+     * Constructor.
+     *
+     * @param discrete       true if the distribution is discrete, false if it is continuous.
+     * @param parameterCount number of parameters of the distribution.
+     */
+<span class="fc" id="L144">    DistributionType(final boolean discrete, final int parameterCount) {</span>
+<span class="fc" id="L145">        this.discrete = discrete;</span>
+<span class="fc" id="L146">        this.parameterCount = parameterCount;</span>
+<span class="fc" id="L147">    }</span>
+
+    /**
+     * Indicates whether the distribution is discrete.
+     *
+     * @return true if the distribution is discrete, false if it is continuous.
+     */
+    public boolean isDiscrete() {
+<span class="fc" id="L155">        return discrete;</span>
+    }
+
+    /**
+     * Gets the number of parameters of the distribution.
+     *
+     * @return number of parameters of the distribution.
+     */
+    public int getParameterCount() {
+<span class="fc" id="L164">        return parameterCount;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

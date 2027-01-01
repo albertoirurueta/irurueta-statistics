@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LaplaceDist.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">LaplaceDist.java</span></div><h1>LaplaceDist.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Laplace (i.e. double exponential) distribution with location {@code mu} and scale {@code b}.
+ * &lt;p&gt;
+ * The support is the whole real line, the density is {@code e^(-|x - mu| / b) / (2b)}, and the cumulative
+ * distribution function is {@code e^((x - mu) / b) / 2} for {@code x &lt;= mu} and
+ * {@code 1 - e^(-(x - mu) / b) / 2} for {@code x &gt; mu}. The mean is {@code mu} and the variance is {@code 2b^2}.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Instances are serializable and can be deep copied following the contract of {@link Copyable}.
+ * &lt;/p&gt;
+ */
+public final class LaplaceDist implements ContinuousDistribution, Copyable&lt;LaplaceDist&gt; {
+
+    /**
+     * Version of the serialized form of this class.
+     */
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * Name of the location parameter, used in error messages.
+     */
+    private static final String MU_NAME = &quot;mu&quot;;
+
+    /**
+     * Name of the scale parameter, used in error messages.
+     */
+    private static final String B_NAME = &quot;b&quot;;
+
+    /**
+     * Location parameter.
+     */
+    private double mu;
+
+    /**
+     * Scale parameter.
+     */
+    private double b;
+
+    /**
+     * Constructor.
+     *
+     * @param mu location parameter, must be finite.
+     * @param b  scale parameter, must be finite and greater than zero.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+<span class="fc" id="L63">    public LaplaceDist(final double mu, final double b) {</span>
+<span class="fc" id="L64">        this.mu = DistributionValidator.requireFinite(mu, MU_NAME);</span>
+<span class="fc" id="L65">        this.b = DistributionValidator.requirePositive(b, B_NAME);</span>
+<span class="fc" id="L66">    }</span>
+
+    /**
+     * Copy constructor.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+<span class="fc" id="L74">    public LaplaceDist(final LaplaceDist other) {</span>
+<span class="fc" id="L75">        mu = other.mu;</span>
+<span class="fc" id="L76">        b = other.b;</span>
+<span class="fc" id="L77">    }</span>
+
+    /**
+     * Evaluates the probability density function of a Laplace distribution, {@code e^(-|x - mu| / b) / (2b)}.
+     *
+     * @param x  point where the density is evaluated.
+     * @param mu location parameter, must be finite.
+     * @param b  scale parameter, must be finite and greater than zero.
+     * @return the density, 0 at infinities and {@code NaN} if {@code x} is {@code NaN}.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+    public static double p(final double x, final double mu, final double b) {
+<span class="fc" id="L89">        DistributionValidator.requireFinite(mu, MU_NAME);</span>
+<span class="fc" id="L90">        DistributionValidator.requirePositive(b, B_NAME);</span>
+<span class="fc" id="L91">        return 0.5 * Math.exp(-Math.abs(x - mu) / b) / b;</span>
+    }
+
+    /**
+     * Evaluates the probability density function of this distribution.
+     *
+     * @param x point where the density is evaluated.
+     * @return the density, 0 at infinities and {@code NaN} if {@code x} is {@code NaN}.
+     */
+    @Override
+    public double p(final double x) {
+<span class="fc" id="L102">        return p(x, mu, b);</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function of a Laplace distribution, computed by halves around
+     * {@code mu}.
+     *
+     * @param x  point where the c.d.f. is evaluated.
+     * @param mu location parameter, must be finite.
+     * @param b  scale parameter, must be finite and greater than zero.
+     * @return probability of being lower than or equal to {@code x}, or {@code NaN} if {@code x} is {@code NaN}.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+    public static double cdf(final double x, final double mu, final double b) {
+<span class="fc" id="L116">        DistributionValidator.requireFinite(mu, MU_NAME);</span>
+<span class="fc" id="L117">        DistributionValidator.requirePositive(b, B_NAME);</span>
+<span class="fc" id="L118">        final var z = (x - mu) / b;</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        return z &lt;= 0.0 ? 0.5 * Math.exp(z) : 1.0 - 0.5 * Math.exp(-z);</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function of this distribution.
+     *
+     * @param x point where the c.d.f. is evaluated.
+     * @return probability of being lower than or equal to {@code x}, or {@code NaN} if {@code x} is {@code NaN}.
+     */
+    @Override
+    public double cdf(final double x) {
+<span class="fc" id="L130">        return cdf(x, mu, b);</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of a Laplace distribution: {@code mu + b log(2p)}
+     * for {@code p &lt;= 1/2} and {@code mu - b log(2(1 - p))} otherwise.
+     *
+     * @param p  probability, between 0 and 1 (both excluded).
+     * @param mu location parameter, must be finite.
+     * @param b  scale parameter, must be finite and greater than zero.
+     * @return value whose c.d.f. is {@code p}.
+     * @throws IllegalArgumentException if {@code p} or any parameter is invalid.
+     */
+    public static double invcdf(final double p, final double mu, final double b) {
+<span class="fc" id="L144">        DistributionValidator.requireProbability(p);</span>
+<span class="fc" id="L145">        DistributionValidator.requireFinite(mu, MU_NAME);</span>
+<span class="fc" id="L146">        DistributionValidator.requirePositive(b, B_NAME);</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">        return p &lt;= 0.5 ? mu + b * Math.log(2.0 * p) : mu - b * Math.log(2.0 * (1.0 - p));</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of this distribution.
+     *
+     * @param p probability, between 0 and 1 (both excluded).
+     * @return value whose c.d.f. is {@code p}.
+     * @throws IllegalArgumentException if {@code p} is outside its domain.
+     */
+    @Override
+    public double invcdf(final double p) {
+<span class="fc" id="L159">        return invcdf(p, mu, b);</span>
+    }
+
+    /**
+     * Gets the location parameter.
+     *
+     * @return location parameter.
+     */
+    public double getMu() {
+<span class="fc" id="L168">        return mu;</span>
+    }
+
+    /**
+     * Sets the location parameter.
+     *
+     * @param mu location parameter, must be finite.
+     * @throws IllegalArgumentException if value is invalid (this instance is left unmodified).
+     */
+    public void setMu(final double mu) {
+<span class="fc" id="L178">        this.mu = DistributionValidator.requireFinite(mu, MU_NAME);</span>
+<span class="fc" id="L179">    }</span>
+
+    /**
+     * Gets the scale parameter.
+     *
+     * @return scale parameter.
+     */
+    public double getB() {
+<span class="fc" id="L187">        return b;</span>
+    }
+
+    /**
+     * Sets the scale parameter.
+     *
+     * @param b scale parameter, must be finite and greater than zero.
+     * @throws IllegalArgumentException if value is invalid (this instance is left unmodified).
+     */
+    public void setB(final double b) {
+<span class="fc" id="L197">        this.b = DistributionValidator.requirePositive(b, B_NAME);</span>
+<span class="fc" id="L198">    }</span>
+
+    /**
+     * Gets the mean, which is {@code mu}.
+     *
+     * @return the mean.
+     */
+    @Override
+    public double getMean() {
+<span class="fc" id="L207">        return mu;</span>
+    }
+
+    /**
+     * Gets the variance, which is {@code 2b^2}.
+     *
+     * @return the variance.
+     */
+    @Override
+    public double getVariance() {
+<span class="fc" id="L217">        return 2.0 * b * b;</span>
+    }
+
+    /**
+     * Creates a deep copy of this instance.
+     *
+     * @return a new instance with the same parameters.
+     */
+    @Override
+    public LaplaceDist copy() {
+<span class="fc" id="L227">        return new LaplaceDist(this);</span>
+    }
+
+    /**
+     * Replaces the state of this instance with the state of provided instance.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+    @Override
+    public void copyFrom(final LaplaceDist other) {
+<span class="fc" id="L238">        mu = other.mu;</span>
+<span class="fc" id="L239">        b = other.b;</span>
+<span class="fc" id="L240">    }</span>
+
+    /**
+     * Copies the state of this instance into provided instance.
+     *
+     * @param result instance where the copy is stored.
+     * @throws NullPointerException if {@code result} is {@code null}.
+     */
+    @Override
+    public void copyTo(final LaplaceDist result) {
+<span class="fc" id="L250">        result.copyFrom(this);</span>
+<span class="fc" id="L251">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

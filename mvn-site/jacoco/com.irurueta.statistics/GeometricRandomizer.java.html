@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GeometricRandomizer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">GeometricRandomizer.java</span></div><h1>GeometricRandomizer.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Random;
+
+/**
+ * Generates pseudo-random values following a geometric distribution with success probability {@code s}, where
+ * {@code 0 &lt; s &lt; 1}, as defined by {@link GeometricDist}. By default, {@code s} is equal to
+ * {@link #DEFAULT_SUCCESS_PROBABILITY}.
+ * &lt;p&gt;
+ * Generated values are the number of failures before the first success in a sequence of independent trials, that is,
+ * integers between 0 and {@link Integer#MAX_VALUE}. They are obtained by the inverse transform method (&lt;i&gt;Numerical
+ * Recipes, 3rd Edition&lt;/i&gt;, §7.3), that is, by evaluating {@code floor(ln(u) / ln(1 - s))} at a uniform value
+ * {@code u} in (0, 1).
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * For very small values of {@code s}, values larger than {@link Integer#MAX_VALUE} are returned as that value.
+ * {@code NaN} is never returned.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Instances are not thread-safe.
+ * &lt;/p&gt;
+ */
+public final class GeometricRandomizer extends ParametricRandomizer&lt;GeometricDist&gt; {
+
+    /**
+     * Success probability used if none is provided.
+     */
+    public static final double DEFAULT_SUCCESS_PROBABILITY = 0.5;
+
+    /**
+     * Distribution of the generated values, which holds and validates the parameters.
+     */
+    private final GeometricDist distribution;
+
+    /**
+     * Constructor using default parameters and a default {@link Random} instance.
+     */
+    public GeometricRandomizer() {
+<span class="fc" id="L54">        this(new Random());</span>
+<span class="fc" id="L55">    }</span>
+
+    /**
+     * Constructor using a default {@link Random} instance.
+     *
+     * @param successProbability probability of success of each trial.
+     * @throws IllegalArgumentException if {@code successProbability} is not between 0 and 1 (both excluded).
+     */
+    public GeometricRandomizer(final double successProbability) {
+<span class="fc" id="L64">        this(new Random(), successProbability);</span>
+<span class="fc" id="L65">    }</span>
+
+    /**
+     * Constructor using default parameters.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @throws NullPointerException if {@code internalRandom} is {@code null}.
+     */
+    public GeometricRandomizer(final Random internalRandom) {
+<span class="fc" id="L74">        this(internalRandom, DEFAULT_SUCCESS_PROBABILITY);</span>
+<span class="fc" id="L75">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param internalRandom     instance in charge of generating pseudo-random values.
+     * @param successProbability probability of success of each trial.
+     * @throws NullPointerException     if {@code internalRandom} is {@code null}.
+     * @throws IllegalArgumentException if {@code successProbability} is not between 0 and 1 (both excluded).
+     */
+    public GeometricRandomizer(final Random internalRandom, final double successProbability) {
+<span class="fc" id="L86">        super(internalRandom);</span>
+<span class="fc" id="L87">        distribution = new GeometricDist(successProbability);</span>
+<span class="fc" id="L88">    }</span>
+
+    /**
+     * Constructor using a default {@link Random} instance.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    public GeometricRandomizer(final GeometricDist distribution) {
+<span class="fc" id="L97">        this(new Random(), distribution);</span>
+<span class="fc" id="L98">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose parameters are copied.
+     * @throws NullPointerException if {@code internalRandom} or {@code distribution} is {@code null}.
+     */
+    public GeometricRandomizer(final Random internalRandom, final GeometricDist distribution) {
+<span class="fc" id="L108">        super(internalRandom);</span>
+<span class="fc" id="L109">        this.distribution = new GeometricDist(distribution);</span>
+<span class="fc" id="L110">    }</span>
+
+    /**
+     * Gets the probability of success of each trial.
+     *
+     * @return probability of success.
+     */
+    public double getSuccessProbability() {
+<span class="fc" id="L118">        return distribution.getSuccessProbability();</span>
+    }
+
+    /**
+     * Sets the probability of success of each trial.
+     *
+     * @param successProbability probability of success of each trial.
+     * @throws IllegalArgumentException if {@code successProbability} is not between 0 and 1 (both excluded).
+     */
+    public void setSuccessProbability(final double successProbability) {
+<span class="fc" id="L128">        distribution.setSuccessProbability(successProbability);</span>
+<span class="fc" id="L129">    }</span>
+
+    /**
+     * Returns the distribution followed by the values generated by the requests that receive no distribution.
+     *
+     * @return a new instance on each call, holding the parameters of this randomizer.
+     */
+    @Override
+    public GeometricDist getDistribution() {
+<span class="fc" id="L138">        return new GeometricDist(distribution);</span>
+    }
+
+    /**
+     * Sets the parameters of this randomizer to those of the provided distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    @Override
+    public void setDistribution(final GeometricDist distribution) {
+<span class="fc" id="L149">        this.distribution.copyFrom(distribution);</span>
+<span class="fc" id="L150">    }</span>
+
+    /**
+     * Returns next random value following the geometric distribution of this instance.
+     *
+     * @return next random number of failures before the first success, an integer between 0 and
+     * {@link Integer#MAX_VALUE}.
+     */
+    @Override
+    public double nextDouble() {
+<span class="fc" id="L160">        return generate(distribution);</span>
+    }
+
+    /**
+     * Gets the type of this randomizer.
+     *
+     * @return {@link RandomizerType#GEOMETRIC_RANDOMIZER}.
+     */
+    @Override
+    public RandomizerType getType() {
+<span class="fc" id="L170">        return RandomizerType.GEOMETRIC_RANDOMIZER;</span>
+    }
+
+    /**
+     * Generates a value following the provided distribution.
+     *
+     * @param sampled distribution followed by the generated value, already validated.
+     * @return next random value, an integer between 0 and {@link Integer#MAX_VALUE}.
+     */
+    @Override
+    protected double generate(final GeometricDist sampled) {
+<span class="fc" id="L181">        final var successProbability = sampled.getSuccessProbability();</span>
+<span class="fc" id="L182">        final var failures = Math.floor(Math.log(nextOpenUniform()) / Math.log1p(-successProbability));</span>
+<span class="fc" id="L183">        return Math.min(failures, Integer.MAX_VALUE);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

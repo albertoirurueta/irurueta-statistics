@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TriangularEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">TriangularEstimator.java</span></div><h1>TriangularEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Optional;
+
+/**
+ * Maximum likelihood estimator of a {@link TriangularDist}.
+ * &lt;p&gt;
+ * For given ends {@code a} and {@code b}, the logarithm of the likelihood is a convex function of the mode between two
+ * consecutive samples, so the best mode is one of the samples, and all of them are evaluated in linear time using
+ * cumulative sums. The ends are searched with {@link NelderMead} as {@code ln(min - a)} and {@code ln(b - max)}, with
+ * the mode at a sample other than the smallest and the largest ones. The cases {@code a = c = min} and
+ * {@code b = c = max}, which that parametrization cannot reach, are solved separately, and the most likely of all
+ * solutions is returned.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * The search of the ends finds a local maximum, starting from several points. Samples are standardized to the range
+ * {@code [0, 1]}. At least two distinct values are needed.
+ * &lt;/p&gt;
+ */
+<span class="fc" id="L35">final class TriangularEstimator implements DistributionEstimator&lt;TriangularDist&gt; {</span>
+
+    /**
+     * Initial distances between the ends of the distribution and the extreme samples, as logarithms of fractions of
+     * the range of the samples.
+     */
+<span class="fc" id="L41">    private static final double[] STARTS = {Math.log(0.01), Math.log(0.2), Math.log(1.0)};</span>
+
+    /**
+     * Initial displacements of the search of the ends.
+     */
+<span class="fc" id="L46">    private static final double[] STEP = {1.0, 1.0};</span>
+
+    /**
+     * Upper limit of the width of a distribution having the mode at one of its ends, as a multiple of the range of the
+     * samples.
+     */
+    private static final double MAX_END_WIDTH = 2.0;
+
+    /**
+     * Logarithm of the numerator of the density.
+     */
+<span class="fc" id="L57">    private static final double LOG_TWO = Math.log(2.0);</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public DistributionType getType() {
+<span class="fc" id="L64">        return DistributionType.TRIANGULAR;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Optional&lt;TriangularDist&gt; estimate(final SampleSummary samples) throws MaxIterationsExceededException {
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (samples.getCount() == 0) {</span>
+<span class="fc" id="L73">            return Optional.empty();</span>
+        }
+<span class="fc" id="L75">        final var min = samples.min();</span>
+<span class="fc" id="L76">        final var max = samples.max();</span>
+<span class="fc" id="L77">        final var range = max - min;</span>
+<span class="fc bfc" id="L78" title="All 4 branches covered.">        if (!(range &gt; 0.0 &amp;&amp; Double.isFinite(range))) {</span>
+<span class="fc" id="L79">            return Optional.empty();</span>
+        }
+
+<span class="fc" id="L82">        final var points = new Standardized(samples, min, max, range);</span>
+
+<span class="fc" id="L84">        final var lower = points.fitModeAtMin();</span>
+<span class="fc" id="L85">        final var upper = points.fitModeAtMax();</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        var best = lower.likelihood() &gt;= upper.likelihood() ? lower : upper;</span>
+
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (points.hasInnerPoints()) {</span>
+<span class="fc" id="L89">            final var inner = points.fitInnerMode();</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">            if (inner.likelihood() &gt; best.likelihood()) {</span>
+<span class="fc" id="L91">                best = inner;</span>
+            }
+        }
+
+<span class="fc" id="L95">        final var a = best.a();</span>
+<span class="fc" id="L96">        final var b = best.b();</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">        if (!Double.isFinite(b - a)) {</span>
+<span class="nc" id="L98">            return Optional.empty();</span>
+        }
+<span class="fc" id="L100">        return Optional.of(new TriangularDist(a, b, best.c()));</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double logP(final double x, final TriangularDist distribution) {
+<span class="fc" id="L108">        final var a = distribution.getA();</span>
+<span class="fc" id="L109">        final var b = distribution.getB();</span>
+<span class="fc" id="L110">        final var c = distribution.getC();</span>
+<span class="fc bfc" id="L111" title="All 4 branches covered.">        if (!(x &gt;= a &amp;&amp; x &lt;= b)) {</span>
+<span class="fc" id="L112">            return Double.NEGATIVE_INFINITY;</span>
+        }
+<span class="fc" id="L114">        final var peak = LOG_TWO - Math.log(b - a);</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (x &lt; c) {</span>
+<span class="fc" id="L116">            return peak + Math.log(x - a) - Math.log(c - a);</span>
+        }
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        if (x &gt; c) {</span>
+<span class="fc" id="L119">            return peak + Math.log(b - x) - Math.log(b - c);</span>
+        }
+<span class="fc" id="L121">        return peak;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double cdf(final double x, final TriangularDist distribution) {
+<span class="fc" id="L129">        return distribution.cdf(x);</span>
+    }
+
+    /**
+     * A candidate solution.
+     *
+     * @param a          minimum of the support.
+     * @param b          maximum of the support.
+     * @param c          mode.
+     * @param likelihood logarithm of the likelihood of the standardized samples.
+     */
+<span class="fc" id="L140">    private record Candidate(double a, double b, double c, double likelihood) {</span>
+    }
+
+    /**
+     * The mode maximizing the likelihood for some given ends.
+     *
+     * @param index      position of the point that is the mode.
+     * @param likelihood logarithm of the likelihood of the standardized samples.
+     */
+<span class="fc" id="L149">    private record Mode(int index, double likelihood) {</span>
+    }
+
+    /**
+     * Weighted points of the summary, standardized to the range of the samples.
+     */
+    private static final class Standardized {
+
+        /**
+         * Smallest sample.
+         */
+        private final double min;
+
+        /**
+         * Largest sample.
+         */
+        private final double max;
+
+        /**
+         * Difference between the largest and the smallest samples.
+         */
+        private final double range;
+
+        /**
+         * Total number of samples.
+         */
+        private final double count;
+
+        /**
+         * Values of the points, in ascending order.
+         */
+        private final double[] values;
+
+        /**
+         * Number of samples of each point.
+         */
+        private final double[] weights;
+
+        /**
+         * Distance of each point to the minimum, as a fraction of the range.
+         */
+        private final double[] fromMin;
+
+        /**
+         * Distance of each point to the maximum, as a fraction of the range.
+         */
+        private final double[] toMax;
+
+        /**
+         * Sum over the samples above each point of the logarithm of their distance to the maximum of the support, for
+         * the ends being evaluated.
+         */
+        private final double[] upperSums;
+
+        /**
+         * Copies the points of a summary.
+         *
+         * @param samples summary having at least two points.
+         * @param min     smallest sample.
+         * @param max     largest sample.
+         * @param range   difference between them.
+         */
+<span class="fc" id="L211">        private Standardized(final SampleSummary samples, final double min, final double max, final double range) {</span>
+<span class="fc" id="L212">            this.min = min;</span>
+<span class="fc" id="L213">            this.max = max;</span>
+<span class="fc" id="L214">            this.range = range;</span>
+<span class="fc" id="L215">            count = samples.getCount();</span>
+<span class="fc" id="L216">            final var size = samples.size();</span>
+<span class="fc" id="L217">            values = new double[size];</span>
+<span class="fc" id="L218">            weights = new double[size];</span>
+<span class="fc" id="L219">            fromMin = new double[size];</span>
+<span class="fc" id="L220">            toMax = new double[size];</span>
+<span class="fc" id="L221">            upperSums = new double[size];</span>
+<span class="fc bfc" id="L222" title="All 2 branches covered.">            for (var i = 0; i &lt; size; i++) {</span>
+<span class="fc" id="L223">                values[i] = samples.value(i);</span>
+<span class="fc" id="L224">                weights[i] = samples.weight(i);</span>
+<span class="fc" id="L225">                fromMin[i] = (values[i] - min) / range;</span>
+<span class="fc" id="L226">                toMax[i] = (max - values[i]) / range;</span>
+            }
+<span class="fc" id="L228">        }</span>
+
+        /**
+         * Indicates whether there are points other than the extreme ones.
+         *
+         * @return true if there are at least three points.
+         */
+        private boolean hasInnerPoints() {
+<span class="fc bfc" id="L236" title="All 2 branches covered.">            return values.length &gt; 2;</span>
+        }
+
+        /**
+         * Fits the distribution whose minimum and mode are the smallest sample.
+         *
+         * @return the solution.
+         * @throws MaxIterationsExceededException if the maximum of the support cannot be found.
+         */
+        private Candidate fitModeAtMin() throws MaxIterationsExceededException {
+<span class="fc" id="L246">            final var width = endWidth(fromMin, weights[weights.length - 1]);</span>
+<span class="fc" id="L247">            final var b = Math.max(Math.nextUp(max), min + range * width);</span>
+<span class="fc" id="L248">            return new Candidate(min, b, min, endLikelihood(fromMin, width));</span>
+        }
+
+        /**
+         * Fits the distribution whose maximum and mode are the largest sample.
+         *
+         * @return the solution.
+         * @throws MaxIterationsExceededException if the minimum of the support cannot be found.
+         */
+        private Candidate fitModeAtMax() throws MaxIterationsExceededException {
+<span class="fc" id="L258">            final var width = endWidth(toMax, weights[0]);</span>
+<span class="fc" id="L259">            final var a = Math.min(Math.nextDown(min), max - range * width);</span>
+<span class="fc" id="L260">            return new Candidate(a, max, max, endLikelihood(toMax, width));</span>
+        }
+
+        /**
+         * Finds the width of a distribution whose mode is at one end. The derivative of the likelihood is proportional
+         * to {@code sum(d / (width - d)) - n}, which decreases from infinity at width 1 to a negative value at 2.
+         *
+         * @param distances  distances of the points to the end holding the mode.
+         * @param farWeight  number of samples farthest from the mode, whose distance is 1.
+         * @return the most likely width, as a multiple of the range of the samples.
+         * @throws MaxIterationsExceededException if the root cannot be found.
+         */
+        private double endWidth(final double[] distances, final double farWeight)
+                throws MaxIterationsExceededException {
+            // half of the bound given by the farthest samples alone, so that rounding cannot change the sign
+<span class="fc" id="L275">            final var lowest = 1.0 + farWeight / (2.0 * count);</span>
+<span class="fc" id="L276">            return RootFinder.find(width -&gt; {</span>
+<span class="fc" id="L277">                var sum = -count;</span>
+<span class="fc bfc" id="L278" title="All 2 branches covered.">                for (var i = 0; i &lt; distances.length; i++) {</span>
+<span class="fc" id="L279">                    sum += weights[i] * (distances[i] / (width - distances[i]));</span>
+                }
+<span class="fc" id="L281">                return sum;</span>
+            }, lowest, MAX_END_WIDTH);
+        }
+
+        /**
+         * Computes the likelihood of a distribution whose mode is at one end.
+         *
+         * @param distances distances of the points to the end holding the mode.
+         * @param width     width of the distribution, larger than 1.
+         * @return logarithm of the likelihood of the standardized samples.
+         */
+        private double endLikelihood(final double[] distances, final double width) {
+<span class="fc" id="L293">            var sum = count * (LOG_TWO - 2.0 * Math.log(width));</span>
+<span class="fc bfc" id="L294" title="All 2 branches covered.">            for (var i = 0; i &lt; distances.length; i++) {</span>
+<span class="fc" id="L295">                sum += weights[i] * Math.log(width - distances[i]);</span>
+            }
+<span class="fc" id="L297">            return sum;</span>
+        }
+
+        /**
+         * Fits the distribution whose mode is neither the smallest nor the largest sample.
+         *
+         * @return the best solution found.
+         * @throws MaxIterationsExceededException if the search of the ends does not converge.
+         */
+        private Candidate fitInnerMode() throws MaxIterationsExceededException {
+<span class="fc" id="L307">            double[] solution = null;</span>
+<span class="fc" id="L308">            Mode best = null;</span>
+<span class="fc bfc" id="L309" title="All 2 branches covered.">            for (final var start : STARTS) {</span>
+<span class="fc" id="L310">                final var ends = NelderMead.minimize(p -&gt; -bestMode(p).likelihood(), new double[]{start, start},</span>
+                        STEP);
+<span class="fc" id="L312">                final var mode = bestMode(ends);</span>
+<span class="fc bfc" id="L313" title="All 4 branches covered.">                if (best == null || mode.likelihood() &gt; best.likelihood()) {</span>
+<span class="fc" id="L314">                    solution = ends;</span>
+<span class="fc" id="L315">                    best = mode;</span>
+                }
+            }
+
+<span class="fc" id="L319">            final var a = Math.min(Math.nextDown(min), min - range * Math.exp(solution[0]));</span>
+<span class="fc" id="L320">            final var b = Math.max(Math.nextUp(max), max + range * Math.exp(solution[1]));</span>
+<span class="fc" id="L321">            return new Candidate(a, b, values[best.index()], best.likelihood());</span>
+        }
+
+        /**
+         * Finds the best mode, other than the extreme points, for some ends.
+         *
+         * @param ends logarithms of the distances of the ends to the extreme samples, as fractions of their range.
+         * @return the best mode. Its likelihood is NaN or infinitely negative if the ends are not feasible.
+         */
+        private Mode bestMode(final double[] ends) {
+<span class="fc" id="L331">            final var left = Math.exp(ends[0]);</span>
+<span class="fc" id="L332">            final var right = Math.exp(ends[1]);</span>
+<span class="fc" id="L333">            final var last = values.length - 1;</span>
+
+<span class="fc" id="L335">            var upperSum = 0.0;</span>
+<span class="fc" id="L336">            var upperCount = 0.0;</span>
+<span class="fc bfc" id="L337" title="All 2 branches covered.">            for (var i = last; i &gt;= 0; i--) {</span>
+<span class="fc" id="L338">                upperSums[i] = upperSum;</span>
+<span class="fc" id="L339">                upperSum += weights[i] * Math.log(toMax[i] + right);</span>
+<span class="fc" id="L340">                upperCount += weights[i];</span>
+            }
+
+<span class="fc" id="L343">            final var constant = upperCount * (LOG_TWO - Math.log(1.0 + left + right));</span>
+<span class="fc" id="L344">            var lowerSum = weights[0] * Math.log(left);</span>
+<span class="fc" id="L345">            var lowerCount = weights[0];</span>
+<span class="fc" id="L346">            var index = 1;</span>
+<span class="fc" id="L347">            var likelihood = Double.NEGATIVE_INFINITY;</span>
+<span class="fc bfc" id="L348" title="All 2 branches covered.">            for (var i = 1; i &lt; last; i++) {</span>
+<span class="fc" id="L349">                final var above = count - lowerCount - weights[i];</span>
+<span class="fc" id="L350">                final var value = constant + lowerSum - lowerCount * Math.log(fromMin[i] + left)</span>
+<span class="fc" id="L351">                        + upperSums[i] - above * Math.log(toMax[i] + right);</span>
+<span class="fc bfc" id="L352" title="All 2 branches covered.">                if (value &gt; likelihood) {</span>
+<span class="fc" id="L353">                    likelihood = value;</span>
+<span class="fc" id="L354">                    index = i;</span>
+                }
+<span class="fc" id="L356">                lowerSum += weights[i] * Math.log(fromMin[i] + left);</span>
+<span class="fc" id="L357">                lowerCount += weights[i];</span>
+            }
+<span class="fc" id="L359">            return new Mode(index, likelihood);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

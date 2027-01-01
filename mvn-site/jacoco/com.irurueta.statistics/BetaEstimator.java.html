@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BetaEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">BetaEstimator.java</span></div><h1>BetaEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Optional;
+
+/**
+ * Maximum likelihood estimator of {@link BetaDist}, for samples strictly inside {@code (0, 1)}, found numerically.
+ * &lt;p&gt;
+ * No estimate is given when a parameter would exceed {@code 1e8} or be lower than {@code 1e-8}, which only happens
+ * for almost degenerate samples.
+ */
+<span class="fc" id="L26">final class BetaEstimator implements DistributionEstimator&lt;BetaDist&gt; {</span>
+
+    /**
+     * Largest absolute value of the logarithm of an estimated parameter.
+     */
+<span class="fc" id="L31">    private static final double MAX_LOG = Math.log(1e8);</span>
+
+    /**
+     * Sum of parameters of the starting point when moments do not give one.
+     */
+    private static final double DEFAULT_SUM = 2.0;
+
+    /**
+     * Initial displacement of the search.
+     */
+    private static final double STEP = 0.5;
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public DistributionType getType() {
+<span class="fc" id="L48">        return DistributionType.BETA;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Optional&lt;BetaDist&gt; estimate(final SampleSummary samples) throws MaxIterationsExceededException {
+<span class="fc bfc" id="L56" title="All 6 branches covered.">        if (samples.getCount() == 0 || !(samples.min() &gt; 0.0 &amp;&amp; samples.max() &lt; 1.0)</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">                || samples.min() == samples.max()) {</span>
+<span class="fc" id="L58">            return Optional.empty();</span>
+        }
+
+<span class="fc" id="L61">        final var count = (double) samples.getCount();</span>
+<span class="fc" id="L62">        final var meanLog = samples.sum(Math::log) / count;</span>
+<span class="fc" id="L63">        final var meanLogComplement = samples.sum(x -&gt; Math.log1p(-x)) / count;</span>
+
+        // method of moments
+<span class="fc" id="L66">        final var mean = samples.mean();</span>
+<span class="fc" id="L67">        var sum = mean * (1.0 - mean) / samples.variance() - 1.0;</span>
+<span class="pc bpc" id="L68" title="2 of 4 branches missed.">        if (!(sum &gt; 0.0 &amp;&amp; Double.isFinite(sum))) {</span>
+<span class="nc" id="L69">            sum = DEFAULT_SUM;</span>
+        }
+<span class="fc" id="L71">        final var start = new double[]{</span>
+<span class="fc" id="L72">                Math.clamp(Math.log(mean * sum), -MAX_LOG, MAX_LOG),</span>
+<span class="fc" id="L73">                Math.clamp(Math.log((1.0 - mean) * sum), -MAX_LOG, MAX_LOG)};</span>
+
+        // parameters are the logarithms of alpha and beta
+<span class="fc" id="L76">        final var solution = LikelihoodMinimizer.minimize(</span>
+                v -&gt; {
+<span class="fc" id="L78">                    final var u = Math.clamp(v[0], -MAX_LOG, MAX_LOG);</span>
+<span class="fc" id="L79">                    final var w = Math.clamp(v[1], -MAX_LOG, MAX_LOG);</span>
+<span class="fc" id="L80">                    final var alpha = Math.exp(u);</span>
+<span class="fc" id="L81">                    final var beta = Math.exp(w);</span>
+<span class="fc" id="L82">                    return LogBeta.logBeta(alpha, beta) - (alpha - 1.0) * meanLog - (beta - 1.0) * meanLogComplement</span>
+                            + (v[0] - u) * (v[0] - u) + (v[1] - w) * (v[1] - w);
+                },
+                new double[]{STEP, STEP}, start, new double[]{0.0, 0.0});
+
+<span class="pc bpc" id="L87" title="1 of 4 branches missed.">        if (!(Math.abs(solution[0]) &lt; MAX_LOG &amp;&amp; Math.abs(solution[1]) &lt; MAX_LOG)) {</span>
+<span class="fc" id="L88">            return Optional.empty();</span>
+        }
+<span class="fc" id="L90">        return Optional.of(new BetaDist(Math.exp(solution[0]), Math.exp(solution[1])));</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double logP(final double x, final BetaDist distribution) {
+<span class="fc bfc" id="L98" title="All 4 branches covered.">        if (x &lt; 0.0 || x &gt; 1.0) {</span>
+<span class="fc" id="L99">            return Double.NEGATIVE_INFINITY;</span>
+        }
+<span class="fc" id="L101">        final var alpha = distribution.getAlpha();</span>
+<span class="fc" id="L102">        final var beta = distribution.getBeta();</span>
+        // a unit exponent is skipped, since 0 times an infinite logarithm is NaN
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        final var first = alpha == 1.0 ? 0.0 : (alpha - 1.0) * Math.log(x);</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        final var second = beta == 1.0 ? 0.0 : (beta - 1.0) * Math.log1p(-x);</span>
+<span class="fc" id="L106">        return first + second - LogBeta.logBeta(alpha, beta);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double cdf(final double x, final BetaDist distribution) throws MaxIterationsExceededException {
+<span class="fc" id="L114">        return distribution.cdf(x);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

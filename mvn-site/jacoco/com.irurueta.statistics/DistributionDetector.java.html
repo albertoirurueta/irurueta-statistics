@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DistributionDetector.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">DistributionDetector.java</span></div><h1>DistributionDetector.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Detects which statistical distribution fits a set of samples best. For every candidate distribution, its parameters
+ * are estimated by maximum likelihood, and the resulting fits are ranked according to a {@link SelectionCriterion}.
+ * &lt;p&gt;
+ * Use {@link ContinuousDistributionDetector} for {@code double} samples and {@link DiscreteDistributionDetector} for
+ * {@code int} samples. Densities and probability masses are never compared, so each detector only tests the
+ * distributions of its kind.
+ *
+ * &lt;h2&gt;Providing samples&lt;/h2&gt;
+ * Samples can be added one by one, as a whole array or block by block, in any combination: the same samples in the
+ * same order always give the same results. Results can be requested at any time, and more samples can be added
+ * afterwards.
+ *
+ * &lt;h2&gt;Memory and accuracy&lt;/h2&gt;
+ * Memory does not depend on the number of samples: only a summary of them is kept, holding the distinct values and
+ * the number of times each one appears. The summary is exact while the number of distinct values does not exceed its
+ * capacity (16384 by default). Above that, neighbouring values are merged into their weighted mean, less so towards
+ * both tails, while the minimum and the maximum are always kept exactly. From then on {@link #isExact()} returns false,
+ * and estimates, likelihoods, scores and distances are approximations. Every merged point keeps the mean, the variance
+ * and the range of its samples, which keeps likelihoods comparable between distributions. The capacity is at least
+ * {@link #MIN_CAPACITY}.
+ *
+ * &lt;h2&gt;Candidates that are left out&lt;/h2&gt;
+ * A candidate is not included in the results when it cannot be fitted to the samples:
+ * &lt;ul&gt;
+ * &lt;li&gt;there are not more samples than parameters of the distribution;&lt;/li&gt;
+ * &lt;li&gt;some sample is outside the support of the distribution (for instance, negative samples for the exponential
+ * distribution, or samples not strictly between 0 and 1 for the beta distribution);&lt;/li&gt;
+ * &lt;li&gt;the samples are degenerate (for instance, all equal for a distribution with a scale parameter);&lt;/li&gt;
+ * &lt;li&gt;there is no finite maximum of the likelihood (for instance, binomial samples whose variance is not smaller than
+ * their mean, or Cauchy samples at least half of which are equal);&lt;/li&gt;
+ * &lt;li&gt;an iterative method does not converge; or&lt;/li&gt;
+ * &lt;li&gt;the likelihood or the Kolmogorov-Smirnov distance of the estimated distribution is not finite.&lt;/li&gt;
+ * &lt;/ul&gt;
+ * Some estimates are restricted to a range: the degrees of freedom of Student's t distribution to at most 1e6, with a
+ * lower bound of at least 0.1 that grows for small or repeated samples, so that the likelihood stays bounded; both
+ * degrees of freedom of the F distribution to [0.01, 1e6]; and the parameters of the beta distribution to
+ * (1e-8, 1e8).
+ *
+ * &lt;h2&gt;Interpreting the results&lt;/h2&gt;
+ * The first fit is the best one among the candidates, which does not imply that it is a good one. No p-value is
+ * reported, since that of the Kolmogorov-Smirnov test is not valid when the parameters have been estimated from the
+ * same samples. With few samples, several distributions usually explain them similarly well. Fits with equal scores are
+ * sorted by their number of parameters, fewest first, and then by the order of {@link DistributionType}.
+ *
+ * &lt;h2&gt;Thread safety&lt;/h2&gt;
+ * Instances are not thread safe, not even for concurrent calls to methods that only read results, because reading
+ * updates internal caches.
+ *
+ * @param &lt;D&gt; type of the detected distributions.
+ */
+public abstract class DistributionDetector&lt;D&gt; {
+
+    /**
+     * Smallest capacity of a detector. With fewer points, merged samples are too coarse for the likelihoods of
+     * similar distributions to be compared reliably.
+     */
+    public static final int MIN_CAPACITY = 1000;
+
+    /**
+     * Order of the fits having the same score: fewer parameters first, then the order of the types.
+     */
+<span class="fc" id="L89">    private static final Comparator&lt;DistributionType&gt; TIE_ORDER =</span>
+<span class="fc" id="L90">            Comparator.comparingInt(DistributionType::getParameterCount).thenComparing(Comparator.naturalOrder());</span>
+
+    /**
+     * Indicates whether this detector handles discrete distributions.
+     */
+    private final boolean discrete;
+
+    /**
+     * Maximum number of points of the summary.
+     */
+    private final int capacity;
+
+    /**
+     * Summary of the samples.
+     */
+    private SampleSummary summary;
+
+    /**
+     * Criterion used to rank the fits.
+     */
+<span class="fc" id="L110">    private SelectionCriterion criterion = SelectionCriterion.BIC;</span>
+
+    /**
+     * Types of the distributions to be tested.
+     */
+    private Set&lt;DistributionType&gt; candidates;
+
+    /**
+     * Constructor.
+     *
+     * @param discrete true to detect discrete distributions, false to detect continuous ones.
+     * @param capacity maximum number of points of the summary of the samples, already checked with
+     *                 {@link #requireCapacity(int)}.
+     */
+<span class="fc" id="L124">    DistributionDetector(final boolean discrete, final int capacity) {</span>
+<span class="fc" id="L125">        this.discrete = discrete;</span>
+<span class="fc" id="L126">        this.capacity = capacity;</span>
+<span class="fc" id="L127">        summary = new SampleSummary(capacity);</span>
+<span class="fc" id="L128">        candidates = EnumSet.noneOf(DistributionType.class);</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">        for (final var type : DistributionType.values()) {</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">            if (type.isDiscrete() == discrete) {</span>
+<span class="fc" id="L131">                candidates.add(type);</span>
+            }
+        }
+<span class="fc" id="L134">    }</span>
+
+    /**
+     * Gets the number of samples added since this instance was created or last reset.
+     *
+     * @return number of samples.
+     */
+    public long getSampleCount() {
+<span class="fc" id="L142">        return summary.getCount();</span>
+    }
+
+    /**
+     * Indicates whether results are computed from the exact samples.
+     *
+     * @return false once different values have been merged to keep memory bounded, so that results are approximate,
+     * true otherwise.
+     */
+    public boolean isExact() {
+<span class="fc" id="L152">        return summary.isExact();</span>
+    }
+
+    /**
+     * Removes all samples. The criterion and the candidates are kept.
+     */
+    public void reset() {
+<span class="fc" id="L159">        summary = new SampleSummary(capacity);</span>
+<span class="fc" id="L160">    }</span>
+
+    /**
+     * Gets the criterion used to rank the fits.
+     *
+     * @return criterion, {@link SelectionCriterion#BIC} by default.
+     */
+    public SelectionCriterion getCriterion() {
+<span class="fc" id="L168">        return criterion;</span>
+    }
+
+    /**
+     * Sets the criterion used to rank the fits.
+     *
+     * @param criterion criterion.
+     * @throws NullPointerException if {@code criterion} is {@code null}.
+     */
+    public void setCriterion(final SelectionCriterion criterion) {
+<span class="fc" id="L178">        this.criterion = Objects.requireNonNull(criterion);</span>
+<span class="fc" id="L179">    }</span>
+
+    /**
+     * Gets the types of the distributions tested by {@link #fit()} and {@link #detect()}.
+     *
+     * @return an unmodifiable copy of the candidates, by default all the types of the kind of this detector.
+     */
+    public Set&lt;DistributionType&gt; getCandidates() {
+<span class="fc" id="L187">        return Collections.unmodifiableSet(EnumSet.copyOf(candidates));</span>
+    }
+
+    /**
+     * Sets the types of the distributions tested by {@link #fit()} and {@link #detect()}. The set is copied.
+     *
+     * @param candidates types to be tested, all of them of the kind (continuous or discrete) of this detector.
+     * @throws NullPointerException     if {@code candidates} or any of its elements is {@code null}.
+     * @throws IllegalArgumentException if the set is empty or contains a type of the other kind (this instance is left
+     *                                  unmodified).
+     */
+    public void setCandidates(final Set&lt;DistributionType&gt; candidates) {
+<span class="fc bfc" id="L199" title="All 2 branches covered.">        if (candidates.isEmpty()) {</span>
+<span class="fc" id="L200">            throw new IllegalArgumentException(&quot;candidates must not be empty&quot;);</span>
+        }
+<span class="fc" id="L202">        final var copy = EnumSet.noneOf(DistributionType.class);</span>
+<span class="fc bfc" id="L203" title="All 2 branches covered.">        for (final var type : candidates) {</span>
+<span class="fc" id="L204">            requireSameKind(type);</span>
+<span class="fc" id="L205">            copy.add(type);</span>
+<span class="fc" id="L206">        }</span>
+<span class="fc" id="L207">        this.candidates = copy;</span>
+<span class="fc" id="L208">    }</span>
+
+    /**
+     * Fits all the candidate distributions to the samples and ranks them according to the criterion.
+     *
+     * @return the fits of the candidates that can be fitted, best first. It is an unmodifiable list, which is empty if
+     * no candidate can be fitted, for instance when there are no samples. Every call returns new distribution
+     * instances.
+     */
+    public List&lt;DistributionFit&lt;D&gt;&gt; fit() {
+<span class="fc" id="L218">        final var fits = new ArrayList&lt;DistributionFit&lt;D&gt;&gt;();</span>
+<span class="fc bfc" id="L219" title="All 2 branches covered.">        for (final var type : candidates) {</span>
+<span class="fc" id="L220">            fit(type).ifPresent(fits::add);</span>
+<span class="fc" id="L221">        }</span>
+<span class="fc" id="L222">        final Comparator&lt;DistributionFit&lt;D&gt;&gt; byScore = Comparator.comparingDouble(f -&gt; f.getScore(criterion));</span>
+<span class="fc" id="L223">        fits.sort(byScore.thenComparing(DistributionFit::getType, TIE_ORDER));</span>
+<span class="fc" id="L224">        return Collections.unmodifiableList(fits);</span>
+    }
+
+    /**
+     * Fits one distribution to the samples, that is, estimates its parameters. The distribution does not need to be one
+     * of the candidates.
+     *
+     * @param type type of the distribution, of the kind (continuous or discrete) of this detector.
+     * @return the fit, or empty if the distribution cannot be fitted to the samples.
+     * @throws NullPointerException     if {@code type} is {@code null}.
+     * @throws IllegalArgumentException if the type is not of the kind of this detector.
+     */
+    public Optional&lt;DistributionFit&lt;D&gt;&gt; fit(final DistributionType type) {
+<span class="fc" id="L237">        requireSameKind(type);</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">        if (summary.getCount() &lt;= type.getParameterCount()) {</span>
+<span class="fc" id="L239">            return Optional.empty();</span>
+        }
+<span class="fc" id="L241">        return fitWith(createEstimator(type));</span>
+    }
+
+    /**
+     * Detects the candidate distribution that fits the samples best according to the criterion.
+     *
+     * @return the best fit, or empty if no candidate can be fitted to the samples.
+     */
+    public Optional&lt;DistributionFit&lt;D&gt;&gt; detect() {
+<span class="fc" id="L250">        return fit().stream().findFirst();</span>
+    }
+
+    /**
+     * Creates the estimator of a distribution.
+     *
+     * @param type type of the distribution, of the kind of this detector.
+     * @return the estimator.
+     */
+    abstract DistributionEstimator&lt;? extends D&gt; createEstimator(DistributionType type);
+
+    /**
+     * Computes the Kolmogorov-Smirnov distance, the largest difference between the cumulative distribution function of
+     * a distribution and the empirical one of the samples.
+     *
+     * @param &lt;T&gt;          type of the distribution.
+     * @param samples      summary of the samples, not empty.
+     * @param estimator    estimator evaluating the distribution.
+     * @param distribution distribution to be compared with the samples.
+     * @return the distance.
+     * @throws MaxIterationsExceededException if the cumulative distribution function cannot be computed.
+     */
+    abstract &lt;T&gt; double distance(SampleSummary samples, DistributionEstimator&lt;T&gt; estimator, T distribution)
+            throws MaxIterationsExceededException;
+
+    /**
+     * Checks the capacity of a detector.
+     *
+     * @param capacity capacity to be checked.
+     * @return the capacity.
+     * @throws IllegalArgumentException if capacity is lower than {@link #MIN_CAPACITY}.
+     */
+    static int requireCapacity(final int capacity) {
+<span class="fc bfc" id="L283" title="All 2 branches covered.">        if (capacity &lt; MIN_CAPACITY) {</span>
+<span class="fc" id="L284">            throw new IllegalArgumentException(&quot;capacity must be at least &quot; + MIN_CAPACITY);</span>
+        }
+<span class="fc" id="L286">        return capacity;</span>
+    }
+
+    /**
+     * Adds a sample to the summary.
+     *
+     * @param value sample, which must be finite.
+     */
+    void addValue(final double value) {
+<span class="fc" id="L295">        summary.add(value);</span>
+<span class="fc" id="L296">    }</span>
+
+    /**
+     * Fits the distribution of an estimator to the samples.
+     *
+     * @param &lt;T&gt;       type of the distribution.
+     * @param estimator estimator of the distribution.
+     * @return the fit, or empty if the distribution cannot be fitted to the samples.
+     */
+    private &lt;T extends D&gt; Optional&lt;DistributionFit&lt;D&gt;&gt; fitWith(final DistributionEstimator&lt;T&gt; estimator) {
+        try {
+<span class="fc" id="L307">            final var estimate = estimator.estimate(summary);</span>
+<span class="fc bfc" id="L308" title="All 2 branches covered.">            if (estimate.isEmpty()) {</span>
+<span class="fc" id="L309">                return Optional.empty();</span>
+            }
+
+<span class="fc" id="L312">            final var distribution = estimate.get();</span>
+<span class="fc" id="L313">            final var logLikelihood = summary.sum(x -&gt; estimator.logP(x, distribution));</span>
+<span class="fc bfc" id="L314" title="All 2 branches covered.">            if (!Double.isFinite(logLikelihood)) {</span>
+<span class="fc" id="L315">                return Optional.empty();</span>
+            }
+
+<span class="fc" id="L318">            final var distance = distance(summary, estimator, distribution);</span>
+<span class="pc bpc" id="L319" title="1 of 2 branches missed.">            return Double.isFinite(distance)</span>
+<span class="fc" id="L320">                    ? Optional.of(new DistributionFit&lt;&gt;(estimator.getType(), distribution, summary.getCount(),</span>
+                    logLikelihood, distance))
+<span class="nc" id="L322">                    : Optional.empty();</span>
+<span class="nc" id="L323">        } catch (final MaxIterationsExceededException e) {</span>
+            // a distribution that cannot be computed is left out
+<span class="nc" id="L325">            return Optional.empty();</span>
+        }
+    }
+
+    /**
+     * Checks that a type of distribution can be handled by this detector.
+     *
+     * @param type type of distribution.
+     * @throws NullPointerException     if {@code type} is {@code null}.
+     * @throws IllegalArgumentException if the type is not of the kind of this detector.
+     */
+    private void requireSameKind(final DistributionType type) {
+<span class="fc bfc" id="L337" title="All 2 branches covered.">        if (type.isDiscrete() != discrete) {</span>
+<span class="fc bfc" id="L338" title="All 2 branches covered.">            throw new IllegalArgumentException(type + &quot; is not &quot; + (discrete ? &quot;discrete&quot; : &quot;continuous&quot;));</span>
+        }
+<span class="fc" id="L340">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

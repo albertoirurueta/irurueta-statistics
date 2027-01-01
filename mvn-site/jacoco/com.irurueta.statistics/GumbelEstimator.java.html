@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GumbelEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">GumbelEstimator.java</span></div><h1>GumbelEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Optional;
+
+/**
+ * Maximum likelihood estimator of Gumbel (maximum) distributions.
+ * &lt;p&gt;
+ * The scale is the root of {@code beta = mean(x) - sum(x e^(-x / beta)) / sum(e^(-x / beta))}, and the location is
+ * {@code mu = -beta ln(mean(e^(-x / beta)))}. Samples are shifted by their minimum so that exponentials do not
+ * overflow, and divided by their range so that sums do not overflow either. Samples must not be all equal, and their
+ * range must be finite.
+ * &lt;/p&gt;
+ */
+<span class="fc" id="L29">final class GumbelEstimator implements DistributionEstimator&lt;GumbelDist&gt; {</span>
+
+    /**
+     * Value added to the number of samples to obtain the divisor of the lower end of the bracket of the scale.
+     */
+    private static final double LOWER_MARGIN = 2.0;
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public DistributionType getType() {
+<span class="fc" id="L41">        return DistributionType.GUMBEL;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Optional&lt;GumbelDist&gt; estimate(final SampleSummary samples) throws MaxIterationsExceededException {
+<span class="fc" id="L49">        final var min = samples.min();</span>
+<span class="fc" id="L50">        final var range = samples.max() - min;</span>
+<span class="fc bfc" id="L51" title="All 4 branches covered.">        if (!(range &gt; 0.0 &amp;&amp; Double.isFinite(range))) {</span>
+<span class="fc" id="L52">            return Optional.empty();</span>
+        }
+
+<span class="fc" id="L55">        final var size = samples.size();</span>
+<span class="fc" id="L56">        final var values = new double[size];</span>
+<span class="fc" id="L57">        final var weights = new double[size];</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        for (var i = 0; i &lt; size; i++) {</span>
+<span class="fc" id="L59">            values[i] = (samples.value(i) - min) / range;</span>
+<span class="fc" id="L60">            weights[i] = samples.weight(i);</span>
+        }
+
+<span class="fc" id="L63">        final var count = (double) samples.getCount();</span>
+<span class="fc" id="L64">        final var mean = samples.sum(x -&gt; (x - min) / range) / count;</span>
+        // the function is not positive at mean / (count + 2) and not negative at the mean
+<span class="fc" id="L66">        final var scale = RootFinder.find(beta -&gt; equation(beta, mean, values, weights),</span>
+                mean / (count + LOWER_MARGIN), mean);
+
+<span class="fc" id="L69">        var exponentials = 0.0;</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        for (var i = 0; i &lt; size; i++) {</span>
+<span class="fc" id="L71">            exponentials += weights[i] * Math.exp(-values[i] / scale);</span>
+        }
+<span class="fc" id="L73">        final var mu = min - range * scale * Math.log(exponentials / count);</span>
+<span class="fc" id="L74">        final var beta = range * scale;</span>
+<span class="pc bpc" id="L75" title="3 of 6 branches missed.">        if (!(beta &gt; 0.0 &amp;&amp; Double.isFinite(beta) &amp;&amp; Double.isFinite(mu))) {</span>
+<span class="nc" id="L76">            return Optional.empty();</span>
+        }
+<span class="fc" id="L78">        return Optional.of(new GumbelDist(mu, beta));</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double logP(final double x, final GumbelDist distribution) {
+<span class="fc" id="L86">        final var beta = distribution.getBeta();</span>
+<span class="fc" id="L87">        final var z = (x - distribution.getMu()) / beta;</span>
+<span class="fc" id="L88">        final var exponential = Math.exp(-z);</span>
+        // both terms are infinite at infinite points, which would give NaN
+<span class="fc bfc" id="L90" title="All 4 branches covered.">        return Double.isInfinite(z) || Double.isInfinite(exponential)</span>
+<span class="fc" id="L91">                ? Double.NEGATIVE_INFINITY</span>
+<span class="fc" id="L92">                : -Math.log(beta) - z - exponential;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double cdf(final double x, final GumbelDist distribution) {
+<span class="fc" id="L100">        return distribution.cdf(x);</span>
+    }
+
+    /**
+     * Evaluates the equation of the scale.
+     *
+     * @param beta    scale.
+     * @param mean    mean of the samples.
+     * @param values  points, shifted so that the smallest one is zero.
+     * @param weights number of samples of each point.
+     * @return value of the equation.
+     */
+    private static double equation(final double beta, final double mean, final double[] values,
+            final double[] weights) {
+<span class="fc" id="L114">        var numerator = 0.0;</span>
+<span class="fc" id="L115">        var denominator = 0.0;</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        for (var i = 0; i &lt; values.length; i++) {</span>
+<span class="fc" id="L117">            final var exponential = weights[i] * Math.exp(-values[i] / beta);</span>
+<span class="fc" id="L118">            numerator += exponential * values[i];</span>
+<span class="fc" id="L119">            denominator += exponential;</span>
+        }
+<span class="fc" id="L121">        return beta - mean + numerator / denominator;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

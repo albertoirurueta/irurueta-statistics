@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ParetoDist.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">ParetoDist.java</span></div><h1>ParetoDist.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Pareto (type I) distribution with scale {@code xm &gt; 0} (the minimum value) and shape {@code alpha &gt; 0}.
+ * &lt;p&gt;
+ * Its support is {@code x &gt;= xm}, where the density and the cumulative distribution function are:
+ * &lt;/p&gt;
+ * &lt;pre&gt;
+ * p(x) = alpha * xm^alpha / x^(alpha + 1)
+ * cdf(x) = 1 - (xm / x)^alpha
+ * &lt;/pre&gt;
+ * &lt;p&gt;
+ * Below {@code xm} both are 0. The mean is {@code alpha * xm / (alpha - 1)} for {@code alpha &gt; 1}, and the variance is
+ * {@code xm^2 * alpha / ((alpha - 1)^2 * (alpha - 2))} for {@code alpha &gt; 2}; otherwise they are divergent.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Instances are serializable and can be deep copied following the contract of {@link Copyable}. They are not
+ * thread-safe.
+ * &lt;/p&gt;
+ */
+public final class ParetoDist implements ContinuousDistribution, Copyable&lt;ParetoDist&gt; {
+    /**
+     * Version of the serialized form of this class.
+     */
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * Name of the scale parameter used in error messages.
+     */
+    private static final String XM_NAME = &quot;xm&quot;;
+
+    /**
+     * Name of the shape parameter used in error messages.
+     */
+    private static final String ALPHA_NAME = &quot;alpha&quot;;
+
+    /**
+     * Scale parameter, that is, the minimum value of the random variable.
+     */
+    private double xm;
+
+    /**
+     * Shape parameter.
+     */
+    private double alpha;
+
+    /**
+     * Constructor.
+     *
+     * @param xm    scale parameter, that is, the minimum value of the random variable.
+     * @param alpha shape parameter.
+     * @throws IllegalArgumentException if {@code xm} or {@code alpha} are not finite or not greater than zero.
+     */
+<span class="fc" id="L69">    public ParetoDist(final double xm, final double alpha) {</span>
+<span class="fc" id="L70">        this.xm = DistributionValidator.requirePositive(xm, XM_NAME);</span>
+<span class="fc" id="L71">        this.alpha = DistributionValidator.requirePositive(alpha, ALPHA_NAME);</span>
+<span class="fc" id="L72">    }</span>
+
+    /**
+     * Copy constructor.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+<span class="fc" id="L80">    public ParetoDist(final ParetoDist other) {</span>
+<span class="fc" id="L81">        xm = other.xm;</span>
+<span class="fc" id="L82">        alpha = other.alpha;</span>
+<span class="fc" id="L83">    }</span>
+
+    /**
+     * Gets the scale parameter.
+     *
+     * @return the minimum value of the random variable.
+     */
+    public double getXm() {
+<span class="fc" id="L91">        return xm;</span>
+    }
+
+    /**
+     * Sets the scale parameter.
+     *
+     * @param xm minimum value of the random variable.
+     * @throws IllegalArgumentException if {@code xm} is not finite or not greater than zero.
+     */
+    public void setXm(final double xm) {
+<span class="fc" id="L101">        this.xm = DistributionValidator.requirePositive(xm, XM_NAME);</span>
+<span class="fc" id="L102">    }</span>
+
+    /**
+     * Gets the shape parameter.
+     *
+     * @return the shape parameter.
+     */
+    public double getAlpha() {
+<span class="fc" id="L110">        return alpha;</span>
+    }
+
+    /**
+     * Sets the shape parameter.
+     *
+     * @param alpha shape parameter.
+     * @throws IllegalArgumentException if {@code alpha} is not finite or not greater than zero.
+     */
+    public void setAlpha(final double alpha) {
+<span class="fc" id="L120">        this.alpha = DistributionValidator.requirePositive(alpha, ALPHA_NAME);</span>
+<span class="fc" id="L121">    }</span>
+
+    /**
+     * Evaluates the probability density function of a Pareto distribution. At {@code x = xm} it is {@code alpha / xm}.
+     *
+     * @param x     value where the density is evaluated.
+     * @param xm    scale parameter, that is, the minimum value of the random variable.
+     * @param alpha shape parameter.
+     * @return density at {@code x}.
+     * @throws IllegalArgumentException if {@code xm} or {@code alpha} are not finite or not greater than zero.
+     */
+    public static double p(final double x, final double xm, final double alpha) {
+<span class="fc" id="L133">        validate(xm, alpha);</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        if (x &lt; xm) {</span>
+<span class="fc" id="L135">            return 0.0;</span>
+        }
+        // NaN is not lower than xm and propagates through the computation
+<span class="fc" id="L138">        return alpha * Math.exp(-alpha * logRatio(x, xm)) / x;</span>
+    }
+
+    /**
+     * Evaluates the probability density function of this distribution.
+     *
+     * @param x value where the density is evaluated.
+     * @return density at {@code x}.
+     */
+    @Override
+    public double p(final double x) {
+<span class="fc" id="L149">        return p(x, xm, alpha);</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function of a Pareto distribution.
+     *
+     * @param x     value where the c.d.f. is evaluated.
+     * @param xm    scale parameter, that is, the minimum value of the random variable.
+     * @param alpha shape parameter.
+     * @return probability of the random variable being lower than or equal to {@code x}.
+     * @throws IllegalArgumentException if {@code xm} or {@code alpha} are not finite or not greater than zero.
+     */
+    public static double cdf(final double x, final double xm, final double alpha) {
+<span class="fc" id="L162">        validate(xm, alpha);</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">        if (x &lt; xm) {</span>
+<span class="fc" id="L164">            return 0.0;</span>
+        }
+<span class="fc" id="L166">        return -Math.expm1(-alpha * logRatio(x, xm));</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function of this distribution.
+     *
+     * @param x value where the c.d.f. is evaluated.
+     * @return probability of the random variable being lower than or equal to {@code x}.
+     */
+    @Override
+    public double cdf(final double x) {
+<span class="fc" id="L177">        return cdf(x, xm, alpha);</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of a Pareto distribution, that is
+     * {@code xm * (1 - p)^(-1 / alpha)}.
+     *
+     * @param p     probability, between 0 and 1 (both excluded).
+     * @param xm    scale parameter, that is, the minimum value of the random variable.
+     * @param alpha shape parameter.
+     * @return value whose c.d.f. is {@code p}.
+     * @throws IllegalArgumentException if {@code p} is outside its domain, or {@code xm} or {@code alpha} are not
+     *                                  finite or not greater than zero.
+     */
+    public static double invcdf(final double p, final double xm, final double alpha) {
+<span class="fc" id="L192">        validate(xm, alpha);</span>
+<span class="fc" id="L193">        DistributionValidator.requireProbability(p);</span>
+<span class="fc" id="L194">        return xm * Math.exp(-Math.log1p(-p) / alpha);</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of this distribution.
+     *
+     * @param p probability, between 0 and 1 (both excluded).
+     * @return value whose c.d.f. is {@code p}.
+     * @throws IllegalArgumentException if {@code p} is outside its domain.
+     */
+    @Override
+    public double invcdf(final double p) {
+<span class="fc" id="L206">        return invcdf(p, xm, alpha);</span>
+    }
+
+    /**
+     * Gets the mean of this distribution.
+     *
+     * @return the mean, or {@link Double#POSITIVE_INFINITY} if {@code alpha &lt;= 1}.
+     */
+    @Override
+    public double getMean() {
+<span class="fc bfc" id="L216" title="All 2 branches covered.">        if (alpha &lt;= 1.0) {</span>
+<span class="fc" id="L217">            return Double.POSITIVE_INFINITY;</span>
+        }
+<span class="fc" id="L219">        return xm * (alpha / (alpha - 1.0));</span>
+    }
+
+    /**
+     * Gets the variance of this distribution.
+     *
+     * @return the variance, or {@link Double#POSITIVE_INFINITY} if {@code alpha &lt;= 2}.
+     */
+    @Override
+    public double getVariance() {
+<span class="fc bfc" id="L229" title="All 2 branches covered.">        if (alpha &lt;= 2.0) {</span>
+<span class="fc" id="L230">            return Double.POSITIVE_INFINITY;</span>
+        }
+<span class="fc" id="L232">        final var factor = xm / (alpha - 1.0);</span>
+<span class="fc" id="L233">        return factor * factor * (alpha / (alpha - 2.0));</span>
+    }
+
+    /**
+     * Creates a deep copy of this instance.
+     *
+     * @return a new instance with the same parameters.
+     */
+    @Override
+    public ParetoDist copy() {
+<span class="fc" id="L243">        return new ParetoDist(this);</span>
+    }
+
+    /**
+     * Replaces the state of this instance with the state of provided instance.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+    @Override
+    public void copyFrom(final ParetoDist other) {
+<span class="fc" id="L254">        xm = other.xm;</span>
+<span class="fc" id="L255">        alpha = other.alpha;</span>
+<span class="fc" id="L256">    }</span>
+
+    /**
+     * Copies the state of this instance into provided instance.
+     *
+     * @param result instance where the copy is stored.
+     * @throws NullPointerException if {@code result} is {@code null}.
+     */
+    @Override
+    public void copyTo(final ParetoDist result) {
+<span class="fc" id="L266">        result.copyFrom(this);</span>
+<span class="fc" id="L267">    }</span>
+
+    /**
+     * Validates the parameters of the distribution.
+     *
+     * @param xm    scale parameter, that is, the minimum value of the random variable.
+     * @param alpha shape parameter.
+     * @throws IllegalArgumentException if {@code xm} or {@code alpha} are not finite or not greater than zero.
+     */
+    private static void validate(final double xm, final double alpha) {
+<span class="fc" id="L277">        DistributionValidator.requirePositive(xm, XM_NAME);</span>
+<span class="fc" id="L278">        DistributionValidator.requirePositive(alpha, ALPHA_NAME);</span>
+<span class="fc" id="L279">    }</span>
+
+    /**
+     * Computes {@code log(x / xm)} keeping precision when {@code x} is close to {@code xm}.
+     *
+     * @param x  value not lower than {@code xm}.
+     * @param xm scale parameter.
+     * @return the logarithm of the quotient.
+     */
+    private static double logRatio(final double x, final double xm) {
+<span class="fc" id="L289">        final var result = Math.log1p((x - xm) / xm);</span>
+        // the quotient overflows when x and xm differ in too many orders of magnitude
+<span class="fc bfc" id="L291" title="All 2 branches covered.">        return Double.isInfinite(result) ? Math.log(x) - Math.log(xm) : result;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

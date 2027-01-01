@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ExponentialEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">ExponentialEstimator.java</span></div><h1>ExponentialEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Optional;
+
+/**
+ * Maximum likelihood estimator of an {@link ExponentialDist}: its rate is the inverse of the mean of the samples. It
+ * cannot be fitted if there are no samples, any of them is negative, or the inverse of their mean is not finite, as
+ * when all of them are zero.
+ */
+<span class="fc" id="L25">final class ExponentialEstimator implements DistributionEstimator&lt;ExponentialDist&gt; {</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public DistributionType getType() {
+<span class="fc" id="L32">        return DistributionType.EXPONENTIAL;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Optional&lt;ExponentialDist&gt; estimate(final SampleSummary samples) {
+        // comparisons with NaN, obtained when there are no samples, are false
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (!(samples.min() &gt;= 0.0)) {</span>
+<span class="fc" id="L42">            return Optional.empty();</span>
+        }
+<span class="fc" id="L44">        final var beta = 1.0 / samples.mean();</span>
+<span class="pc bpc" id="L45" title="1 of 4 branches missed.">        return beta &gt; 0.0 &amp;&amp; Double.isFinite(beta) ? Optional.of(new ExponentialDist(beta)) : Optional.empty();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double logP(final double x, final ExponentialDist distribution) {
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (!(x &gt;= 0.0)) {</span>
+<span class="fc" id="L54">            return Double.NEGATIVE_INFINITY;</span>
+        }
+<span class="fc" id="L56">        final var beta = distribution.getBeta();</span>
+<span class="fc" id="L57">        return Math.log(beta) - beta * x;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double cdf(final double x, final ExponentialDist distribution) {
+<span class="fc" id="L65">        return distribution.cdf(x);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TriangularDist.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">TriangularDist.java</span></div><h1>TriangularDist.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Triangular distribution with minimum {@code a}, maximum {@code b} and mode {@code c}, where {@code a &lt; b} and
+ * {@code a &lt;= c &lt;= b}.
+ * &lt;p&gt;
+ * The support is {@code [a, b]}. The density is {@code 2 (x - a) / ((b - a) (c - a))} for {@code a &lt;= x &lt; c},
+ * {@code 2 / (b - a)} at {@code x = c} and {@code 2 (b - x) / ((b - a) (b - c))} for {@code c &lt; x &lt;= b}. The degenerate
+ * modes {@code c = a} and {@code c = b} are supported.
+ * &lt;/p&gt;
+ */
+public final class TriangularDist implements ContinuousDistribution, Copyable&lt;TriangularDist&gt; {
+
+    /**
+     * Version of the serialized form of this class.
+     */
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * Divisor of the mean.
+     */
+    private static final double MEAN_DIVISOR = 3.0;
+
+    /**
+     * Divisor of the variance expressed as the sum of the squared differences between parameters.
+     */
+    private static final double VARIANCE_DIVISOR = 36.0;
+
+    /**
+     * Minimum of the support.
+     */
+    private double a;
+
+    /**
+     * Maximum of the support.
+     */
+    private double b;
+
+    /**
+     * Mode.
+     */
+    private double c;
+
+    /**
+     * Constructor.
+     *
+     * @param a minimum of the support.
+     * @param b maximum of the support.
+     * @param c mode.
+     * @throws IllegalArgumentException if a parameter is not finite, a is not lower than b, b - a overflows or c
+     *                                  is not between a and b.
+     */
+<span class="fc" id="L68">    public TriangularDist(final double a, final double b, final double c) {</span>
+<span class="fc" id="L69">        setParameters(a, b, c);</span>
+<span class="fc" id="L70">    }</span>
+
+    /**
+     * Copy constructor.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+<span class="fc" id="L78">    public TriangularDist(final TriangularDist other) {</span>
+<span class="fc" id="L79">        copyFrom(other);</span>
+<span class="fc" id="L80">    }</span>
+
+    /**
+     * Gets the minimum of the support.
+     *
+     * @return the minimum.
+     */
+    public double getA() {
+<span class="fc" id="L88">        return a;</span>
+    }
+
+    /**
+     * Gets the maximum of the support.
+     *
+     * @return the maximum.
+     */
+    public double getB() {
+<span class="fc" id="L97">        return b;</span>
+    }
+
+    /**
+     * Gets the mode.
+     *
+     * @return the mode.
+     */
+    public double getC() {
+<span class="fc" id="L106">        return c;</span>
+    }
+
+    /**
+     * Sets all the parameters at once. If they are not valid, this instance is left unmodified.
+     *
+     * @param newA minimum of the support.
+     * @param newB maximum of the support.
+     * @param newC mode.
+     * @throws IllegalArgumentException if a parameter is not finite, a is not lower than b, b - a overflows or c
+     *                                  is not between a and b.
+     */
+    public void setParameters(final double newA, final double newB, final double newC) {
+<span class="fc" id="L119">        validate(newA, newB, newC);</span>
+<span class="fc" id="L120">        a = newA;</span>
+<span class="fc" id="L121">        b = newB;</span>
+<span class="fc" id="L122">        c = newC;</span>
+<span class="fc" id="L123">    }</span>
+
+    /**
+     * Evaluates the probability density function (p.d.f.) of a triangular distribution.
+     *
+     * @param x value where the p.d.f. is evaluated.
+     * @param a minimum of the support.
+     * @param b maximum of the support.
+     * @param c mode.
+     * @return density at {@code x}.
+     * @throws IllegalArgumentException if a parameter is not finite, a is not lower than b, b - a overflows or c
+     *                                  is not between a and b.
+     */
+    public static double p(final double x, final double a, final double b, final double c) {
+<span class="fc" id="L137">        validate(a, b, c);</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">        if (Double.isNaN(x)) {</span>
+<span class="fc" id="L139">            return Double.NaN;</span>
+        }
+<span class="fc bfc" id="L141" title="All 4 branches covered.">        if (x &lt; a || x &gt; b) {</span>
+<span class="fc" id="L142">            return 0.0;</span>
+        }
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (x &lt; c) {</span>
+<span class="fc" id="L145">            return 2.0 * ((x - a) / (c - a)) / (b - a);</span>
+        }
+<span class="fc bfc" id="L147" title="All 2 branches covered.">        if (x &gt; c) {</span>
+<span class="fc" id="L148">            return 2.0 * ((b - x) / (b - c)) / (b - a);</span>
+        }
+<span class="fc" id="L150">        return 2.0 / (b - a);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double p(final double x) {
+<span class="fc" id="L158">        return p(x, a, b, c);</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function (c.d.f.) of a triangular distribution, which is
+     * {@code (x - a)^2 / ((b - a) (c - a))} for {@code a &lt; x &lt;= c} and {@code 1 - (b - x)^2 / ((b - a) (b - c))} for
+     * {@code c &lt; x &lt; b}.
+     *
+     * @param x value where the c.d.f. is evaluated.
+     * @param a minimum of the support.
+     * @param b maximum of the support.
+     * @param c mode.
+     * @return probability of being lower than or equal to {@code x}.
+     * @throws IllegalArgumentException if a parameter is not finite, a is not lower than b, b - a overflows or c
+     *                                  is not between a and b.
+     */
+    public static double cdf(final double x, final double a, final double b, final double c) {
+<span class="fc" id="L175">        validate(a, b, c);</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        if (Double.isNaN(x)) {</span>
+<span class="fc" id="L177">            return Double.NaN;</span>
+        }
+<span class="fc bfc" id="L179" title="All 2 branches covered.">        if (x &lt;= a) {</span>
+<span class="fc" id="L180">            return 0.0;</span>
+        }
+<span class="fc bfc" id="L182" title="All 2 branches covered.">        if (x &gt;= b) {</span>
+<span class="fc" id="L183">            return 1.0;</span>
+        }
+<span class="fc" id="L185">        final var width = b - a;</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">        if (x &lt;= c) {</span>
+<span class="fc" id="L187">            return (x - a) / width * ((x - a) / (c - a));</span>
+        }
+        // Rearrangement of the upper branch as a sum of non-negative terms, so that it does not cancel.
+<span class="fc" id="L190">        return (c - a + (x - c) * ((b - c + (b - x)) / (b - c))) / width;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double cdf(final double x) {
+<span class="fc" id="L198">        return cdf(x, a, b, c);</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of a triangular distribution.
+     *
+     * @param p probability, between 0 and 1 (both excluded).
+     * @param a minimum of the support.
+     * @param b maximum of the support.
+     * @param c mode.
+     * @return value {@code x} for which the c.d.f. is equal to {@code p}.
+     * @throws IllegalArgumentException if p is outside its domain, a parameter is not finite, a is not lower than b,
+     *                                  b - a overflows or c is not between a and b.
+     */
+    public static double invcdf(final double p, final double a, final double b, final double c) {
+<span class="fc" id="L213">        validate(a, b, c);</span>
+<span class="fc" id="L214">        DistributionValidator.requireProbability(p);</span>
+
+<span class="fc" id="L216">        final var width = b - a;</span>
+<span class="fc" id="L217">        final var modeProbability = (c - a) / width;</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">        if (p &lt;= modeProbability) {</span>
+<span class="fc" id="L219">            return a + Math.sqrt(p) * Math.sqrt(width) * Math.sqrt(c - a);</span>
+        }
+        // Rationalized form of b - sqrt((1 - p) (b - a) (b - c)), which does not cancel close to the mode.
+<span class="fc" id="L222">        return c + (p * width - (c - a)) / (1.0 + Math.sqrt((1.0 - p) * (width / (b - c))));</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double invcdf(final double p) {
+<span class="fc" id="L230">        return invcdf(p, a, b, c);</span>
+    }
+
+    /**
+     * Gets the mean, {@code (a + b + c) / 3}.
+     *
+     * @return the mean.
+     */
+    @Override
+    public double getMean() {
+<span class="fc" id="L240">        return (a + b + c) / MEAN_DIVISOR;</span>
+    }
+
+    /**
+     * Gets the variance, {@code (a^2 + b^2 + c^2 - a b - a c - b c) / 18}.
+     *
+     * @return the variance.
+     */
+    @Override
+    public double getVariance() {
+        // Equivalent expression based on differences, which does not cancel when parameters are far from zero.
+<span class="fc" id="L251">        final var ab = b - a;</span>
+<span class="fc" id="L252">        final var ac = c - a;</span>
+<span class="fc" id="L253">        final var cb = b - c;</span>
+<span class="fc" id="L254">        return (ab * ab + ac * ac + cb * cb) / VARIANCE_DIVISOR;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public TriangularDist copy() {
+<span class="fc" id="L262">        return new TriangularDist(this);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void copyFrom(final TriangularDist other) {
+<span class="fc" id="L270">        a = other.a;</span>
+<span class="fc" id="L271">        b = other.b;</span>
+<span class="fc" id="L272">        c = other.c;</span>
+<span class="fc" id="L273">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void copyTo(final TriangularDist result) {
+<span class="fc" id="L280">        result.copyFrom(this);</span>
+<span class="fc" id="L281">    }</span>
+
+    /**
+     * Validates the parameters of the distribution.
+     *
+     * @param a minimum of the support.
+     * @param b maximum of the support.
+     * @param c mode.
+     * @throws IllegalArgumentException if a parameter is not finite, a is not lower than b, b - a overflows or c
+     *                                  is not between a and b.
+     */
+    private static void validate(final double a, final double b, final double c) {
+<span class="fc" id="L293">        DistributionValidator.requireFinite(a, &quot;a&quot;);</span>
+<span class="fc" id="L294">        DistributionValidator.requireFinite(b, &quot;b&quot;);</span>
+<span class="fc" id="L295">        DistributionValidator.requireFinite(c, &quot;c&quot;);</span>
+        // the width must be positive (a &lt; b) and must not overflow
+<span class="fc" id="L297">        DistributionValidator.requirePositive(b - a, &quot;b - a&quot;);</span>
+<span class="fc bfc" id="L298" title="All 4 branches covered.">        if (c &lt; a || c &gt; b) {</span>
+<span class="fc" id="L299">            throw new IllegalArgumentException(&quot;c must be between a and b&quot;);</span>
+        }
+<span class="fc" id="L301">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

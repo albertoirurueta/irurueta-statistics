@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CauchyEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">CauchyEstimator.java</span></div><h1>CauchyEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Optional;
+
+/**
+ * Maximum likelihood estimator of {@link CauchyDist}, found numerically on standardized samples.
+ * &lt;p&gt;
+ * The likelihood is unbounded when at least half of the samples are equal, so that no estimate exists then.
+ */
+<span class="fc" id="L25">final class CauchyEstimator implements DistributionEstimator&lt;CauchyDist&gt; {</span>
+
+    /**
+     * Starting scale of standardized samples: half of their interquartile range.
+     */
+    private static final double START_SCALE = 0.5;
+
+    /**
+     * Initial displacement of the search.
+     */
+    private static final double STEP = 0.25;
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public DistributionType getType() {
+<span class="fc" id="L42">        return DistributionType.CAUCHY;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Optional&lt;CauchyDist&gt; estimate(final SampleSummary samples) throws MaxIterationsExceededException {
+<span class="fc" id="L50">        final var standardized = StandardizedSamples.of(samples);</span>
+<span class="fc bfc" id="L51" title="All 4 branches covered.">        if (standardized.isEmpty() || 2 * samples.maxWeight() &gt;= samples.getCount()) {</span>
+<span class="fc" id="L52">            return Optional.empty();</span>
+        }
+
+        // parameters are the location and the logarithm of the scale
+<span class="fc" id="L56">        final var data = standardized.get();</span>
+<span class="fc" id="L57">        final var solution = LikelihoodMinimizer.minimize(</span>
+                v -&gt; {
+<span class="fc" id="L59">                    final var scale = Math.exp(v[1]);</span>
+<span class="fc" id="L60">                    return v[1] + data.mean(z -&gt; logOnePlusSquare((z - v[0]) / scale));</span>
+                },
+<span class="fc" id="L62">                new double[]{STEP, STEP}, new double[]{0.0, Math.log(START_SCALE)});</span>
+
+<span class="fc" id="L64">        final var mu = data.location(solution[0]);</span>
+<span class="fc" id="L65">        final var sig = data.scale(Math.exp(solution[1]));</span>
+<span class="pc bpc" id="L66" title="3 of 6 branches missed.">        return Double.isFinite(mu) &amp;&amp; sig &gt; 0.0 &amp;&amp; Double.isFinite(sig)</span>
+<span class="pc" id="L67">                ? Optional.of(new CauchyDist(mu, sig)) : Optional.empty();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double logP(final double x, final CauchyDist distribution) {
+<span class="fc" id="L75">        final var sig = distribution.getSig();</span>
+<span class="fc" id="L76">        return -Math.log(Math.PI * sig) - logOnePlusSquare((x - distribution.getMu()) / sig);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double cdf(final double x, final CauchyDist distribution) {
+<span class="fc" id="L84">        return distribution.cdf(x);</span>
+    }
+
+    /**
+     * Computes the logarithm of {@code 1 + t^2} without overflow.
+     *
+     * @param t value.
+     * @return logarithm of {@code 1 + t^2}.
+     */
+    private static double logOnePlusSquare(final double t) {
+<span class="fc" id="L94">        final var u = Math.abs(t);</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (u &lt;= 1.0) {</span>
+<span class="fc" id="L96">            return Math.log1p(u * u);</span>
+        }
+<span class="fc" id="L98">        final var inverse = 1.0 / u;</span>
+<span class="fc" id="L99">        return 2.0 * Math.log(u) + Math.log1p(inverse * inverse);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

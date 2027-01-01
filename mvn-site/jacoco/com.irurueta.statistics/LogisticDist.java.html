@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LogisticDist.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">LogisticDist.java</span></div><h1>LogisticDist.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Logistic distribution with mean {@code mu} and standard deviation {@code sig}, as defined in Numerical Recipes
+ * 3rd ed. section 6.14.4. Its support is the whole real line.
+ * &lt;p&gt;
+ * With {@code z = pi (x - mu) / (sqrt(3) sig)}:
+ * &lt;/p&gt;
+ * &lt;ul&gt;
+ *     &lt;li&gt;density: {@code p(x) = pi e^(-z) / (sqrt(3) sig (1 + e^(-z))^2)}&lt;/li&gt;
+ *     &lt;li&gt;cumulative distribution: {@code cdf(x) = 1 / (1 + e^(-z))}&lt;/li&gt;
+ *     &lt;li&gt;inverse cumulative distribution: {@code invcdf(p) = mu + (sqrt(3) sig / pi) log(p / (1 - p))}&lt;/li&gt;
+ *     &lt;li&gt;mean: {@code mu}&lt;/li&gt;
+ *     &lt;li&gt;variance: {@code sig^2}&lt;/li&gt;
+ * &lt;/ul&gt;
+ * &lt;p&gt;
+ * Note that {@code sig} is the standard deviation, not the scale parameter {@code s = sig sqrt(3) / pi} often used to
+ * define this distribution.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Instances are serializable and can be deep copied following the contract of {@link Copyable}. They are not
+ * thread-safe.
+ * &lt;/p&gt;
+ */
+public final class LogisticDist implements ContinuousDistribution, Copyable&lt;LogisticDist&gt; {
+    /**
+     * Version of the serialized form of this class.
+     */
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * Ratio between the scale parameter of the distribution and its standard deviation.
+     */
+<span class="fc" id="L49">    private static final double SCALE_FACTOR = Math.sqrt(3.0) / Math.PI;</span>
+
+    /**
+     * Lowest probability for which the inverse c.d.f. is computed around the median.
+     */
+    private static final double CENTRAL_MIN_PROBABILITY = 0.25;
+
+    /**
+     * Highest probability for which the inverse c.d.f. is computed around the median.
+     */
+    private static final double CENTRAL_MAX_PROBABILITY = 0.75;
+
+    /**
+     * Name of the mean parameter, used in error messages.
+     */
+    private static final String MU_NAME = &quot;mu&quot;;
+
+    /**
+     * Name of the standard deviation parameter, used in error messages.
+     */
+    private static final String SIG_NAME = &quot;sig&quot;;
+
+    /**
+     * Mean of the distribution.
+     */
+    private double mu;
+
+    /**
+     * Standard deviation of the distribution.
+     */
+    private double sig;
+
+    /**
+     * Constructor.
+     *
+     * @param mu  mean of the distribution. Must be finite.
+     * @param sig standard deviation of the distribution. Must be finite and greater than zero.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+<span class="fc" id="L88">    public LogisticDist(final double mu, final double sig) {</span>
+<span class="fc" id="L89">        this.mu = DistributionValidator.requireFinite(mu, MU_NAME);</span>
+<span class="fc" id="L90">        this.sig = DistributionValidator.requirePositive(sig, SIG_NAME);</span>
+<span class="fc" id="L91">    }</span>
+
+    /**
+     * Copy constructor.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+<span class="fc" id="L99">    public LogisticDist(final LogisticDist other) {</span>
+<span class="fc" id="L100">        mu = other.mu;</span>
+<span class="fc" id="L101">        sig = other.sig;</span>
+<span class="fc" id="L102">    }</span>
+
+    /**
+     * Gets the location parameter of the distribution, which is its mean.
+     *
+     * @return mean of the distribution.
+     */
+    public double getMu() {
+<span class="fc" id="L110">        return mu;</span>
+    }
+
+    /**
+     * Sets the location parameter of the distribution, which is its mean.
+     *
+     * @param mu mean of the distribution. Must be finite.
+     * @throws IllegalArgumentException if {@code mu} is not finite (this instance is left unmodified).
+     */
+    public void setMu(final double mu) {
+<span class="fc" id="L120">        this.mu = DistributionValidator.requireFinite(mu, MU_NAME);</span>
+<span class="fc" id="L121">    }</span>
+
+    /**
+     * Gets the standard deviation of the distribution.
+     *
+     * @return standard deviation of the distribution.
+     */
+    public double getSig() {
+<span class="fc" id="L129">        return sig;</span>
+    }
+
+    /**
+     * Sets the standard deviation of the distribution.
+     *
+     * @param sig standard deviation of the distribution. Must be finite and greater than zero.
+     * @throws IllegalArgumentException if {@code sig} is invalid (this instance is left unmodified).
+     */
+    public void setSig(final double sig) {
+<span class="fc" id="L139">        this.sig = DistributionValidator.requirePositive(sig, SIG_NAME);</span>
+<span class="fc" id="L140">    }</span>
+
+    /**
+     * Evaluates the probability density function of a logistic distribution.
+     *
+     * @param x   value where the density is evaluated.
+     * @param mu  mean of the distribution. Must be finite.
+     * @param sig standard deviation of the distribution. Must be finite and greater than zero.
+     * @return density at {@code x}, 0 at infinity or {@code NaN} if {@code x} is {@code NaN}.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+    public static double p(final double x, final double mu, final double sig) {
+<span class="fc" id="L152">        DistributionValidator.requireFinite(mu, MU_NAME);</span>
+<span class="fc" id="L153">        DistributionValidator.requirePositive(sig, SIG_NAME);</span>
+
+<span class="fc" id="L155">        final var scale = SCALE_FACTOR * sig;</span>
+        // the density is symmetric, so the decaying exponential is used to avoid overflow
+<span class="fc" id="L157">        final var e = Math.exp(-Math.abs((x - mu) / scale));</span>
+<span class="fc" id="L158">        final var denominator = 1.0 + e;</span>
+<span class="fc" id="L159">        return e / (denominator * denominator) / scale;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double p(final double x) {
+<span class="fc" id="L167">        return p(x, mu, sig);</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function of a logistic distribution.
+     *
+     * @param x   value where the c.d.f. is evaluated.
+     * @param mu  mean of the distribution. Must be finite.
+     * @param sig standard deviation of the distribution. Must be finite and greater than zero.
+     * @return probability of being lower than or equal to {@code x}, or {@code NaN} if {@code x} is {@code NaN}.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+    public static double cdf(final double x, final double mu, final double sig) {
+<span class="fc" id="L180">        DistributionValidator.requireFinite(mu, MU_NAME);</span>
+<span class="fc" id="L181">        DistributionValidator.requirePositive(sig, SIG_NAME);</span>
+
+<span class="fc" id="L183">        final var z = (x - mu) / (SCALE_FACTOR * sig);</span>
+<span class="fc" id="L184">        final var e = Math.exp(-Math.abs(z));</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">        return (z &gt;= 0.0 ? 1.0 : e) / (1.0 + e);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double cdf(final double x) {
+<span class="fc" id="L193">        return cdf(x, mu, sig);</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of a logistic distribution.
+     *
+     * @param p   probability, between 0 and 1 (both excluded).
+     * @param mu  mean of the distribution. Must be finite.
+     * @param sig standard deviation of the distribution. Must be finite and greater than zero.
+     * @return value whose c.d.f. is {@code p}.
+     * @throws IllegalArgumentException if {@code p} or any parameter is invalid.
+     */
+    public static double invcdf(final double p, final double mu, final double sig) {
+<span class="fc" id="L206">        DistributionValidator.requireProbability(p);</span>
+<span class="fc" id="L207">        DistributionValidator.requireFinite(mu, MU_NAME);</span>
+<span class="fc" id="L208">        DistributionValidator.requirePositive(sig, SIG_NAME);</span>
+
+<span class="fc" id="L210">        return mu + SCALE_FACTOR * sig * logit(p);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double invcdf(final double p) {
+<span class="fc" id="L218">        return invcdf(p, mu, sig);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double getMean() {
+<span class="fc" id="L226">        return mu;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double getVariance() {
+<span class="fc" id="L234">        return sig * sig;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public LogisticDist copy() {
+<span class="fc" id="L242">        return new LogisticDist(this);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void copyFrom(final LogisticDist other) {
+<span class="fc" id="L250">        mu = other.mu;</span>
+<span class="fc" id="L251">        sig = other.sig;</span>
+<span class="fc" id="L252">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void copyTo(final LogisticDist result) {
+<span class="fc" id="L259">        result.copyFrom(this);</span>
+<span class="fc" id="L260">    }</span>
+
+    /**
+     * Computes {@code log(p / (1 - p))} without losing relative precision near the median, where it vanishes.
+     *
+     * @param p probability, between 0 and 1 (both excluded).
+     * @return the log-odds of {@code p}.
+     */
+    private static double logit(final double p) {
+<span class="fc bfc" id="L269" title="All 4 branches covered.">        if (p &gt;= CENTRAL_MIN_PROBABILITY &amp;&amp; p &lt;= CENTRAL_MAX_PROBABILITY) {</span>
+            // 2 p - 1 is exact in this range
+<span class="fc" id="L271">            return Math.log1p((2.0 * p - 1.0) / (1.0 - p));</span>
+        }
+<span class="fc" id="L273">        return Math.log(p) - Math.log1p(-p);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

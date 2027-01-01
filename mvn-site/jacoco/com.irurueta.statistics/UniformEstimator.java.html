@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UniformEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">UniformEstimator.java</span></div><h1>UniformEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Optional;
+
+/**
+ * Maximum likelihood estimator of a {@link UniformDist}: its limits are the minimum and maximum samples. It cannot be
+ * fitted if there are no samples, all of them are equal, or the width of their range is not finite.
+ */
+<span class="fc" id="L24">final class UniformEstimator implements DistributionEstimator&lt;UniformDist&gt; {</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public DistributionType getType() {
+<span class="fc" id="L31">        return DistributionType.UNIFORM;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Optional&lt;UniformDist&gt; estimate(final SampleSummary samples) {
+<span class="fc" id="L39">        final var a = samples.min();</span>
+<span class="fc" id="L40">        final var b = samples.max();</span>
+        // comparisons with NaN, obtained when there are no samples, are false
+<span class="fc bfc" id="L42" title="All 4 branches covered.">        return a &lt; b &amp;&amp; Double.isFinite(b - a) ? Optional.of(new UniformDist(a, b)) : Optional.empty();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double logP(final double x, final UniformDist distribution) {
+<span class="fc" id="L50">        final var a = distribution.getA();</span>
+<span class="fc" id="L51">        final var b = distribution.getB();</span>
+<span class="fc bfc" id="L52" title="All 4 branches covered.">        return x &gt;= a &amp;&amp; x &lt;= b ? -Math.log(b - a) : Double.NEGATIVE_INFINITY;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double cdf(final double x, final UniformDist distribution) {
+<span class="fc" id="L60">        return distribution.cdf(x);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

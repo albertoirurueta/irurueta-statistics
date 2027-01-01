@@ -1,0 +1,558 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SampleSummary.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">SampleSummary.java</span></div><h1>SampleSummary.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Arrays;
+import java.util.function.DoubleUnaryOperator;
+
+/**
+ * Summary of a set of samples using bounded memory: distinct values in ascending order, each with the number of
+ * samples having it.
+ * &lt;p&gt;
+ * The summary is exact while the number of distinct values does not exceed its capacity. Above that, neighbouring
+ * values are merged into their weighted mean, following the idea of the t-digest algorithm (T. Dunning and O. Ertl,
+ * &quot;Computing extremely accurate quantiles using t-digests&quot;, 2019): the number of samples that a merged point may hold
+ * is proportional to {@code q (1 - q)}, {@code q} being its cumulative fraction, so that points are finer towards both
+ * tails. The minimum and the maximum are always kept exactly.
+ * &lt;p&gt;
+ * A merged point also keeps the range and the sum of squared deviations of its samples. {@link #sum} uses them to
+ * replace the point by two points inside that range having the same mean and variance, which removes the error of
+ * second order made by evaluating a function only at the mean. That error grows with the number of samples, and
+ * depends on the function, so it would otherwise bias the comparison of the likelihoods of different distributions.
+ * &lt;p&gt;
+ * New values are gathered in a buffer of the size of the capacity, which is merged into the points only when it is
+ * full. Reading the summary works on a merged copy, so it never changes later results: the same samples added in the
+ * same order always produce the same points. Memory is {@code O(capacity)} and adding a value takes amortized
+ * {@code O(log capacity)} time.
+ * &lt;p&gt;
+ * Instances are not thread safe.
+ */
+final class SampleSummary {
+
+    /**
+     * Default maximum number of points.
+     */
+    static final int DEFAULT_CAPACITY = 16384;
+
+    /**
+     * Minimum allowed capacity.
+     */
+    static final int MIN_CAPACITY = 100;
+
+    /**
+     * Factor relating the logarithm of the count with the initial size limit of merged points.
+     */
+    private static final double SCALE_FACTOR = 4.0;
+
+    /**
+     * Maximum number of points.
+     */
+    private final int capacity;
+
+    /**
+     * Values added since the last time the buffer was full.
+     */
+    private final double[] buffer;
+
+    /**
+     * Number of values held by the buffer.
+     */
+    private int bufferSize;
+
+    /**
+     * Total number of added samples.
+     */
+    private long count;
+
+    /**
+     * Points containing all samples except those in the buffer.
+     */
+<span class="fc" id="L83">    private Points points = new Points(new double[0], new long[0], new double[0], new double[0], new double[0], true);</span>
+
+    /**
+     * Cached points containing all samples, or {@code null} if it has to be computed again.
+     */
+<span class="fc" id="L88">    private Points view = points;</span>
+
+    /**
+     * Creates a summary with {@link #DEFAULT_CAPACITY}.
+     */
+    SampleSummary() {
+<span class="fc" id="L94">        this(DEFAULT_CAPACITY);</span>
+<span class="fc" id="L95">    }</span>
+
+    /**
+     * Creates a summary.
+     *
+     * @param capacity maximum number of points.
+     * @throws IllegalArgumentException if capacity is lower than {@link #MIN_CAPACITY}.
+     */
+<span class="fc" id="L103">    SampleSummary(final int capacity) {</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (capacity &lt; MIN_CAPACITY) {</span>
+<span class="fc" id="L105">            throw new IllegalArgumentException(&quot;capacity must be at least &quot; + MIN_CAPACITY);</span>
+        }
+<span class="fc" id="L107">        this.capacity = capacity;</span>
+<span class="fc" id="L108">        buffer = new double[capacity];</span>
+<span class="fc" id="L109">    }</span>
+
+    /**
+     * Adds a sample. {@code -0.0} is considered equal to {@code 0.0}.
+     *
+     * @param value sample to be added. The caller must have checked that it is finite.
+     */
+    void add(final double value) {
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        buffer[bufferSize] = value == 0.0 ? 0.0 : value;</span>
+<span class="fc" id="L118">        bufferSize++;</span>
+<span class="fc" id="L119">        count++;</span>
+<span class="fc" id="L120">        view = null;</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        if (bufferSize == capacity) {</span>
+<span class="fc" id="L122">            points = view();</span>
+<span class="fc" id="L123">            bufferSize = 0;</span>
+        }
+<span class="fc" id="L125">    }</span>
+
+    /**
+     * Gets the number of added samples.
+     *
+     * @return number of samples.
+     */
+    long getCount() {
+<span class="fc" id="L133">        return count;</span>
+    }
+
+    /**
+     * Gets the number of weighted points.
+     *
+     * @return number of points, never larger than the capacity.
+     */
+    int size() {
+<span class="fc" id="L142">        return view().values().length;</span>
+    }
+
+    /**
+     * Gets the value of a point. Points are sorted in ascending order.
+     *
+     * @param i position of the point, from 0 to {@code size() - 1}.
+     * @return value of the point.
+     * @throws ArrayIndexOutOfBoundsException if the position is out of range.
+     */
+    double value(final int i) {
+<span class="fc" id="L153">        return view().values()[i];</span>
+    }
+
+    /**
+     * Gets the number of samples of a point.
+     *
+     * @param i position of the point, from 0 to {@code size() - 1}.
+     * @return weight of the point.
+     * @throws ArrayIndexOutOfBoundsException if the position is out of range.
+     */
+    long weight(final int i) {
+<span class="fc" id="L164">        return view().weights()[i];</span>
+    }
+
+    /**
+     * Gets the smallest sample.
+     *
+     * @return minimum, or NaN if there are no samples.
+     */
+    double min() {
+<span class="fc bfc" id="L173" title="All 2 branches covered.">        return count == 0 ? Double.NaN : value(0);</span>
+    }
+
+    /**
+     * Gets the largest sample.
+     *
+     * @return maximum, or NaN if there are no samples.
+     */
+    double max() {
+<span class="fc bfc" id="L182" title="All 2 branches covered.">        return count == 0 ? Double.NaN : value(size() - 1);</span>
+    }
+
+    /**
+     * Gets the mean of the samples. It does not overflow for large values.
+     *
+     * @return mean, or NaN if there are no samples.
+     */
+    double mean() {
+<span class="fc bfc" id="L191" title="All 2 branches covered.">        if (count == 0) {</span>
+<span class="fc" id="L192">            return Double.NaN;</span>
+        }
+<span class="fc" id="L194">        final var current = view();</span>
+<span class="fc" id="L195">        final var total = (double) count;</span>
+<span class="fc" id="L196">        final var accumulator = new Accumulator();</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">        for (var i = 0; i &lt; current.values().length; i++) {</span>
+<span class="fc" id="L198">            accumulator.add(current.values()[i] * (current.weights()[i] / total));</span>
+        }
+        // rounding must not take the mean out of the range of the samples
+<span class="fc" id="L201">        return Math.max(min(), Math.min(max(), accumulator.get()));</span>
+    }
+
+    /**
+     * Gets the variance of the samples, dividing by their number.
+     *
+     * @return variance, {@code +Infinity} if it overflows, or NaN if there are no samples.
+     */
+    double variance() {
+<span class="fc bfc" id="L210" title="All 2 branches covered.">        if (count == 0) {</span>
+<span class="fc" id="L211">            return Double.NaN;</span>
+        }
+<span class="fc" id="L213">        final var current = view();</span>
+<span class="fc" id="L214">        final var mean = mean();</span>
+<span class="fc" id="L215">        final var total = (double) count;</span>
+<span class="fc" id="L216">        final var accumulator = new Accumulator();</span>
+<span class="fc bfc" id="L217" title="All 2 branches covered.">        for (var i = 0; i &lt; current.values().length; i++) {</span>
+<span class="fc" id="L218">            final var diff = current.values()[i] - mean;</span>
+<span class="fc" id="L219">            accumulator.add(diff * (current.weights()[i] / total) * diff);</span>
+        }
+<span class="fc" id="L221">        return accumulator.get();</span>
+    }
+
+    /**
+     * Gets the median of the samples.
+     *
+     * @return median, or NaN if there are no samples.
+     */
+    double median() {
+<span class="fc" id="L230">        return quantile(0.5);</span>
+    }
+
+    /**
+     * Gets a quantile of the samples, interpolating linearly between the two nearest ones.
+     *
+     * @param p probability, between 0 and 1, both included.
+     * @return quantile, or NaN if there are no samples.
+     * @throws IllegalArgumentException if p is NaN or out of range.
+     */
+    double quantile(final double p) {
+<span class="fc bfc" id="L241" title="All 4 branches covered.">        if (!(p &gt;= 0.0 &amp;&amp; p &lt;= 1.0)) {</span>
+<span class="fc" id="L242">            throw new IllegalArgumentException(&quot;p must be between 0.0 and 1.0&quot;);</span>
+        }
+<span class="fc bfc" id="L244" title="All 2 branches covered.">        if (count == 0) {</span>
+<span class="fc" id="L245">            return Double.NaN;</span>
+        }
+<span class="fc" id="L247">        final var position = p * (count - 1);</span>
+<span class="fc" id="L248">        final var lower = (long) position;</span>
+<span class="fc" id="L249">        final var fraction = position - lower;</span>
+<span class="fc" id="L250">        final var low = sample(lower);</span>
+<span class="fc" id="L251">        final var high = sample(Math.min(lower + 1, count - 1));</span>
+<span class="fc bfc" id="L252" title="All 2 branches covered.">        return low == high ? low : low * (1.0 - fraction) + high * fraction;</span>
+    }
+
+    /**
+     * Gets the largest number of samples held by one point.
+     *
+     * @return largest weight, 0 if there are no samples.
+     */
+    long maxWeight() {
+<span class="fc" id="L261">        return Arrays.stream(view().weights()).max().orElse(0L);</span>
+    }
+
+    /**
+     * Indicates whether the points are exactly the distinct samples.
+     *
+     * @return false once different values have been merged, true otherwise.
+     */
+    boolean isExact() {
+<span class="fc" id="L270">        return view().exact();</span>
+    }
+
+    /**
+     * Computes the sum over all samples of a function, using compensated summation. The function is evaluated once
+     * at every point holding equal samples. At a merged point it is evaluated at two points inside the range of the
+     * merged samples, having their mean and variance, so that the result is exact for polynomials of second degree.
+     *
+     * @param f function.
+     * @return sum of the values of the function over all samples.
+     */
+    double sum(final DoubleUnaryOperator f) {
+<span class="fc" id="L282">        final var current = view();</span>
+<span class="fc" id="L283">        final var accumulator = new Accumulator();</span>
+<span class="fc bfc" id="L284" title="All 2 branches covered.">        for (var i = 0; i &lt; current.values().length; i++) {</span>
+<span class="fc" id="L285">            accumulator.add(current.weights()[i] * average(f, current, i));</span>
+        }
+<span class="fc" id="L287">        return accumulator.get();</span>
+    }
+
+    /**
+     * Averages a function over the samples of a point. A merged point is replaced by the points
+     * {@code m - s t} and {@code m + s / t}, with probabilities {@code 1 / (1 + t^2)} and {@code t^2 / (1 + t^2)},
+     * which have the mean {@code m} and the standard deviation {@code s} of its samples for any {@code t}. The value
+     * of {@code t} closest to one keeping both points inside the range of the samples is used; it always exists,
+     * because the variance of values in a range is at most the product of the distances from the mean to its ends.
+     *
+     * @param f       function.
+     * @param current points of the summary.
+     * @param i       position of the point.
+     * @return average of the function.
+     */
+    private static double average(final DoubleUnaryOperator f, final Points current, final int i) {
+<span class="fc" id="L303">        final var mean = current.values()[i];</span>
+<span class="fc" id="L304">        final var low = current.lows()[i];</span>
+<span class="fc" id="L305">        final var high = current.highs()[i];</span>
+<span class="fc" id="L306">        final var deviation = Math.sqrt(current.spreads()[i] / current.weights()[i]);</span>
+<span class="pc bpc" id="L307" title="3 of 8 branches missed.">        if (!(deviation &gt; 0.0 &amp;&amp; Double.isFinite(deviation) &amp;&amp; low &lt; mean &amp;&amp; mean &lt; high)) {</span>
+<span class="fc" id="L308">            return f.applyAsDouble(mean);</span>
+        }
+
+<span class="fc" id="L311">        final var t = Math.min(Math.max(1.0, deviation / (high - mean)), (mean - low) / deviation);</span>
+<span class="fc" id="L312">        final var lower = Math.max(low, mean - deviation * t);</span>
+<span class="fc" id="L313">        final var upper = Math.min(high, mean + deviation / t);</span>
+<span class="fc" id="L314">        final var lowerProbability = 1.0 / (1.0 + t * t);</span>
+<span class="fc" id="L315">        return lowerProbability * f.applyAsDouble(lower) + (1.0 - lowerProbability) * f.applyAsDouble(upper);</span>
+    }
+
+    /**
+     * Gets the points containing all samples, without modifying the state that determines later results.
+     *
+     * @return the points.
+     */
+    private Points view() {
+<span class="fc bfc" id="L324" title="All 2 branches covered.">        if (view == null) {</span>
+<span class="fc" id="L325">            final var merged = mergeBuffer();</span>
+<span class="fc bfc" id="L326" title="All 2 branches covered.">            view = merged.values().length &gt; capacity ? compress(merged) : merged;</span>
+        }
+<span class="fc" id="L328">        return view;</span>
+    }
+
+    /**
+     * Merges the buffered values with the points, joining equal values.
+     *
+     * @return the merged points, which might exceed the capacity.
+     */
+    private Points mergeBuffer() {
+        // the order of the buffer is irrelevant, so it can be sorted in place
+<span class="fc" id="L338">        Arrays.sort(buffer, 0, bufferSize);</span>
+<span class="fc" id="L339">        final var oldValues = points.values();</span>
+<span class="fc" id="L340">        final var oldWeights = points.weights();</span>
+<span class="fc" id="L341">        final var values = new double[oldValues.length + bufferSize];</span>
+<span class="fc" id="L342">        final var weights = new long[values.length];</span>
+<span class="fc" id="L343">        final var spreads = new double[values.length];</span>
+<span class="fc" id="L344">        final var lows = new double[values.length];</span>
+<span class="fc" id="L345">        final var highs = new double[values.length];</span>
+<span class="fc" id="L346">        var size = 0;</span>
+<span class="fc" id="L347">        var i = 0;</span>
+<span class="fc" id="L348">        var j = 0;</span>
+<span class="fc bfc" id="L349" title="All 4 branches covered.">        while (i &lt; oldValues.length || j &lt; bufferSize) {</span>
+            final double value;
+            final long weight;
+            final double spread;
+            final double low;
+            final double high;
+<span class="fc bfc" id="L355" title="All 6 branches covered.">            if (j &gt;= bufferSize || i &lt; oldValues.length &amp;&amp; oldValues[i] &lt;= buffer[j]) {</span>
+<span class="fc" id="L356">                value = oldValues[i];</span>
+<span class="fc" id="L357">                weight = oldWeights[i];</span>
+<span class="fc" id="L358">                spread = points.spreads()[i];</span>
+<span class="fc" id="L359">                low = points.lows()[i];</span>
+<span class="fc" id="L360">                high = points.highs()[i];</span>
+<span class="fc" id="L361">                i++;</span>
+            } else {
+<span class="fc" id="L363">                value = buffer[j];</span>
+<span class="fc" id="L364">                weight = 1L;</span>
+<span class="fc" id="L365">                spread = 0.0;</span>
+<span class="fc" id="L366">                low = value;</span>
+<span class="fc" id="L367">                high = value;</span>
+<span class="fc" id="L368">                j++;</span>
+            }
+<span class="fc bfc" id="L370" title="All 4 branches covered.">            if (size &gt; 0 &amp;&amp; values[size - 1] == value) {</span>
+                // both have the same mean, so their sums of squared deviations are added
+<span class="fc" id="L372">                weights[size - 1] += weight;</span>
+<span class="fc" id="L373">                spreads[size - 1] += spread;</span>
+<span class="fc" id="L374">                lows[size - 1] = Math.min(lows[size - 1], low);</span>
+<span class="fc" id="L375">                highs[size - 1] = Math.max(highs[size - 1], high);</span>
+            } else {
+<span class="fc" id="L377">                values[size] = value;</span>
+<span class="fc" id="L378">                weights[size] = weight;</span>
+<span class="fc" id="L379">                spreads[size] = spread;</span>
+<span class="fc" id="L380">                lows[size] = low;</span>
+<span class="fc" id="L381">                highs[size] = high;</span>
+<span class="fc" id="L382">                size++;</span>
+            }
+<span class="fc" id="L384">        }</span>
+<span class="fc" id="L385">        return new Points(Arrays.copyOf(values, size), Arrays.copyOf(weights, size), Arrays.copyOf(spreads, size),</span>
+<span class="fc" id="L386">                Arrays.copyOf(lows, size), Arrays.copyOf(highs, size), points.exact());</span>
+    }
+
+    /**
+     * Merges neighbouring points until at most half of the capacity remains.
+     *
+     * @param source points to be merged, containing all samples.
+     * @return the merged points.
+     */
+    private Points compress(final Points source) {
+<span class="fc" id="L396">        final var target = capacity / 2;</span>
+<span class="fc" id="L397">        var scale = SCALE_FACTOR * Math.log(count) / target;</span>
+<span class="fc" id="L398">        var result = cluster(source, scale);</span>
+<span class="pc bpc" id="L399" title="1 of 2 branches missed.">        while (result.values().length &gt; target) {</span>
+<span class="nc" id="L400">            scale *= 2.0;</span>
+<span class="nc" id="L401">            result = cluster(source, scale);</span>
+        }
+<span class="fc" id="L403">        return result;</span>
+    }
+
+    /**
+     * Makes one pass merging neighbouring points while the size limit allows it. The first and last points are kept.
+     *
+     * @param source points to be merged, containing all samples.
+     * @param scale  factor multiplying {@code q (1 - q) count} to obtain the size limit of a merged point.
+     * @return the merged points.
+     */
+    private Points cluster(final Points source, final double scale) {
+<span class="fc" id="L414">        final var last = source.values().length - 1;</span>
+<span class="fc" id="L415">        final var values = new double[last + 1];</span>
+<span class="fc" id="L416">        final var weights = new long[last + 1];</span>
+<span class="fc" id="L417">        final var spreads = new double[last + 1];</span>
+<span class="fc" id="L418">        final var lows = new double[last + 1];</span>
+<span class="fc" id="L419">        final var highs = new double[last + 1];</span>
+<span class="fc" id="L420">        source.copyTo(0, new Points(values, weights, spreads, lows, highs, false), 0);</span>
+<span class="fc" id="L421">        var size = 1;</span>
+        // number of samples before the point being built
+<span class="fc" id="L423">        var before = weights[0];</span>
+<span class="fc" id="L424">        var value = source.values()[1];</span>
+<span class="fc" id="L425">        var weight = source.weights()[1];</span>
+<span class="fc" id="L426">        var spread = source.spreads()[1];</span>
+<span class="fc" id="L427">        var low = source.lows()[1];</span>
+<span class="fc" id="L428">        var high = source.highs()[1];</span>
+<span class="fc bfc" id="L429" title="All 2 branches covered.">        for (var i = 2; i &lt; last; i++) {</span>
+<span class="fc" id="L430">            final var nextValue = source.values()[i];</span>
+<span class="fc" id="L431">            final var nextWeight = source.weights()[i];</span>
+<span class="fc" id="L432">            final var total = weight + nextWeight;</span>
+<span class="fc" id="L433">            final var q = (before + 0.5 * total) / count;</span>
+<span class="fc bfc" id="L434" title="All 2 branches covered.">            if (total &lt;= scale * q * (1.0 - q) * count) {</span>
+<span class="fc" id="L435">                final var fraction = (double) nextWeight / total;</span>
+<span class="fc" id="L436">                final var mean = Math.min(nextValue, value * (1.0 - fraction) + nextValue * fraction);</span>
+                // squared deviations are referred to the new mean
+<span class="fc" id="L438">                final var shift = mean - value;</span>
+<span class="fc" id="L439">                final var nextShift = nextValue - mean;</span>
+<span class="fc" id="L440">                spread += source.spreads()[i] + weight * shift * shift + nextWeight * nextShift * nextShift;</span>
+<span class="fc" id="L441">                low = Math.min(low, source.lows()[i]);</span>
+<span class="fc" id="L442">                high = Math.max(high, source.highs()[i]);</span>
+<span class="fc" id="L443">                value = mean;</span>
+<span class="fc" id="L444">                weight = total;</span>
+<span class="fc" id="L445">            } else {</span>
+<span class="fc" id="L446">                values[size] = value;</span>
+<span class="fc" id="L447">                weights[size] = weight;</span>
+<span class="fc" id="L448">                spreads[size] = spread;</span>
+<span class="fc" id="L449">                lows[size] = low;</span>
+<span class="fc" id="L450">                highs[size] = high;</span>
+<span class="fc" id="L451">                size++;</span>
+<span class="fc" id="L452">                before += weight;</span>
+<span class="fc" id="L453">                value = nextValue;</span>
+<span class="fc" id="L454">                weight = nextWeight;</span>
+<span class="fc" id="L455">                spread = source.spreads()[i];</span>
+<span class="fc" id="L456">                low = source.lows()[i];</span>
+<span class="fc" id="L457">                high = source.highs()[i];</span>
+            }
+        }
+<span class="fc" id="L460">        values[size] = value;</span>
+<span class="fc" id="L461">        weights[size] = weight;</span>
+<span class="fc" id="L462">        spreads[size] = spread;</span>
+<span class="fc" id="L463">        lows[size] = low;</span>
+<span class="fc" id="L464">        highs[size] = high;</span>
+<span class="fc" id="L465">        size++;</span>
+<span class="fc" id="L466">        source.copyTo(last, new Points(values, weights, spreads, lows, highs, false), size);</span>
+<span class="fc" id="L467">        size++;</span>
+<span class="fc" id="L468">        return new Points(Arrays.copyOf(values, size), Arrays.copyOf(weights, size), Arrays.copyOf(spreads, size),</span>
+<span class="fc" id="L469">                Arrays.copyOf(lows, size), Arrays.copyOf(highs, size), false);</span>
+    }
+
+    /**
+     * Gets a sample by its position in ascending order.
+     *
+     * @param index position of the sample, from 0 to {@code count - 1}.
+     * @return value of the point containing the sample.
+     */
+    private double sample(final long index) {
+<span class="fc" id="L479">        final var current = view();</span>
+<span class="fc" id="L480">        var i = 0;</span>
+<span class="fc" id="L481">        var cumulative = current.weights()[0];</span>
+<span class="fc bfc" id="L482" title="All 2 branches covered.">        while (cumulative &lt;= index) {</span>
+<span class="fc" id="L483">            i++;</span>
+<span class="fc" id="L484">            cumulative += current.weights()[i];</span>
+        }
+<span class="fc" id="L486">        return current.values()[i];</span>
+    }
+
+    /**
+     * Weighted points in ascending order.
+     *
+     * @param values  distinct values of the points: the mean of the samples of each one.
+     * @param weights number of samples of each point.
+     * @param spreads sum of the squared deviations of the samples of each point from its value.
+     * @param lows    smallest sample of each point.
+     * @param highs   largest sample of each point.
+     * @param exact   false if different values have been merged.
+     */
+<span class="fc" id="L499">    private record Points(double[] values, long[] weights, double[] spreads, double[] lows, double[] highs,</span>
+                          boolean exact) {
+
+        /**
+         * Copies one point into other points.
+         *
+         * @param from   position of the point to be copied.
+         * @param target points to copy to.
+         * @param to     position to copy to.
+         */
+        private void copyTo(final int from, final Points target, final int to) {
+<span class="fc" id="L510">            target.values[to] = values[from];</span>
+<span class="fc" id="L511">            target.weights[to] = weights[from];</span>
+<span class="fc" id="L512">            target.spreads[to] = spreads[from];</span>
+<span class="fc" id="L513">            target.lows[to] = lows[from];</span>
+<span class="fc" id="L514">            target.highs[to] = highs[from];</span>
+<span class="fc" id="L515">        }</span>
+    }
+
+    /**
+     * Compensated (Neumaier) summation.
+     */
+    private static final class Accumulator {
+
+        /**
+         * Current sum.
+         */
+        private double total;
+
+        /**
+         * Accumulated rounding error.
+         */
+        private double error;
+
+        /**
+         * Adds a term.
+         *
+         * @param term term to be added.
+         */
+        private void add(final double term) {
+<span class="fc" id="L539">            final var next = total + term;</span>
+<span class="fc bfc" id="L540" title="All 2 branches covered.">            if (Math.abs(total) &gt;= Math.abs(term)) {</span>
+<span class="fc" id="L541">                error += total - next + term;</span>
+            } else {
+<span class="fc" id="L543">                error += term - next + total;</span>
+            }
+<span class="fc" id="L545">            total = next;</span>
+<span class="fc" id="L546">        }</span>
+
+        /**
+         * Gets the compensated sum.
+         *
+         * @return the sum, without compensation if it is not finite.
+         */
+        private double get() {
+<span class="fc bfc" id="L554" title="All 2 branches covered.">            return Double.isFinite(total) ? total + error : total;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" class="nr-chart" role="img">
+<title>Geometric distribution: probability mass</title>
+<desc>Probability mass function of the geometric distribution for (q = 0.2), (q = 0.5), (q = 0.8).</desc>
+
+<style>
+  .nr-chart { --grid: #e1e0d9; --baseline: #c3c2b7; --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  }
+  :root[data-theme="dark"] .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  .nr-chart .grid { stroke: var(--grid); stroke-width: 1; }
+  .nr-chart .baseline { stroke: var(--baseline); stroke-width: 1.25; }
+  .nr-chart .tick-label { fill: var(--muted); font-size: 12px; }
+  .nr-chart .axis-label { fill: var(--text-secondary); font-size: 13px; }
+  .nr-chart .title { fill: var(--text-primary); font-size: 15px; font-weight: 600; }
+  .nr-chart .curve-label { fill: var(--text-secondary); font-size: 12.5px; font-weight: 600; }
+  .nr-chart .asymptote { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+</style>
+
+<text x="56" y="18" class="title">Geometric distribution: probability mass</text>
+<line x1="56.00" y1="34.00" x2="84.00" y2="34.00" stroke="#2a78d6" stroke-width="2.25"/>
+<circle cx="70.00" cy="34.00" r="3.20" fill="#2a78d6"/>
+<text x="90.00" y="38.00" class="curve-label">q = 0.2</text>
+<line x1="157.00" y1="34.00" x2="185.00" y2="34.00" stroke="#1baf7a" stroke-width="2.25" stroke-dasharray="9 4"/>
+<rect x="167.80" y="30.80" width="6.40" height="6.40" fill="#1baf7a"/>
+<text x="191.00" y="38.00" class="curve-label">q = 0.5</text>
+<line x1="258.00" y1="34.00" x2="286.00" y2="34.00" stroke="#eda100" stroke-width="2.25" stroke-dasharray="2 4"/>
+<path d="M272.00,29.52 L276.48,34.00 L272.00,38.48 L267.52,34.00 Z" fill="#eda100"/>
+<text x="292.00" y="38.00" class="curve-label">q = 0.8</text>
+<line x1="79.08" y1="52.00" x2="79.08" y2="376.00" class="grid"/>
+<text x="79.08" y="394" class="tick-label" text-anchor="middle">0</text>
+<line x1="171.38" y1="52.00" x2="171.38" y2="376.00" class="grid"/>
+<text x="171.38" y="394" class="tick-label" text-anchor="middle">2</text>
+<line x1="263.69" y1="52.00" x2="263.69" y2="376.00" class="grid"/>
+<text x="263.69" y="394" class="tick-label" text-anchor="middle">4</text>
+<line x1="356.00" y1="52.00" x2="356.00" y2="376.00" class="grid"/>
+<text x="356.00" y="394" class="tick-label" text-anchor="middle">6</text>
+<line x1="448.31" y1="52.00" x2="448.31" y2="376.00" class="grid"/>
+<text x="448.31" y="394" class="tick-label" text-anchor="middle">8</text>
+<line x1="540.62" y1="52.00" x2="540.62" y2="376.00" class="grid"/>
+<text x="540.62" y="394" class="tick-label" text-anchor="middle">10</text>
+<line x1="632.92" y1="52.00" x2="632.92" y2="376.00" class="grid"/>
+<text x="632.92" y="394" class="tick-label" text-anchor="middle">12</text>
+<line x1="56.00" y1="376.00" x2="656.00" y2="376.00" class="grid"/>
+<text x="48.00" y="380.00" class="tick-label" text-anchor="end">0</text>
+<line x1="56.00" y1="299.76" x2="656.00" y2="299.76" class="grid"/>
+<text x="48.00" y="303.76" class="tick-label" text-anchor="end">0.2</text>
+<line x1="56.00" y1="223.53" x2="656.00" y2="223.53" class="grid"/>
+<text x="48.00" y="227.53" class="tick-label" text-anchor="end">0.4</text>
+<line x1="56.00" y1="147.29" x2="656.00" y2="147.29" class="grid"/>
+<text x="48.00" y="151.29" class="tick-label" text-anchor="end">0.6</text>
+<line x1="56.00" y1="71.06" x2="656.00" y2="71.06" class="grid"/>
+<text x="48.00" y="75.06" class="tick-label" text-anchor="end">0.8</text>
+<line x1="56.00" y1="376.00" x2="656.00" y2="376.00" class="baseline"/>
+<line x1="79.08" y1="52.00" x2="79.08" y2="376.00" class="baseline"/>
+<text x="356.00" y="414" class="axis-label" text-anchor="middle">k</text>
+<text x="14" y="214.00" class="axis-label" text-anchor="middle" transform="rotate(-90 14 214.00)">p(k)</text>
+<path d="M68.92,376.00 L68.92,299.76" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<circle cx="68.92" cy="299.76" r="3.50" fill="#2a78d6"/>
+<path d="M115.08,376.00 L115.08,315.01" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<circle cx="115.08" cy="315.01" r="3.50" fill="#2a78d6"/>
+<path d="M161.23,376.00 L161.23,327.21" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<circle cx="161.23" cy="327.21" r="3.50" fill="#2a78d6"/>
+<path d="M207.38,376.00 L207.38,336.97" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<circle cx="207.38" cy="336.97" r="3.50" fill="#2a78d6"/>
+<path d="M253.54,376.00 L253.54,344.77" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<circle cx="253.54" cy="344.77" r="3.50" fill="#2a78d6"/>
+<path d="M299.69,376.00 L299.69,351.02" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<circle cx="299.69" cy="351.02" r="3.50" fill="#2a78d6"/>
+<path d="M345.85,376.00 L345.85,356.02" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<circle cx="345.85" cy="356.02" r="3.50" fill="#2a78d6"/>
+<path d="M392.00,376.00 L392.00,360.01" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<circle cx="392.00" cy="360.01" r="3.50" fill="#2a78d6"/>
+<path d="M438.15,376.00 L438.15,363.21" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<circle cx="438.15" cy="363.21" r="3.50" fill="#2a78d6"/>
+<path d="M484.31,376.00 L484.31,365.77" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<circle cx="484.31" cy="365.77" r="3.50" fill="#2a78d6"/>
+<path d="M530.46,376.00 L530.46,367.81" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<circle cx="530.46" cy="367.81" r="3.50" fill="#2a78d6"/>
+<path d="M576.62,376.00 L576.62,369.45" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<circle cx="576.62" cy="369.45" r="3.50" fill="#2a78d6"/>
+<path d="M622.77,376.00 L622.77,370.76" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<circle cx="622.77" cy="370.76" r="3.50" fill="#2a78d6"/>
+<path d="M79.08,376.00 L79.08,185.41" fill="none" stroke="#1baf7a" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="9 4"/>
+<rect x="75.58" y="181.91" width="7.00" height="7.00" fill="#1baf7a"/>
+<path d="M125.23,376.00 L125.23,280.71" fill="none" stroke="#1baf7a" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="9 4"/>
+<rect x="121.73" y="277.21" width="7.00" height="7.00" fill="#1baf7a"/>
+<path d="M171.38,376.00 L171.38,328.35" fill="none" stroke="#1baf7a" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="9 4"/>
+<rect x="167.88" y="324.85" width="7.00" height="7.00" fill="#1baf7a"/>
+<path d="M217.54,376.00 L217.54,352.18" fill="none" stroke="#1baf7a" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="9 4"/>
+<rect x="214.04" y="348.68" width="7.00" height="7.00" fill="#1baf7a"/>
+<path d="M263.69,376.00 L263.69,364.09" fill="none" stroke="#1baf7a" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="9 4"/>
+<rect x="260.19" y="360.59" width="7.00" height="7.00" fill="#1baf7a"/>
+<path d="M309.85,376.00 L309.85,370.04" fill="none" stroke="#1baf7a" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="9 4"/>
+<rect x="306.35" y="366.54" width="7.00" height="7.00" fill="#1baf7a"/>
+<path d="M356.00,376.00 L356.00,373.02" fill="none" stroke="#1baf7a" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="9 4"/>
+<rect x="352.50" y="369.52" width="7.00" height="7.00" fill="#1baf7a"/>
+<path d="M402.15,376.00 L402.15,374.51" fill="none" stroke="#1baf7a" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="9 4"/>
+<rect x="398.65" y="371.01" width="7.00" height="7.00" fill="#1baf7a"/>
+<path d="M448.31,376.00 L448.31,375.26" fill="none" stroke="#1baf7a" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="9 4"/>
+<rect x="444.81" y="371.76" width="7.00" height="7.00" fill="#1baf7a"/>
+<path d="M89.23,376.00 L89.23,71.06" fill="none" stroke="#eda100" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="2 4"/>
+<path d="M89.23,66.16 L94.13,71.06 L89.23,75.96 L84.33,71.06 Z" fill="#eda100"/>
+<path d="M135.38,376.00 L135.38,315.01" fill="none" stroke="#eda100" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="2 4"/>
+<path d="M135.38,310.11 L140.28,315.01 L135.38,319.91 L130.48,315.01 Z" fill="#eda100"/>
+<path d="M181.54,376.00 L181.54,363.80" fill="none" stroke="#eda100" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="2 4"/>
+<path d="M181.54,358.90 L186.44,363.80 L181.54,368.70 L176.64,363.80 Z" fill="#eda100"/>
+<path d="M227.69,376.00 L227.69,373.56" fill="none" stroke="#eda100" stroke-width="1.75" stroke-linejoin="round" stroke-dasharray="2 4"/>
+<path d="M227.69,368.66 L232.59,373.56 L227.69,378.46 L222.79,373.56 Z" fill="#eda100"/>
+</svg>

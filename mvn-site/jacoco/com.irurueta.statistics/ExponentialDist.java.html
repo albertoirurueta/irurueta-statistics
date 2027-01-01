@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ExponentialDist.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">ExponentialDist.java</span></div><h1>ExponentialDist.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Exponential distribution with rate {@code beta}, supported on {@code x &gt;= 0}.
+ * &lt;p&gt;
+ * The density is {@code p(x) = beta * exp(-beta * x)} and the cumulative distribution function is
+ * {@code cdf(x) = 1 - exp(-beta * x)}. This class is based on Numerical Recipes 3rd ed. section 6.14.5.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Below the support the density and the cumulative distribution function are 0.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Instances are serializable and can be deep copied following the contract of {@link Copyable}.
+ * &lt;/p&gt;
+ */
+public final class ExponentialDist implements ContinuousDistribution, Copyable&lt;ExponentialDist&gt; {
+
+    /**
+     * Version of the serialized form of this class.
+     */
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * Name of the rate parameter, used in error messages.
+     */
+    private static final String BETA_NAME = &quot;beta&quot;;
+
+    /**
+     * Rate of the distribution.
+     */
+    private double beta;
+
+    /**
+     * Constructor.
+     *
+     * @param beta rate of the distribution.
+     * @throws IllegalArgumentException if {@code beta} is not finite and greater than zero.
+     */
+<span class="fc" id="L54">    public ExponentialDist(final double beta) {</span>
+<span class="fc" id="L55">        this.beta = DistributionValidator.requirePositive(beta, BETA_NAME);</span>
+<span class="fc" id="L56">    }</span>
+
+    /**
+     * Copy constructor.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+<span class="fc" id="L64">    public ExponentialDist(final ExponentialDist other) {</span>
+<span class="fc" id="L65">        beta = other.beta;</span>
+<span class="fc" id="L66">    }</span>
+
+    /**
+     * Gets the rate of the distribution.
+     *
+     * @return rate of the distribution.
+     */
+    public double getBeta() {
+<span class="fc" id="L74">        return beta;</span>
+    }
+
+    /**
+     * Sets the rate of the distribution.
+     *
+     * @param beta rate of the distribution.
+     * @throws IllegalArgumentException if {@code beta} is not finite and greater than zero (this instance is left
+     *                                  unmodified).
+     */
+    public void setBeta(final double beta) {
+<span class="fc" id="L85">        this.beta = DistributionValidator.requirePositive(beta, BETA_NAME);</span>
+<span class="fc" id="L86">    }</span>
+
+    /**
+     * Evaluates the probability density function of an exponential distribution,
+     * {@code beta * exp(-beta * x)} for {@code x &gt;= 0} and 0 otherwise.
+     *
+     * @param x    point where the density is evaluated.
+     * @param beta rate of the distribution.
+     * @return density at {@code x}, or {@code NaN} if {@code x} is {@code NaN}.
+     * @throws IllegalArgumentException if {@code beta} is not finite and greater than zero.
+     */
+    public static double p(final double x, final double beta) {
+<span class="fc" id="L98">        DistributionValidator.requirePositive(beta, BETA_NAME);</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (x &lt; 0.0) {</span>
+<span class="fc" id="L100">            return 0.0;</span>
+        }
+<span class="fc" id="L102">        return beta * Math.exp(-beta * x);</span>
+    }
+
+    /**
+     * Evaluates the probability density function of this distribution.
+     *
+     * @param x point where the density is evaluated.
+     * @return density at {@code x}, or {@code NaN} if {@code x} is {@code NaN}.
+     */
+    @Override
+    public double p(final double x) {
+<span class="fc" id="L113">        return p(x, beta);</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function of an exponential distribution,
+     * {@code 1 - exp(-beta * x)} for {@code x &gt; 0} and 0 otherwise.
+     *
+     * @param x    point where the cumulative distribution function is evaluated.
+     * @param beta rate of the distribution.
+     * @return probability of being lower than or equal to {@code x}, or {@code NaN} if {@code x} is {@code NaN}.
+     * @throws IllegalArgumentException if {@code beta} is not finite and greater than zero.
+     */
+    public static double cdf(final double x, final double beta) {
+<span class="fc" id="L126">        DistributionValidator.requirePositive(beta, BETA_NAME);</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        if (x &lt;= 0.0) {</span>
+<span class="fc" id="L128">            return 0.0;</span>
+        }
+<span class="fc" id="L130">        return -Math.expm1(-beta * x);</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function of this distribution.
+     *
+     * @param x point where the cumulative distribution function is evaluated.
+     * @return probability of being lower than or equal to {@code x}, or {@code NaN} if {@code x} is {@code NaN}.
+     */
+    @Override
+    public double cdf(final double x) {
+<span class="fc" id="L141">        return cdf(x, beta);</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of an exponential distribution,
+     * {@code -log(1 - p) / beta}.
+     *
+     * @param p    probability, between 0 and 1 (both excluded).
+     * @param beta rate of the distribution.
+     * @return value whose cumulative distribution function is {@code p}.
+     * @throws IllegalArgumentException if {@code p} is not between 0 and 1 (both excluded), or if {@code beta} is not
+     *                                  finite and greater than zero.
+     */
+    public static double invcdf(final double p, final double beta) {
+<span class="fc" id="L155">        DistributionValidator.requireProbability(p);</span>
+<span class="fc" id="L156">        DistributionValidator.requirePositive(beta, BETA_NAME);</span>
+<span class="fc" id="L157">        return -Math.log1p(-p) / beta;</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of this distribution.
+     *
+     * @param p probability, between 0 and 1 (both excluded).
+     * @return value whose cumulative distribution function is {@code p}.
+     * @throws IllegalArgumentException if {@code p} is not between 0 and 1 (both excluded).
+     */
+    @Override
+    public double invcdf(final double p) {
+<span class="fc" id="L169">        return invcdf(p, beta);</span>
+    }
+
+    /**
+     * Gets the mean of this distribution, {@code 1 / beta}.
+     *
+     * @return the mean.
+     */
+    @Override
+    public double getMean() {
+<span class="fc" id="L179">        return 1.0 / beta;</span>
+    }
+
+    /**
+     * Gets the variance of this distribution, {@code 1 / beta^2}.
+     *
+     * @return the variance.
+     */
+    @Override
+    public double getVariance() {
+<span class="fc" id="L189">        final var mean = getMean();</span>
+<span class="fc" id="L190">        return mean * mean;</span>
+    }
+
+    /**
+     * Creates a deep copy of this instance.
+     *
+     * @return a new instance with the same rate.
+     */
+    @Override
+    public ExponentialDist copy() {
+<span class="fc" id="L200">        return new ExponentialDist(this);</span>
+    }
+
+    /**
+     * Replaces the state of this instance with the state of provided instance.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+    @Override
+    public void copyFrom(final ExponentialDist other) {
+<span class="fc" id="L211">        beta = other.beta;</span>
+<span class="fc" id="L212">    }</span>
+
+    /**
+     * Copies the state of this instance into provided instance. It is equivalent to {@code result.copyFrom(this)}.
+     *
+     * @param result instance where the copy is stored.
+     * @throws NullPointerException if {@code result} is {@code null}.
+     */
+    @Override
+    public void copyTo(final ExponentialDist result) {
+<span class="fc" id="L222">        result.copyFrom(this);</span>
+<span class="fc" id="L223">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

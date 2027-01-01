@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CauchyDist.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">CauchyDist.java</span></div><h1>CauchyDist.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Cauchy (i.e. Lorentzian) distribution with location {@code mu} and scale {@code sig}, having density
+ * {@code p(x) = 1 / (pi * sig * (1 + ((x - mu) / sig)^2))} and support on all real values.
+ * This class is based in code of Numerical Recipes 3rd ed. section 6.14.2.
+ * &lt;p&gt;
+ * The mean and variance of this distribution are undefined.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Instances are serializable and can be deep copied following the contract of {@link Copyable}.
+ * &lt;/p&gt;
+ */
+public final class CauchyDist implements ContinuousDistribution, Copyable&lt;CauchyDist&gt; {
+
+    /**
+     * Version of the serialized form of this class.
+     */
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * Name of the location parameter used in error messages.
+     */
+    private static final String MU_NAME = &quot;mu&quot;;
+
+    /**
+     * Name of the scale parameter used in error messages.
+     */
+    private static final String SIG_NAME = &quot;sig&quot;;
+
+    /**
+     * Probability below which the inverse c.d.f. is computed from the distance to zero.
+     */
+    private static final double LOWER_TAIL = 0.25;
+
+    /**
+     * Probability above which the inverse c.d.f. is computed from the distance to one.
+     */
+    private static final double UPPER_TAIL = 0.75;
+
+    /**
+     * Location (median and mode) of the distribution.
+     */
+    private double mu;
+
+    /**
+     * Scale (half width at half maximum) of the distribution.
+     */
+    private double sig;
+
+    /**
+     * Constructor with location and scale.
+     *
+     * @param mu  location of the distribution, must be finite.
+     * @param sig scale of the distribution, must be finite and greater than zero.
+     * @throws IllegalArgumentException if {@code mu} is not finite, or {@code sig} is not finite and greater than
+     *                                  zero.
+     */
+<span class="fc" id="L74">    public CauchyDist(final double mu, final double sig) {</span>
+<span class="fc" id="L75">        this.mu = DistributionValidator.requireFinite(mu, MU_NAME);</span>
+<span class="fc" id="L76">        this.sig = DistributionValidator.requirePositive(sig, SIG_NAME);</span>
+<span class="fc" id="L77">    }</span>
+
+    /**
+     * Copy constructor.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+<span class="fc" id="L85">    public CauchyDist(final CauchyDist other) {</span>
+<span class="fc" id="L86">        mu = other.mu;</span>
+<span class="fc" id="L87">        sig = other.sig;</span>
+<span class="fc" id="L88">    }</span>
+
+    /**
+     * Gets the location of this distribution.
+     *
+     * @return location of this distribution.
+     */
+    public double getMu() {
+<span class="fc" id="L96">        return mu;</span>
+    }
+
+    /**
+     * Sets the location of this distribution.
+     *
+     * @param mu location of the distribution, must be finite.
+     * @throws IllegalArgumentException if {@code mu} is not finite (this instance is left unmodified).
+     */
+    public void setMu(final double mu) {
+<span class="fc" id="L106">        this.mu = DistributionValidator.requireFinite(mu, MU_NAME);</span>
+<span class="fc" id="L107">    }</span>
+
+    /**
+     * Gets the scale of this distribution.
+     *
+     * @return scale of this distribution.
+     */
+    public double getSig() {
+<span class="fc" id="L115">        return sig;</span>
+    }
+
+    /**
+     * Sets the scale of this distribution.
+     *
+     * @param sig scale of the distribution, must be finite and greater than zero.
+     * @throws IllegalArgumentException if {@code sig} is not finite and greater than zero (this instance is left
+     *                                  unmodified).
+     */
+    public void setSig(final double sig) {
+<span class="fc" id="L126">        this.sig = DistributionValidator.requirePositive(sig, SIG_NAME);</span>
+<span class="fc" id="L127">    }</span>
+
+    /**
+     * Evaluates the probability density function (p.d.f.) {@code 1 / (pi * sig * (1 + z^2))}, where
+     * {@code z = (x - mu) / sig}, of a Cauchy distribution.
+     *
+     * @param x   value where the p.d.f. is evaluated.
+     * @param mu  location of the distribution, must be finite.
+     * @param sig scale of the distribution, must be finite and greater than zero.
+     * @return density at {@code x}, 0 at infinity, or {@code NaN} if {@code x} is {@code NaN}.
+     * @throws IllegalArgumentException if {@code mu} or {@code sig} are not valid.
+     */
+    public static double p(final double x, final double mu, final double sig) {
+<span class="fc" id="L140">        DistributionValidator.requireFinite(mu, MU_NAME);</span>
+<span class="fc" id="L141">        DistributionValidator.requirePositive(sig, SIG_NAME);</span>
+
+<span class="fc" id="L143">        final var z = (x - mu) / sig;</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (Math.abs(z) &lt;= 1.0) {</span>
+<span class="fc" id="L145">            return 1.0 / (Math.PI * sig * (1.0 + z * z));</span>
+        }
+
+        // written in terms of 1 / z so that z * z cannot overflow before dividing by a small scale
+<span class="fc" id="L149">        final var t = 1.0 / z;</span>
+<span class="fc" id="L150">        return t / sig * t / (Math.PI * (1.0 + t * t));</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double p(final double x) {
+<span class="fc" id="L158">        return p(x, mu, sig);</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function (c.d.f.) {@code 0.5 + atan((x - mu) / sig) / pi} of a Cauchy
+     * distribution. It is computed with {@code atan2} to keep precision in the far left tail.
+     *
+     * @param x   value where the c.d.f. is evaluated.
+     * @param mu  location of the distribution, must be finite.
+     * @param sig scale of the distribution, must be finite and greater than zero.
+     * @return probability of being lower than or equal to {@code x}, or {@code NaN} if {@code x} is {@code NaN}.
+     * @throws IllegalArgumentException if {@code mu} or {@code sig} are not valid.
+     */
+    public static double cdf(final double x, final double mu, final double sig) {
+<span class="fc" id="L172">        DistributionValidator.requireFinite(mu, MU_NAME);</span>
+<span class="fc" id="L173">        DistributionValidator.requirePositive(sig, SIG_NAME);</span>
+
+<span class="fc" id="L175">        return Math.atan2(sig, mu - x) / Math.PI;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double cdf(final double x) {
+<span class="fc" id="L183">        return cdf(x, mu, sig);</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function {@code mu + sig * tan(pi * (p - 0.5))} of a Cauchy
+     * distribution. In the tails the equivalent cotangent form is used to keep precision.
+     *
+     * @param p   probability, between 0 and 1 (both excluded).
+     * @param mu  location of the distribution, must be finite.
+     * @param sig scale of the distribution, must be finite and greater than zero.
+     * @return value for which the c.d.f. is equal to {@code p}.
+     * @throws IllegalArgumentException if any argument is not valid.
+     */
+    public static double invcdf(final double p, final double mu, final double sig) {
+<span class="fc" id="L197">        DistributionValidator.requireProbability(p);</span>
+<span class="fc" id="L198">        DistributionValidator.requireFinite(mu, MU_NAME);</span>
+<span class="fc" id="L199">        DistributionValidator.requirePositive(sig, SIG_NAME);</span>
+
+<span class="fc bfc" id="L201" title="All 2 branches covered.">        if (p &lt; LOWER_TAIL) {</span>
+<span class="fc" id="L202">            return mu - sig / Math.tan(Math.PI * p);</span>
+        }
+<span class="fc bfc" id="L204" title="All 2 branches covered.">        if (p &gt; UPPER_TAIL) {</span>
+<span class="fc" id="L205">            return mu + sig / Math.tan(Math.PI * (1.0 - p));</span>
+        }
+<span class="fc" id="L207">        return mu + sig * Math.tan(Math.PI * (p - 0.5));</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double invcdf(final double p) {
+<span class="fc" id="L215">        return invcdf(p, mu, sig);</span>
+    }
+
+    /**
+     * Gets the mean, which is undefined for this distribution.
+     *
+     * @return always {@code NaN}.
+     */
+    @Override
+    public double getMean() {
+<span class="fc" id="L225">        return Double.NaN;</span>
+    }
+
+    /**
+     * Gets the variance, which is undefined for this distribution.
+     *
+     * @return always {@code NaN}.
+     */
+    @Override
+    public double getVariance() {
+<span class="fc" id="L235">        return Double.NaN;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public CauchyDist copy() {
+<span class="fc" id="L243">        return new CauchyDist(this);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void copyFrom(final CauchyDist other) {
+<span class="fc" id="L251">        mu = other.mu;</span>
+<span class="fc" id="L252">        sig = other.sig;</span>
+<span class="fc" id="L253">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void copyTo(final CauchyDist result) {
+<span class="fc" id="L260">        result.copyFrom(this);</span>
+<span class="fc" id="L261">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

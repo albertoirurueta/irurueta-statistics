@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StudentTRandomizer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">StudentTRandomizer.java</span></div><h1>StudentTRandomizer.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Random;
+
+/**
+ * Generates pseudo-random values following a Student t distribution of {@code nu} degrees of freedom, location
+ * {@code mu} and scale {@code sig &gt; 0}, whose support is the whole real line. A value is
+ * {@code mu + sig z / sqrt(g / (nu / 2))}, being {@code z} a Gaussian value and {@code g} a standard gamma value of
+ * shape {@code nu / 2}. The scale factor is computed from the logarithm of {@code g}, which does not underflow for
+ * small degrees of freedom.
+ * &lt;p&gt;
+ * Gamma values are generated with the method of G. Marsaglia and W. W. Tsang, &quot;A simple method for generating gamma
+ * variables&quot;, ACM Transactions on Mathematical Software 26 (2000), as &lt;i&gt;Numerical Recipes, 3rd Edition&lt;/i&gt; does in
+ * section 7.3.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * A value that does not fit in a double, which is frequent for very small degrees of freedom, is returned as
+ * {@link Double#POSITIVE_INFINITY} or {@link Double#NEGATIVE_INFINITY}.
+ * &lt;/p&gt;
+ */
+public final class StudentTRandomizer extends ParametricRandomizer&lt;StudentTDist&gt; {
+
+    /**
+     * Default degrees of freedom.
+     */
+    public static final double DEFAULT_NU = 1.0;
+
+    /**
+     * Default location parameter.
+     */
+    public static final double DEFAULT_MU = 0.0;
+
+    /**
+     * Default scale parameter.
+     */
+    public static final double DEFAULT_SIGMA = 1.0;
+
+    /**
+     * Distribution followed by the generated values, which holds the parameters.
+     */
+    private final StudentTDist distribution;
+
+    /**
+     * Constructor using default parameters.
+     */
+    public StudentTRandomizer() {
+<span class="fc" id="L62">        this(DEFAULT_NU, DEFAULT_MU, DEFAULT_SIGMA);</span>
+<span class="fc" id="L63">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param nu  degrees of freedom, at least {@link StudentTDist#MIN_NU}.
+     * @param mu  location parameter, finite.
+     * @param sig scale parameter, finite and greater than zero.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+    public StudentTRandomizer(final double nu, final double mu, final double sig) {
+<span class="fc" id="L74">        this(new Random(), nu, mu, sig);</span>
+<span class="fc" id="L75">    }</span>
+
+    /**
+     * Constructor using the parameters of a distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    public StudentTRandomizer(final StudentTDist distribution) {
+<span class="fc" id="L84">        this(new Random(), distribution);</span>
+<span class="fc" id="L85">    }</span>
+
+    /**
+     * Constructor using default parameters.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @throws NullPointerException if {@code internalRandom} is {@code null}.
+     */
+    public StudentTRandomizer(final Random internalRandom) {
+<span class="fc" id="L94">        this(internalRandom, DEFAULT_NU, DEFAULT_MU, DEFAULT_SIGMA);</span>
+<span class="fc" id="L95">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param nu             degrees of freedom, at least {@link StudentTDist#MIN_NU}.
+     * @param mu             location parameter, finite.
+     * @param sig            scale parameter, finite and greater than zero.
+     * @throws NullPointerException     if {@code internalRandom} is {@code null}.
+     * @throws IllegalArgumentException if any parameter is invalid.
+     */
+    public StudentTRandomizer(final Random internalRandom, final double nu, final double mu, final double sig) {
+<span class="fc" id="L108">        super(internalRandom);</span>
+<span class="fc" id="L109">        distribution = new StudentTDist(nu, mu, sig);</span>
+<span class="fc" id="L110">    }</span>
+
+    /**
+     * Constructor using the parameters of a distribution, which are copied.
+     *
+     * @param internalRandom instance in charge of generating pseudo-random values.
+     * @param distribution   distribution whose parameters are copied.
+     * @throws NullPointerException if {@code internalRandom} or {@code distribution} is {@code null}.
+     */
+    public StudentTRandomizer(final Random internalRandom, final StudentTDist distribution) {
+<span class="fc" id="L120">        super(internalRandom);</span>
+<span class="fc" id="L121">        this.distribution = new StudentTDist(distribution);</span>
+<span class="fc" id="L122">    }</span>
+
+    /**
+     * Gets the degrees of freedom.
+     *
+     * @return degrees of freedom.
+     */
+    public double getNu() {
+<span class="fc" id="L130">        return distribution.getNu();</span>
+    }
+
+    /**
+     * Sets the degrees of freedom.
+     *
+     * @param nu degrees of freedom, at least {@link StudentTDist#MIN_NU}.
+     * @throws IllegalArgumentException if the value is invalid.
+     */
+    public void setNu(final double nu) {
+<span class="fc" id="L140">        distribution.setNu(nu);</span>
+<span class="fc" id="L141">    }</span>
+
+    /**
+     * Gets the location parameter.
+     *
+     * @return location parameter.
+     */
+    public double getMu() {
+<span class="fc" id="L149">        return distribution.getMu();</span>
+    }
+
+    /**
+     * Sets the location parameter.
+     *
+     * @param mu location parameter, finite.
+     * @throws IllegalArgumentException if the value is invalid.
+     */
+    public void setMu(final double mu) {
+<span class="fc" id="L159">        distribution.setMu(mu);</span>
+<span class="fc" id="L160">    }</span>
+
+    /**
+     * Gets the scale parameter.
+     *
+     * @return scale parameter.
+     */
+    public double getSig() {
+<span class="fc" id="L168">        return distribution.getSig();</span>
+    }
+
+    /**
+     * Sets the scale parameter.
+     *
+     * @param sig scale parameter, finite and greater than zero.
+     * @throws IllegalArgumentException if the value is invalid.
+     */
+    public void setSig(final double sig) {
+<span class="fc" id="L178">        distribution.setSig(sig);</span>
+<span class="fc" id="L179">    }</span>
+
+    /**
+     * Returns the distribution followed by the generated values.
+     *
+     * @return a new instance on each call, holding the parameters of this randomizer.
+     */
+    @Override
+    public StudentTDist getDistribution() {
+<span class="fc" id="L188">        return new StudentTDist(distribution);</span>
+    }
+
+    /**
+     * Sets the parameters of this randomizer to those of the provided distribution, which are copied.
+     *
+     * @param distribution distribution whose parameters are copied.
+     * @throws NullPointerException if {@code distribution} is {@code null}.
+     */
+    @Override
+    public void setDistribution(final StudentTDist distribution) {
+<span class="fc" id="L199">        this.distribution.copyFrom(distribution);</span>
+<span class="fc" id="L200">    }</span>
+
+    /**
+     * Returns next random value following the distribution.
+     *
+     * @return next random value, possibly infinite.
+     */
+    @Override
+    public double nextDouble() {
+<span class="fc" id="L209">        return generate(distribution);</span>
+    }
+
+    /**
+     * Gets the type of this randomizer.
+     *
+     * @return {@link RandomizerType#STUDENT_T_RANDOMIZER}.
+     */
+    @Override
+    public RandomizerType getType() {
+<span class="fc" id="L219">        return RandomizerType.STUDENT_T_RANDOMIZER;</span>
+    }
+
+    /**
+     * Generates a value following the provided distribution, using the internal random.
+     *
+     * @param sampled distribution followed by the generated value, already validated.
+     * @return generated value, in the same range as the values of {@link #nextDouble()}.
+     */
+    @Override
+    protected double generate(final StudentTDist sampled) {
+<span class="fc" id="L230">        final var random = getInternalRandom();</span>
+<span class="fc" id="L231">        final var halfNu = 0.5 * sampled.getNu();</span>
+<span class="fc" id="L232">        final var z = random.nextGaussian();</span>
+<span class="fc" id="L233">        final var logG = GammaSampler.nextLog(random, halfNu);</span>
+<span class="fc" id="L234">        final var mu = sampled.getMu();</span>
+        // avoids multiplying zero by an infinite factor
+<span class="fc bfc" id="L236" title="All 2 branches covered.">        if (z == 0.0) {</span>
+<span class="fc" id="L237">            return mu;</span>
+        }
+<span class="fc" id="L239">        return mu + z * Math.exp(Math.log(sampled.getSig()) + 0.5 * (Math.log(halfNu) - logG));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

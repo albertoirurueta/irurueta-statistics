@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LogBeta.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">LogBeta.java</span></div><h1>LogBeta.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Natural logarithm of the beta function, accurate for large parameters, where the difference of logarithms of the
+ * gamma function cancels and its rounding errors prevent minimizations from converging.
+ */
+final class LogBeta {
+
+    /**
+     * Parameters from this value on are evaluated with Stirling's series.
+     */
+    private static final double LARGE = 30.0;
+
+    /**
+     * Logarithm of the square root of 2 pi.
+     */
+<span class="fc" id="L32">    private static final double LOG_SQRT_TWO_PI = 0.5 * Math.log(2.0 * Math.PI);</span>
+
+    /**
+     * First coefficient of Stirling's series.
+     */
+    private static final double C1 = 1.0 / 12.0;
+
+    /**
+     * Second coefficient of Stirling's series.
+     */
+    private static final double C3 = -1.0 / 360.0;
+
+    /**
+     * Third coefficient of Stirling's series.
+     */
+    private static final double C5 = 1.0 / 1260.0;
+
+    /**
+     * Offset of the exponents of Stirling's formula.
+     */
+    private static final double HALF = 0.5;
+
+    /**
+     * Prevents instantiation of this utility class.
+     */
+    private LogBeta() {
+    }
+
+    /**
+     * Evaluates the logarithm of the beta function.
+     *
+     * @param a first parameter, greater than zero.
+     * @param b second parameter, greater than zero.
+     * @return logarithm of B(a, b).
+     */
+    static double logBeta(final double a, final double b) {
+<span class="fc" id="L68">        final var small = Math.min(a, b);</span>
+<span class="fc" id="L69">        final var large = Math.max(a, b);</span>
+<span class="fc" id="L70">        final var sum = a + b;</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (large &lt; LARGE) {</span>
+<span class="fc" id="L72">            return Gamma.gammln(small) + Gamma.gammln(large) - Gamma.gammln(sum);</span>
+        }
+
+<span class="fc" id="L75">        final var logRatio = Math.log1p(small / large);</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (small &lt; LARGE) {</span>
+<span class="fc" id="L77">            final var difference = small * Math.log(large) + (sum - HALF) * logRatio - small</span>
+<span class="fc" id="L78">                    + correction(sum) - correction(large);</span>
+<span class="fc" id="L79">            return Gamma.gammln(small) - difference;</span>
+        }
+<span class="fc" id="L81">        return LOG_SQRT_TWO_PI + (small - HALF) * Math.log(small / sum) - (large - HALF) * logRatio</span>
+<span class="fc" id="L82">                - HALF * Math.log(sum) + correction(small) + correction(large) - correction(sum);</span>
+    }
+
+    /**
+     * Evaluates the series correcting Stirling's formula.
+     *
+     * @param x argument of the gamma function.
+     * @return correction of the logarithm of the gamma function.
+     */
+    private static double correction(final double x) {
+<span class="fc" id="L92">        final var inverse = 1.0 / x;</span>
+<span class="fc" id="L93">        final var square = inverse * inverse;</span>
+<span class="fc" id="L94">        return inverse * (C1 + square * (C3 + square * C5));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

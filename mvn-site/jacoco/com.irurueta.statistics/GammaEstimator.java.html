@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GammaEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">GammaEstimator.java</span></div><h1>GammaEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Optional;
+
+/**
+ * Maximum likelihood estimator of gamma distributions.
+ * &lt;p&gt;
+ * The shape {@code alpha} is the root of {@code ln(alpha) - digamma(alpha) = ln(mean) - mean(ln x)}, and the rate is
+ * {@code beta = alpha / mean}. Samples must be positive and not all equal.
+ * &lt;/p&gt;
+ */
+<span class="fc" id="L27">final class GammaEstimator implements DistributionEstimator&lt;GammaDist&gt; {</span>
+
+    /**
+     * Smallest shape for which Stirling's series is used instead of the logarithms and gamma functions, whose
+     * differences cancel for large shapes.
+     */
+    private static final double LARGE_SHAPE = 10.0;
+
+    /**
+     * Largest relative distance to a reference for which logarithms of ratios are computed with {@code log1p}.
+     */
+    private static final double CLOSE_RATIO = 0.5;
+
+    /**
+     * Numerator of the lower end of the bracket of the shape, divided by the right-hand side of the equation.
+     */
+    private static final double LOWER_BRACKET = 0.25;
+
+    /**
+     * Numerator of the upper end of the bracket of the shape, divided by the right-hand side of the equation.
+     */
+    private static final double UPPER_BRACKET = 2.0;
+
+    /**
+     * Factor of the reciprocal terms of the asymptotic series.
+     */
+    private static final double HALF = 0.5;
+
+    /**
+     * Smallest shape for which the cumulative distribution function is computed with the approximation of Wilson
+     * and Hilferty, since the incomplete gamma function loses accuracy for huge shapes. Its error is of the order of
+     * the reciprocal of the shape.
+     */
+    private static final double NORMAL_SHAPE = 1e8;
+
+    /**
+     * Exponent of the cube root transformation of Wilson and Hilferty.
+     */
+    private static final double THIRD = 1.0 / 3.0;
+
+    /**
+     * Denominator of the correction of the mean in the approximation of Wilson and Hilferty.
+     */
+    private static final double NINE = 9.0;
+
+    /**
+     * Factor of the square root of the shape in the approximation of Wilson and Hilferty.
+     */
+    private static final double THREE = 3.0;
+
+    /**
+     * Logarithm of the square root of two pi.
+     */
+<span class="fc" id="L80">    private static final double LOG_SQRT_2PI = HALF * Math.log(2.0 * Math.PI);</span>
+
+    /**
+     * Coefficients, for increasing powers of {@code x^-2}, of the series of {@code ln x - digamma(x) - 1 / (2 x)}
+     * once multiplied by {@code x^-2}.
+     */
+<span class="fc" id="L86">    private static final double[] DIGAMMA_SERIES = {</span>
+        1.0 / 12.0, -1.0 / 120.0, 1.0 / 252.0, -1.0 / 240.0, 1.0 / 132.0
+    };
+
+    /**
+     * Coefficients, for increasing powers of {@code x^-2}, of Stirling's series of the logarithm of the gamma
+     * function once multiplied by {@code 1 / x}.
+     */
+<span class="fc" id="L94">    private static final double[] STIRLING_SERIES = {1.0 / 12.0, -1.0 / 360.0, 1.0 / 1260.0, -1.0 / 1680.0};</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public DistributionType getType() {
+<span class="fc" id="L101">        return DistributionType.GAMMA;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Optional&lt;GammaDist&gt; estimate(final SampleSummary samples) throws MaxIterationsExceededException {
+<span class="fc" id="L109">        final var min = samples.min();</span>
+<span class="fc bfc" id="L110" title="All 4 branches covered.">        if (!(min &gt; 0.0 &amp;&amp; samples.max() &gt; min)) {</span>
+<span class="fc" id="L111">            return Optional.empty();</span>
+        }
+
+<span class="fc" id="L114">        final var mean = samples.mean();</span>
+        // the linear term sums zero, and subtracting it cancels the rounding error of the mean
+<span class="fc" id="L116">        final var s = -samples.sum(x -&gt; logRatio(x, mean) - (x - mean) / mean) / samples.getCount();</span>
+<span class="fc" id="L117">        final var upper = UPPER_BRACKET / s;</span>
+<span class="pc bpc" id="L118" title="2 of 4 branches missed.">        if (!(s &gt; 0.0 &amp;&amp; Double.isFinite(upper))) {</span>
+<span class="nc" id="L119">            return Optional.empty();</span>
+        }
+
+        // 1 / (2 a) &lt; ln(a) - digamma(a) &lt; 1 / a, so the root is always bracketed
+<span class="fc" id="L123">        final var alpha = RootFinder.find(a -&gt; logMinusDigamma(a) - s, LOWER_BRACKET / s, upper);</span>
+<span class="fc" id="L124">        final var beta = alpha / mean;</span>
+<span class="pc bpc" id="L125" title="1 of 4 branches missed.">        if (!(beta &gt; 0.0 &amp;&amp; Double.isFinite(beta))) {</span>
+<span class="fc" id="L126">            return Optional.empty();</span>
+        }
+<span class="fc" id="L128">        return Optional.of(new GammaDist(alpha, beta));</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double logP(final double x, final GammaDist distribution) {
+<span class="fc" id="L136">        final var alpha = distribution.getAlpha();</span>
+<span class="fc" id="L137">        final var beta = distribution.getBeta();</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">        if (x &gt; 0.0) {</span>
+<span class="fc" id="L139">            return logDensity(x, alpha, beta);</span>
+        }
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        return x &lt; 0.0 ? Double.NEGATIVE_INFINITY : Math.log(distribution.p(x));</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double cdf(final double x, final GammaDist distribution) throws MaxIterationsExceededException {
+<span class="fc" id="L149">        final var alpha = distribution.getAlpha();</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        return isLargeShape(alpha) ? largeShapeCdf(x, alpha, distribution.getBeta()) : distribution.cdf(x);</span>
+    }
+
+    /**
+     * Indicates whether the cumulative distribution function of a gamma distribution must be computed with
+     * {@link #largeShapeCdf(double, double, double)}.
+     *
+     * @param alpha shape.
+     * @return true if the shape is too large for the incomplete gamma function to be accurate.
+     */
+    static boolean isLargeShape(final double alpha) {
+<span class="fc bfc" id="L161" title="All 2 branches covered.">        return alpha &gt;= NORMAL_SHAPE;</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function of a gamma distribution with a huge shape, using the
+     * approximation of Wilson and Hilferty: the cube root of the variable divided by its mean is nearly normal, with
+     * mean {@code 1 - 1 / (9 alpha)} and variance {@code 1 / (9 alpha)}. It is also used for chi squared
+     * distributions.
+     *
+     * @param x     point to be evaluated.
+     * @param alpha shape.
+     * @param beta  rate.
+     * @return probability of a value lower than or equal to x.
+     */
+    static double largeShapeCdf(final double x, final double alpha, final double beta) {
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        if (!(x &gt; 0.0)) {</span>
+<span class="fc" id="L177">            return 0.0;</span>
+        }
+<span class="fc bfc" id="L179" title="All 2 branches covered.">        if (x == Double.POSITIVE_INFINITY) {</span>
+<span class="fc" id="L180">            return 1.0;</span>
+        }
+<span class="fc" id="L182">        final var u = (beta * x - alpha) / alpha;</span>
+        // the cube root minus one is computed without cancellation close to the mean
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        final var logRatio = Math.abs(u) &lt; CLOSE_RATIO</span>
+<span class="fc" id="L185">                ? Math.log1p(u)</span>
+<span class="fc" id="L186">                : Math.log(beta) + Math.log(x) - Math.log(alpha);</span>
+<span class="fc" id="L187">        final var deviation = Math.expm1(THIRD * logRatio) + 1.0 / (NINE * alpha);</span>
+<span class="fc" id="L188">        return NormalDist.cdf(THREE * Math.sqrt(alpha) * deviation, 0.0, 1.0);</span>
+    }
+
+    /**
+     * Computes the logarithm of the density of a gamma distribution at a positive point. It is also used for chi
+     * squared distributions, which are gamma distributions.
+     *
+     * @param x     positive point to be evaluated.
+     * @param alpha shape.
+     * @param beta  rate.
+     * @return logarithm of the density, negative infinity only if it overflows.
+     */
+    static double logDensity(final double x, final double alpha, final double beta) {
+<span class="fc" id="L201">        final var z = beta * x;</span>
+<span class="fc bfc" id="L202" title="All 2 branches covered.">        if (Double.isInfinite(z)) {</span>
+<span class="fc" id="L203">            return Double.NEGATIVE_INFINITY;</span>
+        }
+
+        // the logarithm of z is split so that it remains finite when the product underflows
+<span class="fc bfc" id="L207" title="All 2 branches covered.">        if (alpha &lt; LARGE_SHAPE) {</span>
+<span class="fc" id="L208">            return Math.log(beta) + (alpha - 1.0) * (Math.log(beta) + Math.log(x)) - z - Gamma.gammln(alpha);</span>
+        }
+
+<span class="fc" id="L211">        final var u = (z - alpha) / alpha;</span>
+<span class="fc bfc" id="L212" title="All 2 branches covered.">        final var deviation = Math.abs(u) &lt; CLOSE_RATIO</span>
+<span class="fc" id="L213">                ? Math.log1p(u) - u</span>
+<span class="fc" id="L214">                : Math.log(beta) + Math.log(x) - Math.log(alpha) - u;</span>
+<span class="fc" id="L215">        final var inverse = 1.0 / alpha;</span>
+<span class="fc" id="L216">        return alpha * deviation + HALF * Math.log(alpha) - LOG_SQRT_2PI - Math.log(x)</span>
+<span class="fc" id="L217">                - inverse * polynomial(STIRLING_SERIES, inverse * inverse);</span>
+    }
+
+    /**
+     * Computes the logarithm of the ratio of two positive numbers, keeping precision when they are close and without
+     * overflow or underflow when they are not.
+     *
+     * @param x         positive numerator.
+     * @param reference positive denominator.
+     * @return {@code ln(x / reference)}.
+     */
+    static double logRatio(final double x, final double reference) {
+<span class="fc" id="L229">        final var u = (x - reference) / reference;</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">        return Math.abs(u) &lt; CLOSE_RATIO ? Math.log1p(u) : Math.log(x) - Math.log(reference);</span>
+    }
+
+    /**
+     * Computes {@code ln(a) - digamma(a)}, using the asymptotic series for large arguments to avoid cancellation.
+     *
+     * @param a positive argument.
+     * @return the difference, which is positive and decreasing.
+     */
+    private static double logMinusDigamma(final double a) {
+<span class="fc bfc" id="L240" title="All 2 branches covered.">        if (a &lt; LARGE_SHAPE) {</span>
+<span class="fc" id="L241">            return Math.log(a) - Digamma.digamma(a);</span>
+        }
+<span class="fc" id="L243">        final var inverse = 1.0 / a;</span>
+<span class="fc" id="L244">        final var square = inverse * inverse;</span>
+<span class="fc" id="L245">        return HALF * inverse + square * polynomial(DIGAMMA_SERIES, square);</span>
+    }
+
+    /**
+     * Evaluates a polynomial.
+     *
+     * @param coefficients coefficients for increasing powers.
+     * @param x            point to be evaluated.
+     * @return value of the polynomial.
+     */
+    private static double polynomial(final double[] coefficients, final double x) {
+<span class="fc" id="L256">        var result = 0.0;</span>
+<span class="fc bfc" id="L257" title="All 2 branches covered.">        for (var i = coefficients.length - 1; i &gt;= 0; i--) {</span>
+<span class="fc" id="L258">            result = result * x + coefficients[i];</span>
+        }
+<span class="fc" id="L260">        return result;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FDist.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">FDist.java</span></div><h1>FDist.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+/**
+ * Contains methods to work with F (Fisher-Snedecor) distributions of {@code nu1 &gt; 0} and {@code nu2 &gt; 0} degrees of
+ * freedom, whose support is {@code x &gt;= 0}. With {@code w = nu1 x / (nu2 + nu1 x)}, {@code I} the regularized
+ * incomplete beta function and {@code B} the beta function:
+ * &lt;ul&gt;
+ *     &lt;li&gt;density: {@code w^(nu1 / 2) (1 - w)^(nu2 / 2) / (x B(nu1 / 2, nu2 / 2))};&lt;/li&gt;
+ *     &lt;li&gt;cumulative distribution function: {@code I_w(nu1 / 2, nu2 / 2)};&lt;/li&gt;
+ *     &lt;li&gt;inverse cumulative distribution function: {@code nu2 u / (nu1 (1 - u))}, where {@code u} solves
+ *     {@code I_u(nu1 / 2, nu2 / 2) = p};&lt;/li&gt;
+ *     &lt;li&gt;mean: {@code nu2 / (nu2 - 2)} if {@code nu2 &gt; 2}, infinite otherwise;&lt;/li&gt;
+ *     &lt;li&gt;variance: {@code 2 nu2^2 (nu1 + nu2 - 2) / (nu1 (nu2 - 2)^2 (nu2 - 4))} if {@code nu2 &gt; 4}, infinite
+ *     otherwise.&lt;/li&gt;
+ * &lt;/ul&gt;
+ * &lt;p&gt;
+ * This class is based in Numerical Recipes 3rd ed. section 6.14.10.
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * Instances are serializable and can be deep copied following the contract of {@link Copyable}.
+ * &lt;/p&gt;
+ */
+public final class FDist implements ContinuousDistribution, Copyable&lt;FDist&gt; {
+    /**
+     * Version of the serialized form of this class.
+     */
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * Name of the first degrees of freedom parameter used in error messages.
+     */
+    private static final String NU1_NAME = &quot;nu1&quot;;
+
+    /**
+     * Name of the second degrees of freedom parameter used in error messages.
+     */
+    private static final String NU2_NAME = &quot;nu2&quot;;
+
+    /**
+     * Value of {@code nu2} above which the variance is finite.
+     */
+    private static final double VARIANCE_THRESHOLD = 4.0;
+
+    /**
+     * Degrees of freedom of the numerator.
+     */
+    private double nu1;
+
+    /**
+     * Degrees of freedom of the denominator.
+     */
+    private double nu2;
+
+    /**
+     * Constructor.
+     *
+     * @param nu1 degrees of freedom of the numerator, finite and greater than zero.
+     * @param nu2 degrees of freedom of the denominator, finite and greater than zero.
+     * @throws IllegalArgumentException if any parameter is not finite or not greater than zero.
+     */
+<span class="fc" id="L76">    public FDist(final double nu1, final double nu2) {</span>
+<span class="fc" id="L77">        this.nu1 = DistributionValidator.requirePositive(nu1, NU1_NAME);</span>
+<span class="fc" id="L78">        this.nu2 = DistributionValidator.requirePositive(nu2, NU2_NAME);</span>
+<span class="fc" id="L79">    }</span>
+
+    /**
+     * Copy constructor.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+<span class="fc" id="L87">    public FDist(final FDist other) {</span>
+<span class="fc" id="L88">        nu1 = other.nu1;</span>
+<span class="fc" id="L89">        nu2 = other.nu2;</span>
+<span class="fc" id="L90">    }</span>
+
+    /**
+     * Gets the degrees of freedom of the numerator.
+     *
+     * @return degrees of freedom of the numerator.
+     */
+    public double getNu1() {
+<span class="fc" id="L98">        return nu1;</span>
+    }
+
+    /**
+     * Sets the degrees of freedom of the numerator.
+     *
+     * @param nu1 degrees of freedom of the numerator, finite and greater than zero.
+     * @throws IllegalArgumentException if the value is not finite or not greater than zero.
+     */
+    public void setNu1(final double nu1) {
+<span class="fc" id="L108">        this.nu1 = DistributionValidator.requirePositive(nu1, NU1_NAME);</span>
+<span class="fc" id="L109">    }</span>
+
+    /**
+     * Gets the degrees of freedom of the denominator.
+     *
+     * @return degrees of freedom of the denominator.
+     */
+    public double getNu2() {
+<span class="fc" id="L117">        return nu2;</span>
+    }
+
+    /**
+     * Sets the degrees of freedom of the denominator.
+     *
+     * @param nu2 degrees of freedom of the denominator, finite and greater than zero.
+     * @throws IllegalArgumentException if the value is not finite or not greater than zero.
+     */
+    public void setNu2(final double nu2) {
+<span class="fc" id="L127">        this.nu2 = DistributionValidator.requirePositive(nu2, NU2_NAME);</span>
+<span class="fc" id="L128">    }</span>
+
+    /**
+     * Evaluates the probability density function (p.d.f.) of an F distribution.
+     *
+     * @param x   point where the p.d.f. is evaluated.
+     * @param nu1 degrees of freedom of the numerator, finite and greater than zero.
+     * @param nu2 degrees of freedom of the denominator, finite and greater than zero.
+     * @return density at {@code x}, 0 for negative values. At zero it is {@link Double#POSITIVE_INFINITY} if
+     * {@code nu1 &lt; 2}, 1 if {@code nu1 = 2} and 0 if {@code nu1 &gt; 2}.
+     * @throws IllegalArgumentException if any parameter is not finite or not greater than zero.
+     */
+    public static double p(final double x, final double nu1, final double nu2) {
+<span class="fc" id="L141">        DistributionValidator.requirePositive(nu1, NU1_NAME);</span>
+<span class="fc" id="L142">        DistributionValidator.requirePositive(nu2, NU2_NAME);</span>
+
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (Double.isNaN(x)) {</span>
+<span class="fc" id="L145">            return Double.NaN;</span>
+        }
+<span class="fc bfc" id="L147" title="All 4 branches covered.">        if (x &lt; 0.0 || x == Double.POSITIVE_INFINITY) {</span>
+<span class="fc" id="L148">            return 0.0;</span>
+        }
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        if (x == 0.0) {</span>
+<span class="fc" id="L151">            return densityAtOrigin(nu1);</span>
+        }
+
+<span class="fc" id="L154">        final var a = 0.5 * nu1;</span>
+<span class="fc" id="L155">        final var b = 0.5 * nu2;</span>
+
+        // logarithms of w and 1 - w are obtained from the odds w / (1 - w), so that none of them cancels
+<span class="fc" id="L158">        final var odds = nu1 * x / nu2;</span>
+<span class="fc bfc" id="L159" title="All 4 branches covered.">        final var logOdds = Double.isFinite(odds) &amp;&amp; odds &gt;= Double.MIN_NORMAL</span>
+<span class="fc" id="L160">                ? Math.log(odds)</span>
+<span class="fc" id="L161">                : Math.log(nu1) - Math.log(nu2) + Math.log(x);</span>
+<span class="fc" id="L162">        final var logSum = Math.log1p(Math.exp(-Math.abs(logOdds)));</span>
+<span class="fc" id="L163">        final var logW = Math.min(logOdds, 0.0) - logSum;</span>
+<span class="fc" id="L164">        final var logComplement = -Math.max(logOdds, 0.0) - logSum;</span>
+
+<span class="fc" id="L166">        return Math.exp(a * logW + b * logComplement - Math.log(x)</span>
+<span class="fc" id="L167">                + Gamma.gammln(a + b) - Gamma.gammln(a) - Gamma.gammln(b));</span>
+    }
+
+    /**
+     * Evaluates the probability density function (p.d.f.) of this distribution.
+     *
+     * @param x point where the p.d.f. is evaluated.
+     * @return density at {@code x}.
+     */
+    @Override
+    public double p(final double x) {
+<span class="fc" id="L178">        return p(x, nu1, nu2);</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function (c.d.f.) of an F distribution.
+     *
+     * @param x   point where the c.d.f. is evaluated.
+     * @param nu1 degrees of freedom of the numerator, finite and greater than zero.
+     * @param nu2 degrees of freedom of the denominator, finite and greater than zero.
+     * @return probability of the random variable being lower than or equal to {@code x}.
+     * @throws IllegalArgumentException       if any parameter is not finite or not greater than zero.
+     * @throws MaxIterationsExceededException if convergence cannot be reached.
+     */
+    public static double cdf(final double x, final double nu1, final double nu2)
+            throws MaxIterationsExceededException {
+<span class="fc" id="L193">        DistributionValidator.requirePositive(nu1, NU1_NAME);</span>
+<span class="fc" id="L194">        DistributionValidator.requirePositive(nu2, NU2_NAME);</span>
+
+<span class="fc bfc" id="L196" title="All 2 branches covered.">        if (Double.isNaN(x)) {</span>
+<span class="fc" id="L197">            return Double.NaN;</span>
+        }
+<span class="fc bfc" id="L199" title="All 2 branches covered.">        if (x &lt;= 0.0) {</span>
+<span class="fc" id="L200">            return 0.0;</span>
+        }
+<span class="fc bfc" id="L202" title="All 2 branches covered.">        if (x == Double.POSITIVE_INFINITY) {</span>
+<span class="fc" id="L203">            return 1.0;</span>
+        }
+
+<span class="fc" id="L206">        final var a = 0.5 * nu1;</span>
+<span class="fc" id="L207">        final var b = 0.5 * nu2;</span>
+
+        // w and its complement are both computed directly, avoiding overflow of nu1 * x and cancellation of 1 - w
+<span class="fc" id="L210">        final var product = nu1 * x;</span>
+        final double w;
+        final double complement;
+<span class="fc bfc" id="L213" title="All 2 branches covered.">        if (product &lt;= nu2) {</span>
+<span class="fc" id="L214">            final var odds = product / nu2;</span>
+<span class="fc" id="L215">            w = odds / (1.0 + odds);</span>
+<span class="fc" id="L216">            complement = 1.0 / (1.0 + odds);</span>
+<span class="fc" id="L217">        } else {</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">            final var inverseOdds = Double.isFinite(product) ? nu2 / product : nu2 / nu1 / x;</span>
+<span class="fc" id="L219">            w = 1.0 / (1.0 + inverseOdds);</span>
+<span class="fc" id="L220">            complement = inverseOdds / (1.0 + inverseOdds);</span>
+        }
+
+<span class="fc bfc" id="L223" title="All 2 branches covered.">        if (w &lt; (a + 1.0) / (a + b + 2.0)) {</span>
+<span class="fc" id="L224">            return Beta.betai(a, b, w);</span>
+        }
+<span class="fc" id="L226">        return 1.0 - Beta.betai(b, a, complement);</span>
+    }
+
+    /**
+     * Evaluates the cumulative distribution function (c.d.f.) of this distribution.
+     *
+     * @param x point where the c.d.f. is evaluated.
+     * @return probability of the random variable being lower than or equal to {@code x}.
+     * @throws MaxIterationsExceededException if convergence cannot be reached.
+     */
+    @Override
+    public double cdf(final double x) throws MaxIterationsExceededException {
+<span class="fc" id="L238">        return cdf(x, nu1, nu2);</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of an F distribution.
+     *
+     * @param p   probability, between 0 and 1 (both excluded).
+     * @param nu1 degrees of freedom of the numerator, finite and greater than zero.
+     * @param nu2 degrees of freedom of the denominator, finite and greater than zero.
+     * @return value {@code x} for which the c.d.f. is equal to {@code p}, which is
+     * {@link Double#POSITIVE_INFINITY} if it exceeds the range of a double.
+     * @throws IllegalArgumentException       if {@code p} is outside its domain, or if any parameter is not finite or
+     *                                        not greater than zero.
+     * @throws MaxIterationsExceededException if convergence cannot be reached.
+     */
+    public static double invcdf(final double p, final double nu1, final double nu2)
+            throws MaxIterationsExceededException {
+<span class="fc" id="L255">        DistributionValidator.requireProbability(p);</span>
+<span class="fc" id="L256">        DistributionValidator.requirePositive(nu1, NU1_NAME);</span>
+<span class="fc" id="L257">        DistributionValidator.requirePositive(nu2, NU2_NAME);</span>
+
+<span class="fc" id="L259">        final var a = 0.5 * nu1;</span>
+<span class="fc" id="L260">        final var b = 0.5 * nu2;</span>
+<span class="fc" id="L261">        final var u = Beta.invbetai(p, a, b);</span>
+
+        // Above 0.5 the complement 1 - u loses precision, so it is obtained by inverting the complementary function.
+        // This requires 1 - p, which in turn cannot represent tiny probabilities, so it is only done when the error
+        // of 1 - p is smaller than the one of 1 - u.
+<span class="fc bfc" id="L266" title="All 6 branches covered.">        if (u &gt; 0.5 &amp;&amp; (p &gt;= 0.5 || 1.0 - u &lt; p)) {</span>
+<span class="fc" id="L267">            final var complement = Beta.invbetai(1.0 - p, b, a);</span>
+            // the smallest double means that the complement is below the range of a double
+<span class="fc bfc" id="L269" title="All 2 branches covered.">            if (complement &lt;= Double.MIN_VALUE) {</span>
+<span class="fc" id="L270">                return Double.POSITIVE_INFINITY;</span>
+            }
+<span class="fc" id="L272">            return nu2 / nu1 * ((1.0 - complement) / complement);</span>
+        }
+<span class="fc" id="L274">        return nu2 / nu1 * (u / (1.0 - u));</span>
+    }
+
+    /**
+     * Evaluates the inverse cumulative distribution function of this distribution.
+     *
+     * @param p probability, between 0 and 1 (both excluded).
+     * @return value {@code x} for which the c.d.f. is equal to {@code p}.
+     * @throws IllegalArgumentException       if {@code p} is outside its domain.
+     * @throws MaxIterationsExceededException if convergence cannot be reached.
+     */
+    @Override
+    public double invcdf(final double p) throws MaxIterationsExceededException {
+<span class="fc" id="L287">        return invcdf(p, nu1, nu2);</span>
+    }
+
+    /**
+     * Gets the mean of this distribution.
+     *
+     * @return the mean, which is {@link Double#POSITIVE_INFINITY} if {@code nu2 &lt;= 2}.
+     */
+    @Override
+    public double getMean() {
+<span class="fc bfc" id="L297" title="All 2 branches covered.">        return nu2 &gt; 2.0 ? nu2 / (nu2 - 2.0) : Double.POSITIVE_INFINITY;</span>
+    }
+
+    /**
+     * Gets the variance of this distribution.
+     *
+     * @return the variance, which is {@link Double#POSITIVE_INFINITY} if {@code nu2 &lt;= 4}.
+     */
+    @Override
+    public double getVariance() {
+<span class="fc bfc" id="L307" title="All 2 branches covered.">        if (nu2 &lt;= VARIANCE_THRESHOLD) {</span>
+<span class="fc" id="L308">            return Double.POSITIVE_INFINITY;</span>
+        }
+
+        // factors are grouped as ratios to prevent overflow for large degrees of freedom
+<span class="fc" id="L312">        final var mean = getMean();</span>
+<span class="fc" id="L313">        return 2.0 * mean * mean * (1.0 + (nu2 - 2.0) / nu1) / (nu2 - VARIANCE_THRESHOLD);</span>
+    }
+
+    /**
+     * Creates a deep copy of this instance.
+     *
+     * @return a new instance with the same parameters.
+     */
+    @Override
+    public FDist copy() {
+<span class="fc" id="L323">        return new FDist(this);</span>
+    }
+
+    /**
+     * Replaces the state of this instance with the state of provided instance.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+    @Override
+    public void copyFrom(final FDist other) {
+<span class="fc" id="L334">        nu1 = other.nu1;</span>
+<span class="fc" id="L335">        nu2 = other.nu2;</span>
+<span class="fc" id="L336">    }</span>
+
+    /**
+     * Copies the state of this instance into provided instance. It is equivalent to {@code result.copyFrom(this)}.
+     *
+     * @param result instance where the copy is stored.
+     * @throws NullPointerException if {@code result} is {@code null}.
+     */
+    @Override
+    public void copyTo(final FDist result) {
+<span class="fc" id="L346">        result.copyFrom(this);</span>
+<span class="fc" id="L347">    }</span>
+
+    /**
+     * Computes the limit of the density at zero.
+     *
+     * @param nu1 degrees of freedom of the numerator.
+     * @return the limit of the density at zero.
+     */
+    private static double densityAtOrigin(final double nu1) {
+<span class="fc bfc" id="L356" title="All 2 branches covered.">        if (nu1 &lt; 2.0) {</span>
+<span class="fc" id="L357">            return Double.POSITIVE_INFINITY;</span>
+        }
+<span class="fc bfc" id="L359" title="All 2 branches covered.">        return nu1 &gt; 2.0 ? 0.0 : 1.0;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

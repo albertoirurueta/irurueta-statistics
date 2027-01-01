@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ContinuousDistributionDetector.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">ContinuousDistributionDetector.java</span></div><h1>ContinuousDistributionDetector.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Objects;
+
+/**
+ * Detects which continuous distribution fits a set of {@code double} samples best, among the 18 continuous values of
+ * {@link DistributionType}.
+ * &lt;p&gt;
+ * The distribution of a fit is an instance of the class named by its type, for instance a {@link NormalDist} when the
+ * type is {@link DistributionType#NORMAL}.
+ * &lt;pre&gt;{@code
+ * final var detector = new ContinuousDistributionDetector();
+ * detector.add(block);      // as many times as needed
+ * final var best = detector.detect();
+ * }&lt;/pre&gt;
+ * &lt;p&gt;
+ * The Kolmogorov-Smirnov distance is measured just before and at every point of the summary of the samples. Once
+ * samples have been merged (see {@link #isExact()}), it can differ from the distance to the exact samples by at most
+ * the fraction of samples held by the largest merged point.
+ * &lt;p&gt;
+ * See {@link DistributionDetector} for how samples are summarized, which candidates are left out, how fits are ranked
+ * and for thread safety.
+ */
+public final class ContinuousDistributionDetector extends DistributionDetector&lt;ContinuousDistribution&gt; {
+
+    /**
+     * Creates a detector keeping at most 16384 distinct values.
+     */
+    public ContinuousDistributionDetector() {
+<span class="fc" id="L45">        this(SampleSummary.DEFAULT_CAPACITY);</span>
+<span class="fc" id="L46">    }</span>
+
+    /**
+     * Creates a detector. A larger capacity gives more accurate results for data sets with many distinct values, at
+     * the expense of memory, which is proportional to it, and of time.
+     *
+     * @param capacity maximum number of distinct values kept before merging them.
+     * @throws IllegalArgumentException if capacity is lower than {@link #MIN_CAPACITY}.
+     */
+    public ContinuousDistributionDetector(final int capacity) {
+<span class="fc" id="L56">        super(false, requireCapacity(capacity));</span>
+<span class="fc" id="L57">    }</span>
+
+    /**
+     * Adds a sample.
+     *
+     * @param value sample.
+     * @throws IllegalArgumentException if the value is NaN or infinite.
+     */
+    public void add(final double value) {
+<span class="fc" id="L66">        requireFinite(value);</span>
+<span class="fc" id="L67">        addValue(value);</span>
+<span class="fc" id="L68">    }</span>
+
+    /**
+     * Adds a block of samples.
+     *
+     * @param values samples. The array is not kept.
+     * @throws NullPointerException     if {@code values} is {@code null}.
+     * @throws IllegalArgumentException if any value is NaN or infinite, in which case no sample of the block is added.
+     */
+    public void add(final double[] values) {
+<span class="fc" id="L78">        add(values, 0, values.length);</span>
+<span class="fc" id="L79">    }</span>
+
+    /**
+     * Adds a part of an array as a block of samples.
+     *
+     * @param values array containing the samples. It is not kept.
+     * @param offset position of the first sample to be added.
+     * @param length number of samples to be added.
+     * @throws NullPointerException      if {@code values} is {@code null}.
+     * @throws IndexOutOfBoundsException if {@code offset} and {@code length} do not define a range of the array.
+     * @throws IllegalArgumentException  if any value of the range is NaN or infinite, in which case no sample of the
+     *                                   block is added.
+     */
+    public void add(final double[] values, final int offset, final int length) {
+<span class="fc" id="L93">        Objects.checkFromIndexSize(offset, length, values.length);</span>
+<span class="fc" id="L94">        final var end = offset + length;</span>
+        // the whole block is checked before adding anything
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        for (var i = offset; i &lt; end; i++) {</span>
+<span class="fc" id="L97">            requireFinite(values[i]);</span>
+        }
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        for (var i = offset; i &lt; end; i++) {</span>
+<span class="fc" id="L100">            addValue(values[i]);</span>
+        }
+<span class="fc" id="L102">    }</span>
+
+    @Override
+    DistributionEstimator&lt;? extends ContinuousDistribution&gt; createEstimator(final DistributionType type) {
+<span class="fc bfc" id="L106" title="All 19 branches covered.">        return switch (type) {</span>
+<span class="fc" id="L107">            case UNIFORM -&gt; new UniformEstimator();</span>
+<span class="fc" id="L108">            case NORMAL -&gt; new NormalEstimator();</span>
+<span class="fc" id="L109">            case EXPONENTIAL -&gt; new ExponentialEstimator();</span>
+<span class="fc" id="L110">            case CAUCHY -&gt; new CauchyEstimator();</span>
+<span class="fc" id="L111">            case LOGISTIC -&gt; new LogisticEstimator();</span>
+<span class="fc" id="L112">            case LOGNORMAL -&gt; new LognormalEstimator();</span>
+<span class="fc" id="L113">            case RAYLEIGH -&gt; new RayleighEstimator();</span>
+<span class="fc" id="L114">            case WEIBULL -&gt; new WeibullEstimator();</span>
+<span class="fc" id="L115">            case LAPLACE -&gt; new LaplaceEstimator();</span>
+<span class="fc" id="L116">            case TRIANGULAR -&gt; new TriangularEstimator();</span>
+<span class="fc" id="L117">            case PARETO -&gt; new ParetoEstimator();</span>
+<span class="fc" id="L118">            case GUMBEL -&gt; new GumbelEstimator();</span>
+<span class="fc" id="L119">            case GAMMA -&gt; new GammaEstimator();</span>
+<span class="fc" id="L120">            case CHI_SQUARED -&gt; new ChiSquaredEstimator();</span>
+<span class="fc" id="L121">            case BETA -&gt; new BetaEstimator();</span>
+<span class="fc" id="L122">            case STUDENT_T -&gt; new StudentTEstimator();</span>
+<span class="fc" id="L123">            case F -&gt; new FEstimator();</span>
+<span class="fc" id="L124">            case KOLMOGOROV_SMIRNOV -&gt; new KolmogorovSmirnovEstimator();</span>
+<span class="fc" id="L125">            case POISSON, BINOMIAL, GEOMETRIC -&gt; throw new IllegalArgumentException(type + &quot; is not continuous&quot;);</span>
+        };
+    }
+
+    @Override
+    &lt;T&gt; double distance(final SampleSummary samples, final DistributionEstimator&lt;T&gt; estimator, final T distribution)
+            throws MaxIterationsExceededException {
+<span class="fc" id="L132">        final var count = (double) samples.getCount();</span>
+<span class="fc" id="L133">        final var size = samples.size();</span>
+<span class="fc" id="L134">        var cumulative = 0L;</span>
+<span class="fc" id="L135">        var result = 0.0;</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">        for (var i = 0; i &lt; size; i++) {</span>
+<span class="fc" id="L137">            final var cdf = estimator.cdf(samples.value(i), distribution);</span>
+            // the empirical distribution just before the point and at the point
+<span class="fc" id="L139">            final var before = cumulative / count;</span>
+<span class="fc" id="L140">            cumulative += samples.weight(i);</span>
+<span class="fc" id="L141">            result = Math.max(result, Math.max(Math.abs(cdf - before), Math.abs(cdf - cumulative / count)));</span>
+        }
+<span class="fc" id="L143">        return result;</span>
+    }
+
+    /**
+     * Checks that a sample is finite.
+     *
+     * @param value sample.
+     * @throws IllegalArgumentException if the value is NaN or infinite.
+     */
+    private static void requireFinite(final double value) {
+<span class="fc bfc" id="L153" title="All 2 branches covered.">        if (!Double.isFinite(value)) {</span>
+<span class="fc" id="L154">            throw new IllegalArgumentException(&quot;samples must be finite&quot;);</span>
+        }
+<span class="fc" id="L156">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

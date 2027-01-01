@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LikelihoodMinimizer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">LikelihoodMinimizer.java</span></div><h1>LikelihoodMinimizer.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.function.ToDoubleFunction;
+
+/**
+ * Minimizes negative log likelihoods with {@link NelderMead} from one or several starting points.
+ */
+final class LikelihoodMinimizer {
+
+    /**
+     * Prevents instantiation of this utility class.
+     */
+    private LikelihoodMinimizer() {
+    }
+
+    /**
+     * Searches the minimum of a function from every starting point, keeping the best solution. Searches that do not
+     * converge are ignored while any other one does.
+     *
+     * @param f      function to be minimized.
+     * @param step   initial displacement along each dimension.
+     * @param starts starting points, at least one.
+     * @return point where the lowest value has been found.
+     * @throws MaxIterationsExceededException if no search converges.
+     */
+    static double[] minimize(final ToDoubleFunction&lt;double[]&gt; f, final double[] step, final double[]... starts)
+            throws MaxIterationsExceededException {
+<span class="fc" id="L43">        double[] best = null;</span>
+<span class="fc" id="L44">        var bestValue = Double.POSITIVE_INFINITY;</span>
+<span class="fc" id="L45">        MaxIterationsExceededException failure = null;</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        for (final var start : starts) {</span>
+            try {
+<span class="fc" id="L48">                final var solution = NelderMead.minimize(f, start, step);</span>
+<span class="fc" id="L49">                final var value = f.applyAsDouble(solution);</span>
+<span class="fc bfc" id="L50" title="All 4 branches covered.">                if (best == null || value &lt; bestValue) {</span>
+<span class="fc" id="L51">                    best = solution;</span>
+<span class="fc" id="L52">                    bestValue = value;</span>
+                }
+<span class="fc" id="L54">            } catch (final MaxIterationsExceededException e) {</span>
+<span class="fc" id="L55">                failure = e;</span>
+<span class="fc" id="L56">            }</span>
+        }
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (best == null) {</span>
+<span class="fc" id="L59">            throw failure;</span>
+        }
+<span class="fc" id="L61">        return best;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

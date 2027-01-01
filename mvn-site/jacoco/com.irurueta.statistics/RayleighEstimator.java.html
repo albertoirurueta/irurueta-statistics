@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RayleighEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-statistics</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.statistics</a> &gt; <span class="el_source">RayleighEstimator.java</span></div><h1>RayleighEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.statistics;
+
+import java.util.Optional;
+
+/**
+ * Maximum likelihood estimator of a {@link RayleighDist}, whose squared scale is half the mean of the squared samples.
+ * It cannot be fitted if there are no samples or any of them is not positive.
+ */
+<span class="fc" id="L24">final class RayleighEstimator implements DistributionEstimator&lt;RayleighDist&gt; {</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public DistributionType getType() {
+<span class="fc" id="L31">        return DistributionType.RAYLEIGH;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Optional&lt;RayleighDist&gt; estimate(final SampleSummary samples) {
+        // comparisons with NaN, obtained when there are no samples, are false
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (!(samples.min() &gt; 0.0)) {</span>
+<span class="fc" id="L41">            return Optional.empty();</span>
+        }
+        // samples are divided by their maximum so that their squares neither overflow nor underflow
+<span class="fc" id="L44">        final var max = samples.max();</span>
+<span class="fc" id="L45">        final var count = (double) samples.getCount();</span>
+<span class="fc" id="L46">        final var meanSquare = samples.sum(x -&gt; {</span>
+<span class="fc" id="L47">            final var ratio = x / max;</span>
+<span class="fc" id="L48">            return ratio * ratio / count;</span>
+        });
+<span class="fc" id="L50">        final var sig = max * Math.sqrt(0.5 * meanSquare);</span>
+<span class="pc bpc" id="L51" title="2 of 4 branches missed.">        return sig &gt; 0.0 &amp;&amp; Double.isFinite(sig) ? Optional.of(new RayleighDist(sig)) : Optional.empty();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double logP(final double x, final RayleighDist distribution) {
+<span class="fc bfc" id="L59" title="All 4 branches covered.">        if (!(x &gt; 0.0) || x == Double.POSITIVE_INFINITY) {</span>
+<span class="fc" id="L60">            return Double.NEGATIVE_INFINITY;</span>
+        }
+<span class="fc" id="L62">        final var sig = distribution.getSig();</span>
+<span class="fc" id="L63">        final var z = x / sig;</span>
+        // the logarithm of z is not used, because z can underflow
+<span class="fc" id="L65">        return Math.log(x) - 2.0 * Math.log(sig) - 0.5 * z * z;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public double cdf(final double x, final RayleighDist distribution) {
+<span class="fc" id="L73">        return distribution.cdf(x);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
