@@ -1,0 +1,7 @@
+Weibull scale = 2.01644
+Weibull shape = 1.50895
+Weibull log likelihood = -2967.97
+gamma alpha = 1.95180
+gamma beta = 1.07377
+gamma log likelihood = -2977.27
+beta fitted = false

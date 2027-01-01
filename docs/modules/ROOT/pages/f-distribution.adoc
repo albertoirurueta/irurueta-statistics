@@ -1,0 +1,304 @@
+= F Distribution
+:description: Density, cumulative distribution, inverse, moments, sampling and estimation of the F (Fisher-Snedecor) distribution, with derivations and a Java example.
+:keywords: F distribution, Fisher-Snedecor distribution, degrees of freedom, variance ratio, incomplete beta function, inverse cdf, maximum likelihood, FDist, FRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The F (Fisher-Snedecor) distribution is that of the ratio of two independent chi-squared values, each divided by its degrees of freedom.
+It appears when two variances estimated from normal samples are compared, as in the analysis of variance.
+`FDist` implements it as described in section 6.14.10 of xref:reference.adoc#nr3[Press et al. 2007].
+General references are xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995] and the xref:reference.adoc#nist-handbook-distributions[NIST/SEMATECH gallery of distributions].
+
+It is related to other distributions of this library:
+
+* It is the ratio of two scaled xref:chi-squared-distribution-algorithm.adoc[chi-squared] values, or of two xref:gamma-distribution.adoc[gamma] values.
+* If stem:[X] follows it, then stem:[\nu_1 X/(\nu_2 + \nu_1 X)] follows a xref:beta-distribution.adoc[beta distribution] with shapes stem:[\nu_1/2] and stem:[\nu_2/2].
+* If stem:[T] follows a central xref:student-t-distribution.adoc[Student's t distribution] with stem:[\nu] degrees of freedom, then stem:[T^2] follows the F distribution with 1 and stem:[\nu] degrees of freedom.
+* If stem:[X] has stem:[(\nu_1, \nu_2)] degrees of freedom, then stem:[1/X] has stem:[(\nu_2, \nu_1)].
+
+== Parameters and support
+
+The support is stem:[x \ge 0].
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `nu1`
+| finite and greater than 0
+| Degrees of freedom of the numerator.
+
+| `nu2`
+| finite and greater than 0
+| Degrees of freedom of the denominator, which control the right tail.
+|===
+
+The degrees of freedom do not need to be integers.
+`new FDist(nu1, nu2)` creates a distribution, with getters and setters for both parameters.
+The constructor, the setters and the static methods throw `IllegalArgumentException` if a parameter is zero, negative, infinite or `NaN`.
+A rejected setter leaves the instance unmodified.
+
+`FRandomizer` generates values of this distribution.
+Its degrees of freedom are `FRandomizer.DEFAULT_NU1` and `FRandomizer.DEFAULT_NU2`, both equal to 1, when none are provided.
+
+Every evaluation is available as an instance method, such as `p(x)`, and as a static method receiving the point first and then the parameters, such as `FDist.p(x, nu1, nu2)`.
+
+== Probability density function
+
+With stem:[a = \nu_1/2], stem:[b = \nu_2/2] and stem:[w = \nu_1 x/(\nu_2 + \nu_1 x)], for stem:[x > 0],
+
+[stem]
+++++
+p(x) = \frac{w^{a} (1-w)^{b}}{x\, B(a, b)}
+++++
+
+and stem:[p(x) = 0] for stem:[x < 0] and at infinity.
+At the origin it takes its limit: `+Infinity` if stem:[\nu_1 < 2], 1 if stem:[\nu_1 = 2], and 0 if stem:[\nu_1 > 2].
+`p(x)` is `NaN` if `x` is `NaN`.
+
+=== Derivation
+
+Let stem:[U_1] and stem:[U_2] be independent chi-squared values with stem:[\nu_1] and stem:[\nu_2] degrees of freedom, and
+
+[stem]
+++++
+X = \frac{U_1/\nu_1}{U_2/\nu_2}
+++++
+
+stem:[U_1] and stem:[U_2] are gamma values with shapes stem:[a] and stem:[b] and the same rate, so stem:[W = U_1/(U_1+U_2)] follows the beta distribution with those shapes, as shown in the xref:beta-distribution.adoc[beta distribution].
+Dividing numerator and denominator by stem:[U_2] shows that
+
+[stem]
+++++
+W = \frac{\nu_1 X}{\nu_2 + \nu_1 X}
+++++
+
+which increases with stem:[X].
+Its derivative is
+
+[stem]
+++++
+\frac{dw}{dx} = \frac{\nu_1 \nu_2}{(\nu_2 + \nu_1 x)^2} = \frac{w (1-w)}{x}
+++++
+
+Therefore the density of stem:[X] is the beta density at stem:[w] times this derivative:
+
+[stem]
+++++
+p(x) = \frac{w^{a-1} (1-w)^{b-1}}{B(a, b)} \cdot \frac{w (1-w)}{x} = \frac{w^{a} (1-w)^{b}}{x\, B(a, b)}
+++++
+
+It integrates to 1 because the beta density does.
+Near the origin it behaves like stem:[x^{a-1}], which gives the limits above; when stem:[\nu_1 = 2], the limit is stem:[(\nu_1/\nu_2) / B(1, b) = (2/\nu_2)\, b = 1].
+
+.F density for four pairs of degrees of freedom.
+image::f-distribution-pdf.svg[F densities: infinite at 0 for 1 and 1 degrees of freedom; decreasing from 1 for 2 and 5; and skewed humps for 5 and 10 and for 20 and 40,width=680]
+
+== Cumulative distribution function
+
+[stem]
+++++
+\operatorname{cdf}(x) = \begin{cases} 0 & x \le 0 \\ I_w\!\left(\frac{\nu_1}{2}, \frac{\nu_2}{2}\right) & x > 0 \end{cases}
+++++
+
+It is 1 at infinity and `NaN` if `x` is `NaN`.
+
+=== Derivation
+
+stem:[W] is an increasing function of stem:[X], so stem:[P(X \le x) = P(W \le w)], which is the c.d.f. of the beta distribution, the regularized incomplete beta function stem:[I_w(a, b)] (xref:reference.adoc#nist-dlmf[NIST DLMF]).
+
+=== Relation with Student's t
+
+With stem:[\nu_1 = 1], stem:[X = Z^2/(U_2/\nu_2)], where stem:[Z] is standard normal, so stem:[X = T^2] with stem:[T] a central Student's t value with stem:[\nu_2] degrees of freedom.
+Hence, for stem:[t \ge 0],
+
+[stem]
+++++
+\operatorname{cdf}_F(t^2; 1, \nu) = P(-t \le T \le t) = 2 \operatorname{cdf}_T(t) - 1
+++++
+
+.F cumulative distribution function for four pairs of degrees of freedom.
+image::f-distribution-cdf.svg[F cumulative distribution functions rising from 0 towards 1; the curve is steeper around 1 with many degrees of freedom,width=680]
+
+== Inverse cumulative distribution function
+
+[stem]
+++++
+\operatorname{invcdf}(p) = \frac{\nu_2\, u}{\nu_1 (1-u)}, \qquad I_u\!\left(\frac{\nu_1}{2}, \frac{\nu_2}{2}\right) = p, \qquad 0 < p < 1
+++++
+
+`invcdf` throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+A quantile beyond the range of a `double` is returned as `+Infinity`.
+
+=== Derivation
+
+The c.d.f. is continuous and strictly increasing on stem:[x \ge 0].
+The equation stem:[I_w(a, b) = p] has a single solution stem:[w = u], and solving stem:[u = \nu_1 x/(\nu_2 + \nu_1 x)] for stem:[x] gives the formula.
+
+.F inverse cumulative distribution function for four pairs of degrees of freedom.
+image::f-distribution-invcdf.svg[F quantile functions rising from 0; they grow much faster near p = 1 with few degrees of freedom,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,3,1", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[\nu_2/(\nu_2-2)] if stem:[\nu_2 > 2]; `+Infinity` otherwise
+| `getMean()`
+
+| Variance
+| stem:[\dfrac{2\nu_2^2 (\nu_1+\nu_2-2)}{\nu_1 (\nu_2-2)^2 (\nu_2-4)}] if stem:[\nu_2 > 4]; `+Infinity` otherwise
+| `getVariance()`
+
+| Median
+| no formula in general
+| `invcdf(0.5)`
+
+| Mode
+| stem:[\dfrac{\nu_1-2}{\nu_1} \cdot \dfrac{\nu_2}{\nu_2+2}] if stem:[\nu_1 > 2]; 0 otherwise
+|
+|===
+
+For stem:[\nu_2 \le 2] the mean is infinite, and then the variance, strictly speaking, is not defined; `getVariance()` returns `+Infinity` in that case too.
+
+=== Mean
+
+Since stem:[X = (\nu_2/\nu_1)\, W/(1-W)], its moments are beta integrals:
+
+[stem]
+++++
+\mathbb{E}(X^n) = \left(\frac{\nu_2}{\nu_1}\right)^{\!n} \frac{B(a+n, b-n)}{B(a, b)}
+++++
+
+The integral is finite only if stem:[b > n], that is, stem:[\nu_2 > 2n]; otherwise the moment is infinite.
+For stem:[n = 1] the ratio is stem:[a/(b-1)], so
+
+[stem]
+++++
+\mathbb{E}(X) = \frac{\nu_2}{\nu_1} \cdot \frac{\nu_1/2}{\nu_2/2 - 1} = \frac{\nu_2}{\nu_2-2}
+++++
+
+=== Variance
+
+For stem:[n = 2] the ratio is stem:[a(a+1)/\bigl((b-1)(b-2)\bigr)], so
+
+[stem]
+++++
+\mathbb{E}(X^2) = \frac{\nu_2^2 (\nu_1+2)}{\nu_1 (\nu_2-2)(\nu_2-4)}
+++++
+
+Then
+
+[stem]
+++++
+\operatorname{Var}(X) = \mathbb{E}(X^2) - \mathbb{E}(X)^2
+= \frac{\nu_2^2 \bigl((\nu_1+2)(\nu_2-2) - \nu_1(\nu_2-4)\bigr)}{\nu_1 (\nu_2-2)^2 (\nu_2-4)}
+= \frac{2\nu_2^2 (\nu_1+\nu_2-2)}{\nu_1 (\nu_2-2)^2 (\nu_2-4)}
+++++
+
+=== Median
+
+The median is `invcdf(0.5)`.
+When stem:[\nu_1 = \nu_2] it is 1, because stem:[X] and stem:[1/X] then have the same distribution, so stem:[P(X \le 1) = P(1/X \le 1) = P(X \ge 1) = 1/2].
+
+=== Mode
+
+For stem:[x > 0] the density is proportional to stem:[x^{a-1} (\nu_2 + \nu_1 x)^{-(a+b)}].
+The derivative of its logarithm vanishes when
+
+[stem]
+++++
+\frac{a-1}{x} = \frac{(a+b)\,\nu_1}{\nu_2 + \nu_1 x}
+\quad \Longrightarrow \quad
+x = \frac{(a-1)\,\nu_2}{(b+1)\,\nu_1} = \frac{\nu_1-2}{\nu_1} \cdot \frac{\nu_2}{\nu_2+2}
+++++
+
+It is a maximum when stem:[\nu_1 > 2].
+When stem:[\nu_1 \le 2] the density decreases on stem:[x > 0], so the mode is 0, where the density is infinite if stem:[\nu_1 < 2].
+
+== Numerical evaluation
+
+* The density takes stem:[\ln w] and stem:[\ln(1-w)] from the logarithm of the odds stem:[\nu_1 x/\nu_2], so that neither cancels nor overflows, and then exponentiates.
+* `cdf` computes both stem:[w] and stem:[1-w] directly.
+It evaluates stem:[I_w(a, b)] when stem:[w < (a+1)/(a+b+2)] and stem:[1 - I_{1-w}(b, a)] otherwise.
+* `invcdf` loses precision in stem:[1-u] when stem:[u] is close to 1, so in that case it usually obtains the complement by inverting the complementary function, stem:[I_{1-u}(b, a) = 1-p].
+* The accuracy is that of the xref:incomplete-beta-function.adoc[incomplete beta function]: precision is lost when one shape is very large and the other is 3000 or less.
+* `cdf` and `invcdf` throw the checked `MaxIterationsExceededException` if the iterations do not converge.
+
+The upper tail stem:[P(X > x)] loses precision when computed as `1 - cdf(x)`.
+Since stem:[P(X > x) = P(1/X < 1/x)], evaluate `FDist.cdf(1 / x, nu2, nu1)` instead, with the degrees of freedom swapped.
+
+== Generating samples
+
+`FRandomizer` takes two independent gamma values of rate 1, stem:[G_1] of shape stem:[\nu_1/2] and stem:[G_2] of shape stem:[\nu_2/2].
+The chi-squared values of the derivation are stem:[2G_1] and stem:[2G_2], so
+
+[stem]
+++++
+X = \frac{G_1/\nu_1}{G_2/\nu_2} = \exp\bigl(\ln G_1 - \ln G_2 + \ln \nu_2 - \ln \nu_1\bigr)
+++++
+
+The gamma values are generated with the method of xref:reference.adoc#marsaglia-tsang-2000[Marsaglia and Tsang 2000], and working with logarithms avoids underflow for few degrees of freedom.
+A value that does not fit in a `double` is returned as `+Infinity`, and one too close to zero as 0.
+When neither logarithm fits in a `double`, the limit of the distribution is used: infinity with probability stem:[\nu_1/(\nu_1+\nu_2)], and 0 otherwise.
+xref:random-sampling-algorithms.adoc[Random sampling] describes the method.
+
+Like every parametric randomizer, `FRandomizer` also accepts an `FDist` in its constructors, in `setDistribution` and in sample requests such as `nextDouble(distribution)`.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates both degrees of freedom by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+With stem:[a = \nu_1/2], stem:[b = \nu_2/2] and stem:[r = \nu_1/\nu_2], the mean log likelihood of samples stem:[x_1, \dots, x_n] is
+
+[stem]
+++++
+\frac{\ln L}{n} = a \ln r + (a-1)\, \overline{\ln x} - (a+b)\, \overline{\ln(1 + r x)} - \ln B(a, b)
+++++
+
+Its maximum has no formula.
+It is searched with the simplex method of xref:reference.adoc#nelder-mead-1965[Nelder and Mead 1965] over stem:[\ln(1+1/\nu_1)] and stem:[\ln(1+1/\nu_2)].
+The two most likely of a set of candidate points are used as starts; the candidates include the value of stem:[\nu_2] that matches the mean of the samples, stem:[2\bar{x}/(\bar{x}-1)] when stem:[\bar{x} > 1].
+
+Both estimates are restricted to the range from 0.01 to stem:[10^6]; one at an end of the range is not an unrestricted maximum.
+
+The distribution is left out of the results when there are fewer than 3 samples, when any sample is not positive, or when all of them are equal.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution with 5 and 10 degrees of freedom, checks the relation with Student's t, computes a far tail, draws 10000 samples and estimates the degrees of freedom back from them.
+
+[source,java,indent=0]
+----
+include::example$FDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$FDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `FDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/FDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/FDist.java[source]
+
+| `FRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/FRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/FRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+|===

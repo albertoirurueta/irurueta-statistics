@@ -1,0 +1,342 @@
+= Student's t Distribution
+:description: Density, cumulative distribution, inverse, moments, sampling and estimation of Student's t distribution, with derivations and a Java example.
+:keywords: Student's t distribution, degrees of freedom, heavy tails, incomplete beta function, Hill's algorithm 395, inverse cdf, maximum likelihood, StudentTDist, StudentTRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+Student's t distribution is a symmetric bell shaped distribution with heavier tails than the normal one.
+It is the distribution of the standardized mean of normal samples when the variance is estimated from the same samples, and it is used as a model of data with outliers.
+`StudentTDist` implements it with three parameters: the degrees of freedom stem:[\nu], a location stem:[\mu] and a scale stem:[\sigma], based on section 6.14.3 of xref:reference.adoc#nr3[Press et al. 2007].
+General references are xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995] and the xref:reference.adoc#nist-handbook-distributions[NIST/SEMATECH gallery of distributions].
+
+It is related to other distributions of this library:
+
+* With stem:[\nu = 1] it is the xref:cauchy-distribution.adoc[Cauchy distribution] with location stem:[\mu] and scale stem:[\sigma].
+* As stem:[\nu \to \infty] it tends to the xref:normal-distribution-algorithm.adoc[normal distribution] with mean stem:[\mu] and standard deviation stem:[\sigma].
+* If stem:[T] follows the central distribution (stem:[\mu = 0], stem:[\sigma = 1]), then stem:[T^2] follows an xref:f-distribution.adoc[F distribution] with 1 and stem:[\nu] degrees of freedom.
+* Its c.d.f. is written with the incomplete beta function, like that of the xref:beta-distribution.adoc[beta distribution].
+
+== Parameters and support
+
+The support is the whole real line.
+
+[cols="1,2,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `nu`
+| finite and at least `StudentTDist.MIN_NU` = stem:[10^{-300}]
+| Degrees of freedom. The smaller it is, the heavier the tails.
+
+| `mu`
+| finite
+| Location: median and mode, and the mean when it exists.
+
+| `sig`
+| finite and greater than 0
+| Scale. It is not the standard deviation.
+|===
+
+The degrees of freedom do not need to be an integer.
+Below `MIN_NU` the incomplete beta function underflows and the distribution could not be evaluated.
+
+`new StudentTDist(nu, mu, sig)` creates a distribution, with getters and setters for the three parameters.
+The constructor, the setters and the static methods throw `IllegalArgumentException` if a parameter is not valid.
+A rejected setter leaves the instance unmodified.
+
+`StudentTRandomizer` generates values of this distribution.
+Its defaults are `DEFAULT_NU` = 1, `DEFAULT_MU` = 0 and `DEFAULT_SIGMA` = 1.
+
+Every evaluation is available as an instance method, such as `p(x)`, and as a static method receiving the point first and then the parameters, such as `StudentTDist.p(x, nu, mu, sig)`.
+
+== Probability density function
+
+With stem:[t = (x-\mu)/\sigma],
+
+[stem]
+++++
+p(x) = \frac{\Gamma\!\left(\frac{\nu+1}{2}\right)}{\Gamma\!\left(\frac{\nu}{2}\right) \sqrt{\nu\pi}\,\sigma} \left(1 + \frac{t^2}{\nu}\right)^{-\frac{\nu+1}{2}}
+++++
+
+The density is 0 at infinite points and `NaN` if `x` is `NaN`.
+
+=== Derivation
+
+Let stem:[Z] be a standard normal value and stem:[V] an independent xref:chi-squared-distribution-algorithm.adoc[chi-squared] value with stem:[\nu] degrees of freedom, and let stem:[T = Z/\sqrt{V/\nu}].
+Given stem:[V = v], stem:[T] is normal with mean 0 and variance stem:[\nu/v], so its density is obtained by integrating stem:[v] out:
+
+[stem]
+++++
+p_T(t) = \int_0^\infty \sqrt{\frac{v}{2\pi\nu}}\, e^{-\frac{t^2 v}{2\nu}} \cdot \frac{v^{\nu/2-1} e^{-v/2}}{2^{\nu/2}\, \Gamma(\nu/2)}\, dv
+= \frac{1}{\sqrt{2\pi\nu}\; 2^{\nu/2}\, \Gamma(\nu/2)} \int_0^\infty v^{\frac{\nu+1}{2}-1} e^{-\frac{v}{2}\left(1+\frac{t^2}{\nu}\right)}\, dv
+++++
+
+The substitution stem:[w = v(1+t^2/\nu)/2] turns the integral into a gamma function:
+
+[stem]
+++++
+\int_0^\infty v^{\frac{\nu+1}{2}-1} e^{-\frac{v}{2}\left(1+\frac{t^2}{\nu}\right)}\, dv
+= \Gamma\!\left(\tfrac{\nu+1}{2}\right) \left(\frac{2}{1+t^2/\nu}\right)^{\frac{\nu+1}{2}}
+++++
+
+The powers of 2 cancel, and stem:[p_T] is the density above with stem:[\mu = 0] and stem:[\sigma = 1].
+Since stem:[p_T] is a mixture of normal densities, it integrates to 1.
+The general density is that of stem:[X = \mu + \sigma T], which is stem:[p_T(t)/\sigma].
+
+=== Limit to the normal distribution
+
+As stem:[\nu \to \infty],
+
+[stem]
+++++
+\left(1+\frac{t^2}{\nu}\right)^{-\frac{\nu+1}{2}} \to e^{-t^2/2},
+\qquad
+\frac{\Gamma\!\left(\frac{\nu+1}{2}\right)}{\Gamma\!\left(\frac{\nu}{2}\right)\sqrt{\nu\pi}} \to \frac{1}{\sqrt{2\pi}}
+++++
+
+The second limit follows from Stirling's formula, stem:[\Gamma(a+1/2)/\Gamma(a) \approx \sqrt{a}], with stem:[a = \nu/2].
+
+.Student's t density with location 0 and scale 1 for 1, 2, 5 and 30 degrees of freedom.
+image::student-t-distribution-pdf.svg[Symmetric bell shaped densities centred at 0; with more degrees of freedom the peak is higher and the tails are lighter,width=680]
+
+== Cumulative distribution function
+
+With stem:[t = (x-\mu)/\sigma] and stem:[I] the regularized incomplete beta function,
+
+[stem]
+++++
+\operatorname{cdf}(x) = \begin{cases} \dfrac{1}{2}\, I_{\nu/(\nu+t^2)}\!\left(\frac{\nu}{2}, \frac12\right) & t \le 0 \\[2ex] 1 - \dfrac{1}{2}\, I_{\nu/(\nu+t^2)}\!\left(\frac{\nu}{2}, \frac12\right) & t > 0 \end{cases}
+++++
+
+It is 0 at minus infinity, 1 at plus infinity, and `NaN` if `x` is `NaN`.
+
+=== Derivation
+
+For stem:[t \ge 0], the upper tail of stem:[T] is
+
+[stem]
+++++
+P(T > t) = \frac{1}{\sqrt{\nu}\, B(\nu/2, 1/2)} \int_t^\infty \left(1+\frac{s^2}{\nu}\right)^{-\frac{\nu+1}{2}} ds
+++++
+
+because stem:[\Gamma(1/2) = \sqrt{\pi}].
+The substitution stem:[y = \nu/(\nu+s^2)] gives stem:[s = \sqrt{\nu}\,\sqrt{(1-y)/y}] and
+
+[stem]
+++++
+ds = -\frac{\sqrt{\nu}}{2}\, y^{-3/2} (1-y)^{-1/2}\, dy
+++++
+
+The limits stem:[s = t] and stem:[s = \infty] become stem:[y = \nu/(\nu+t^2)] and stem:[y = 0], and stem:[1 + s^2/\nu = 1/y], so
+
+[stem]
+++++
+P(T > t) = \frac{1}{2 B(\nu/2, 1/2)} \int_0^{\nu/(\nu+t^2)} y^{\nu/2-1} (1-y)^{-1/2}\, dy
+= \frac12\, I_{\nu/(\nu+t^2)}\!\left(\frac{\nu}{2}, \frac12\right)
+++++
+
+The distribution is symmetric, so stem:[P(T \le -t) = P(T > t)].
+
+=== Central form
+
+Near the center the argument stem:[\nu/(\nu+t^2)] is close to 1 and loses the information carried by stem:[t].
+The symmetry stem:[I_x(a,b) = 1 - I_{1-x}(b,a)] gives an equivalent form of the tail that keeps it:
+
+[stem]
+++++
+P(T > t) = \frac12 - \frac12\, I_{t^2/(\nu+t^2)}\!\left(\frac12, \frac{\nu}{2}\right)
+++++
+
+The code uses it when stem:[t^2 < \min(\nu, 1)].
+
+.Student's t cumulative distribution function with location 0 and scale 1 for 1, 2, 5 and 30 degrees of freedom.
+image::student-t-distribution-cdf.svg[S shaped curves crossing one half at x = 0; with fewer degrees of freedom they approach 0 and 1 more slowly,width=680]
+
+== Inverse cumulative distribution function
+
+With stem:[q = \min(p, 1-p)] and stem:[t \ge 0] such that stem:[P(T > t) = q],
+
+[stem]
+++++
+\operatorname{invcdf}(p) = \begin{cases} \mu - \sigma t & p < 1/2 \\ \mu & p = 1/2 \\ \mu + \sigma t & p > 1/2 \end{cases}
+++++
+
+`invcdf` throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+A quantile beyond the range of a `double`, which happens for very small stem:[\nu], is returned as an infinity.
+
+=== Derivation
+
+The c.d.f. is continuous and strictly increasing, so each stem:[p] is reached once, and symmetry reduces the problem to the upper tail.
+Solving the two forms of the tail for stem:[t] with the inverse incomplete beta function gives
+
+[stem]
+++++
+t = \sqrt{\nu\, \frac{1-y}{y}}, \qquad I_y\!\left(\frac{\nu}{2}, \frac12\right) = 2q
+++++
+
+and, for the central form,
+
+[stem]
+++++
+t = \sqrt{\nu\, \frac{z}{1-z}}, \qquad I_z\!\left(\frac12, \frac{\nu}{2}\right) = 1 - 2q
+++++
+
+.Student's t inverse cumulative distribution function with location 0 and scale 1 for 1, 2, 5 and 30 degrees of freedom.
+image::student-t-distribution-invcdf.svg[Quantile functions crossing 0 at p = one half and diverging at both ends; faster for fewer degrees of freedom,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,3,1", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[\mu] if stem:[\nu > 1]; `NaN` if stem:[\nu \le 1]
+| `getMean()`
+
+| Variance
+| stem:[\sigma^2 \nu/(\nu-2)] if stem:[\nu > 2]; `+Infinity` if stem:[1 < \nu \le 2]; `NaN` if stem:[\nu \le 1]
+| `getVariance()`
+
+| Median
+| stem:[\mu]
+| `invcdf(0.5)`
+
+| Mode
+| stem:[\mu]
+| `getMu()`
+|===
+
+For large stem:[\lvert t \rvert] the density behaves like stem:[\lvert t \rvert^{-(\nu+1)}], so stem:[\mathbb{E}(\lvert T \rvert^n)] is finite only if stem:[n < \nu].
+
+=== Mean
+
+If stem:[\nu > 1] the integral of stem:[t\, p_T(t)] converges absolutely, and it is 0 because the integrand is odd.
+So stem:[\mathbb{E}(X) = \mu].
+If stem:[\nu \le 1] the integrals over each half line both diverge, and the mean is undefined.
+
+=== Variance
+
+Using the independence of stem:[Z] and stem:[V],
+
+[stem]
+++++
+\mathbb{E}(T^2) = \nu\, \mathbb{E}(Z^2)\, \mathbb{E}\!\left(\frac1V\right),
+\qquad
+\mathbb{E}\!\left(\frac1V\right) = \frac{\Gamma(\nu/2-1)}{2\,\Gamma(\nu/2)} = \frac{1}{\nu-2}
+++++
+
+for stem:[\nu > 2].
+Therefore stem:[\operatorname{Var}(X) = \sigma^2\, \mathbb{E}(T^2) = \sigma^2 \nu/(\nu-2)].
+For stem:[1 < \nu \le 2] the mean exists but the integral of the second moment diverges to infinity, and for stem:[\nu \le 1] there is no mean to measure the deviation from.
+
+=== Median and mode
+
+The density is symmetric around stem:[\mu] and decreases with the distance to it, so stem:[\mu] is both the median and the only mode, for every stem:[\nu].
+
+== Numerical evaluation
+
+* The density is computed from its logarithm.
+The term stem:[\ln(1+t^2/\nu)] is rewritten as stem:[2\ln r + \ln(1+1/r^2)], with stem:[r = \lvert t \rvert/\sqrt{\nu}], when stem:[r > 1], so that stem:[r^2] cannot overflow.
+From stem:[\nu/2 = 100] on, the difference of logarithms of gamma functions is computed with its asymptotic series, which avoids cancellation.
+* When stem:[\lvert t \rvert/\sqrt{\nu} > 10^{10}], the tail is given by the first term of its series, stem:[(\lvert t \rvert/\sqrt{\nu})^{-\nu} / (\nu\, B(\nu/2, 1/2))], and the inverse solves it for stem:[t].
+This test applies to the c.d.f. up to stem:[10^4] degrees of freedom.
+* Above stem:[\nu = 10^4] the incomplete beta function loses precision, and the c.d.f. and its inverse use the normalizing expansion of xref:reference.adoc#hill-1970[Hill 1970] (ACM algorithm 395).
+
+=== Hill's expansion
+
+With stem:[a = \nu - 1/2], stem:[b = 48a^2] and stem:[z = \sqrt{a \ln(1+t^2/\nu)}], the value
+
+[stem]
+++++
+u = z + \frac{z^3 + 3z}{b} - \frac{4z^7 + 33z^5 + 240z^3 + 855z}{10\,b\,(b + 0.8z^4 + 100)}
+++++
+
+is approximately a standard normal deviate, so stem:[P(T > t) \approx \frac12 \operatorname{erfc}(u/\sqrt{2})], computed with xref:error-function.adoc[`Erf`].
+The tail is returned as 0 when stem:[z > 100].
+The inverse obtains stem:[u] from stem:[q] with the inverse complementary error function, recovers stem:[z] with four fixed point iterations, and returns stem:[t = \sqrt{\nu\,(e^{z^2/a}-1)}].
+
+`cdf` and `invcdf` throw the checked `MaxIterationsExceededException` if the incomplete beta iterations do not converge.
+The upper tail stem:[P(X > x)] loses precision when computed as `1 - cdf(x)`; by symmetry it is `cdf(2 * mu - x)`.
+
+== Generating samples
+
+`StudentTRandomizer` uses the construction of the derivation above.
+A chi-squared value with stem:[\nu] degrees of freedom is stem:[2G], with stem:[G] a gamma value of shape stem:[\nu/2] and rate 1, so
+
+[stem]
+++++
+X = \mu + \sigma\, \frac{Z}{\sqrt{G/(\nu/2)}}
+++++
+
+stem:[Z] is `nextGaussian()` of the internal random, and stem:[G] is generated with the method of xref:reference.adoc#marsaglia-tsang-2000[Marsaglia and Tsang 2000].
+The scale factor is computed from stem:[\ln G], which does not underflow for small stem:[\nu].
+A value that does not fit in a `double`, which is frequent for very small stem:[\nu], is returned as `+Infinity` or `-Infinity`.
+xref:random-sampling-algorithms.adoc[Random sampling] describes the method.
+
+Like every parametric randomizer, `StudentTRandomizer` also accepts a `StudentTDist` in its constructors, in `setDistribution` and in sample requests such as `nextDouble(distribution)`.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates the three parameters by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+The samples are first standardized as stem:[z_i = (x_i - c)/w], with stem:[c] their median and stem:[w] their interquartile range (their standard deviation if that range is 0).
+For location stem:[m], scale stem:[s] and degrees of freedom stem:[\nu], it minimizes
+
+[stem]
+++++
+-\frac{\ln L}{n} = \ln s + \ln B\!\left(\frac{\nu}{2}, \frac12\right) + \frac{\ln \nu}{2} + \frac{\nu+1}{2}\cdot \frac1n \sum_{i=1}^{n} \ln\!\left(1 + \frac{(z_i - m)^2}{\nu s^2}\right)
+++++
+
+with the simplex method of xref:reference.adoc#nelder-mead-1965[Nelder and Mead 1965], over stem:[m], stem:[\ln s] and stem:[\ln(1+1/\nu)], starting from 1, 5 and 30 degrees of freedom.
+The results are then stem:[\mu = c + wm] and stem:[\sigma = ws].
+
+The likelihood is unbounded for small stem:[\nu]: if a value is repeated stem:[k] times, placing the location on it and letting the scale tend to 0 raises it without limit when stem:[\nu < k/(n-k)].
+For this reason stem:[\nu] is restricted to
+
+[stem]
+++++
+\max\left(0.1,\ \frac{2}{n-1},\ \frac{2k}{n-k}\right) \le \nu \le 10^6
+++++
+
+with stem:[k] the number of repetitions of the most frequent value.
+An estimate at an end of the range is not an unrestricted maximum; in particular, stem:[10^6] means that the samples cannot be told apart from normal ones.
+
+The distribution is left out of the results when there are fewer than 4 samples, when all of them are equal, when the range of stem:[\nu] is empty, or when the standardized samples or the estimates are not finite.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution with 5 degrees of freedom, shows the undefined moments and the limit to the normal distribution, draws 10000 samples and estimates the parameters back from them.
+
+[source,java,indent=0]
+----
+include::example$StudentTDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$StudentTDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `StudentTDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/StudentTDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/StudentTDist.java[source]
+
+| `StudentTRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/StudentTRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/StudentTRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+|===

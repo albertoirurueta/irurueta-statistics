@@ -1,0 +1,311 @@
+= Geometric Distribution
+:description: Mass, cumulative distribution, inverse, moments, sampling and estimation of the geometric distribution, with derivations and a Java example.
+:keywords: geometric distribution, number of failures, probability mass function, cumulative distribution function, inverse cdf, memoryless property, maximum likelihood, GeometricDist, GeometricRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The geometric distribution models the number of failures before the first success in a sequence of independent trials, each one succeeding with the same probability stem:[q].
+A typical example is the number of times a message has to be sent again before it arrives.
+`GeometricDist` implements it.
+A general reference is xref:reference.adoc#johnson-kemp-kotz[Johnson, Kemp and Kotz 2005].
+
+The variable counts failures, so it starts at 0.
+Other texts count the trials up to the first success, which is stem:[X + 1] and starts at 1.
+The success probability is called stem:[q] on this page, and `successProbability` in the code, to avoid confusion with the probability mass function stem:[p].
+
+It is related to other distributions of this library:
+
+* It is the discrete counterpart of the xref:exponential-distribution.adoc[exponential distribution]: the integer part of an exponential value of rate stem:[\beta] is geometric with stem:[q = 1 - e^{-\beta}].
+* The trials are those of the xref:binomial-distribution.adoc[binomial distribution], which counts the successes in a fixed number of them.
+
+== Parameters and support
+
+The distribution has one parameter, the success probability stem:[q].
+Its support is the integers stem:[k = 0, 1, 2, \ldots].
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `successProbability`
+| greater than 0 and lower than 1
+| Probability of success of each trial.
+|===
+
+`new GeometricDist(successProbability)` creates a distribution, and `getSuccessProbability()` and `setSuccessProbability(q)` read and change its parameter.
+The constructor, the setter and the static methods throw `IllegalArgumentException` if the probability is `NaN` or is not strictly between 0 and 1.
+A rejected setter leaves the instance unmodified.
+
+`GeometricRandomizer` generates values of this distribution.
+Its parameter is `GeometricRandomizer.DEFAULT_SUCCESS_PROBABILITY`, equal to 0.5, when none is provided.
+
+Every evaluation is available as an instance method, such as `p(k)`, and as a static method receiving the point first and then the parameter, such as `GeometricDist.p(k, q)`.
+
+== Probability mass function
+
+[stem]
+++++
+p(k) = P(X = k) = \begin{cases} q (1-q)^k & k = 0, 1, 2, \ldots \\ 0 & k < 0 \end{cases}
+++++
+
+=== Derivation
+
+stem:[X = k] means that the first stem:[k] trials fail and the next one succeeds.
+The trials are independent, so the probability is the product stem:[(1-q)^k q].
+
+=== Normalization
+
+The masses are the terms of a geometric series of ratio stem:[1-q], which is lower than 1:
+
+[stem]
+++++
+\sum_{k=0}^{\infty} q (1-q)^k = \frac{q}{1 - (1-q)} = 1
+++++
+
+.Geometric probability mass for q 0.2, 0.5 and 0.8. The stems of the three series are shifted horizontally so that they do not overlap; every one of them is at an integer.
+image::geometric-distribution-pdf.svg[Stem plot of geometric probability masses decreasing from a height equal to q at k = 0; the larger q is the faster they decay,width=680]
+
+== Cumulative distribution function
+
+[stem]
+++++
+\operatorname{cdf}(k) = P(X \le k) = \begin{cases} 1 - (1-q)^{k+1} & k \ge 0 \\ 0 & k < 0 \end{cases}
+++++
+
+=== Derivation
+
+For stem:[k \ge 0], the sum of the first stem:[k+1] terms of the series is
+
+[stem]
+++++
+\operatorname{cdf}(k) = \sum_{j=0}^{k} q (1-q)^j = q\, \frac{1 - (1-q)^{k+1}}{1 - (1-q)} = 1 - (1-q)^{k+1}
+++++
+
+Equivalently, stem:[P(X > k) = (1-q)^{k+1}]: the first stem:[k+1] trials all fail.
+
+.Geometric cumulative distribution function for q 0.2, 0.5 and 0.8.
+image::geometric-distribution-cdf.svg[Step functions starting at a height equal to q at k = 0 and rising towards 1; the larger q is the sooner they approach 1,width=680]
+
+== Inverse cumulative distribution function
+
+The c.d.f. of a discrete variable is a step function, so most probabilities are never reached exactly.
+The _generalized inverse_, the smallest stem:[k] with stem:[\operatorname{cdf}(k) \ge p], has a closed form here:
+
+[stem]
+++++
+\operatorname{invcdf}(p) = \left\lceil \frac{\ln(1-p)}{\ln(1-q)} \right\rceil - 1, \qquad 0 < p < 1
+++++
+
+`invcdf` throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+Results larger than `Integer.MAX_VALUE` are limited to that value, even though the c.d.f. may still be below `p` there.
+
+=== Derivation
+
+[stem]
+++++
+\begin{aligned}
+1 - (1-q)^{k+1} \ge p
+&\iff (1-q)^{k+1} \le 1-p \\
+&\iff (k+1) \ln(1-q) \le \ln(1-p) \\
+&\iff k+1 \ge \frac{\ln(1-p)}{\ln(1-q)}
+\end{aligned}
+++++
+
+The last inequality changes direction because stem:[\ln(1-q)] is negative.
+The smallest integer stem:[k] satisfying it is the ceiling of the quotient minus 1.
+The quotient is positive, so the result is never negative.
+
+.Geometric inverse cumulative distribution function for q 0.2, 0.5 and 0.8, drawn up to p = 0.999 and clipped at 20.
+image::geometric-distribution-invcdf.svg[Step functions taking integer values that grow with p and climb steeply as p approaches 1; the smaller q is the larger the quantiles,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[(1-q)/q]
+| `getMean()`
+
+| Variance
+| stem:[(1-q)/q^2]
+| `getVariance()`
+
+| Median
+| stem:[\lceil -\ln 2 / \ln(1-q) \rceil - 1]
+| `invcdf(0.5)`
+
+| Mode
+| stem:[0]
+|
+|===
+
+=== Mean
+
+Let stem:[r = 1-q].
+A power series can be differentiated term by term inside its radius of convergence, so for stem:[0 \le r < 1]:
+
+[stem]
+++++
+\sum_{k=0}^{\infty} r^k = \frac{1}{1-r}, \qquad
+\sum_{k=1}^{\infty} k r^{k-1} = \frac{1}{(1-r)^2}, \qquad
+\sum_{k=2}^{\infty} k (k-1) r^{k-2} = \frac{2}{(1-r)^3}
+++++
+
+From the second series,
+
+[stem]
+++++
+\mathbb{E}(X) = \sum_{k=1}^{\infty} k\, q r^k = q r \sum_{k=1}^{\infty} k r^{k-1} = \frac{q r}{q^2} = \frac{1-q}{q}
+++++
+
+=== Variance
+
+From the third series,
+
+[stem]
+++++
+\mathbb{E}\bigl(X (X-1)\bigr) = q r^2 \sum_{k=2}^{\infty} k (k-1) r^{k-2} = \frac{2 q r^2}{q^3} = \frac{2 r^2}{q^2}
+++++
+
+Therefore,
+
+[stem]
+++++
+\operatorname{Var}(X) = \mathbb{E}\bigl(X (X-1)\bigr) + \mathbb{E}(X) - \mathbb{E}(X)^2
+= \frac{2 r^2}{q^2} + \frac{r}{q} - \frac{r^2}{q^2}
+= \frac{r (r + q)}{q^2} = \frac{1-q}{q^2}
+++++
+
+=== Median
+
+The median is the inverse c.d.f. at stem:[p = 1/2], given in the table above.
+It is 0 when stem:[q \ge 1/2].
+
+=== Mode
+
+Each mass is the previous one multiplied by stem:[1-q < 1], so the largest one is stem:[p(0) = q].
+
+=== Memoryless property
+
+Having already seen stem:[s] failures does not change the distribution of the failures still to come.
+Since stem:[P(X \ge k) = (1-q)^k], for integers stem:[s, t \ge 0]:
+
+[stem]
+++++
+P(X \ge s + t \mid X \ge s) = \frac{(1-q)^{s+t}}{(1-q)^{s}} = (1-q)^t = P(X \ge t)
+++++
+
+The geometric distribution is the only distribution on the non-negative integers, apart from the constant 0, with this property (xref:reference.adoc#johnson-kemp-kotz[Johnson, Kemp and Kotz 2005]).
+
+== Numerical evaluation
+
+The three functions are computed with `Math.log1p` and `Math.expm1`, which keep their relative precision for small stem:[q]:
+
+* `p` computes `q * Math.exp(k * Math.log1p(-q))`.
+* `cdf` computes `+-Math.expm1((k + 1.0) * Math.log1p(-q))+`.
+The direct formula `1 - Math.pow(1 - q, k + 1)` subtracts two nearly equal numbers when stem:[q] is small.
+* `invcdf` starts at the closed form, also computed with `Math.log1p`, and refines it against `cdf`.
+
+The refinement is needed because rounding can move the quotient of the closed form just above an integer.
+For instance, with stem:[q = 0.2] and `p` equal to the computed value of `cdf(2)`, the closed form gives 3 while the smallest stem:[k] reaching `p` is 2, which is what `invcdf` returns.
+The search is the one shared by the discrete distributions: it brackets the solution with steps that double from the initial guess and then bisects the bracket.
+It also gives the smallest stem:[k] where many consecutive values of the c.d.f. round to the same `double`.
+
+The geometric methods do not throw `MaxIterationsExceededException` when called on a `GeometricDist`, although the `DiscreteDistribution` interface declares it for `cdf` and `invcdf`.
+Far in the right tail, stem:[1 - \operatorname{cdf}(k)] computed by subtraction loses relative precision.
+When the tail probability stem:[P(X > k)] is needed there, evaluate `+Math.exp((k + 1.0) * Math.log1p(-q))+`.
+
+Points below the support give no error: `p(k)` and `cdf(k)` are 0 for negative `k`.
+
+The arguments and the results of the inverse are `int` values, which is a limit for very small stem:[q].
+For stem:[q = 10^{-10}], `cdf(Integer.MAX_VALUE)` is only about 0.19, and `invcdf` returns `Integer.MAX_VALUE` for larger probabilities.
+`getMean()` is not limited by this.
+Mathematically both moments are finite for every valid stem:[q], but in double precision `getVariance()` returns `+Infinity` for stem:[q] below about stem:[7.5 \times 10^{-155}], and `getMean()` does so for stem:[q] below about stem:[5.6 \times 10^{-309}].
+
+== Generating samples
+
+`GeometricRandomizer` evaluates its own formula at a value stem:[U] uniform in stem:[(0, 1)], instead of calling `invcdf`:
+
+[stem]
+++++
+X = \left\lfloor \frac{\ln U}{\ln(1-q)} \right\rfloor
+++++
+
+It follows the geometric distribution because, for every integer stem:[k \ge 0],
+
+[stem]
+++++
+P(X \ge k) = P\left( \frac{\ln U}{\ln(1-q)} \ge k \right) = P\bigl( U \le (1-q)^k \bigr) = (1-q)^k
+++++
+
+This is the inverse transform method (section 7.3 of xref:reference.adoc#nr3[Press et al. 2007], xref:reference.adoc#devroye-1986[Devroye 1986], chapter II.2), with stem:[U] in the place of stem:[1-U].
+xref:random-sampling-algorithms.adoc[Random sampling] describes the method for every distribution.
+
+Zeros returned by the internal `Random` are discarded.
+With `java.util.Random` or `SecureRandom`, stem:[U] is at least stem:[2^{-53}], so no value exceeds stem:[-53 \ln 2 / \ln(1-q)]: 53 for stem:[q = 0.5].
+Values larger than `Integer.MAX_VALUE` are returned as that value.
+
+Like every parametric randomizer, `GeometricRandomizer` also accepts a `GeometricDist` in its constructors, in `setDistribution` and in sample requests such as `nextInt(distribution)`.
+
+== Estimating the parameters
+
+`DiscreteDistributionDetector` estimates stem:[q] from samples stem:[x_1, \dots, x_n] by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+The log likelihood is
+
+[stem]
+++++
+\ln L(q) = n \ln q + \ln(1-q) \sum_{i=1}^{n} x_i
+++++
+
+Its derivative is zero at a single point,
+
+[stem]
+++++
+\frac{d \ln L}{dq} = \frac{n}{q} - \frac{\sum x_i}{1-q} = 0
+\quad \Longrightarrow \quad
+\hat q = \frac{n}{n + \sum x_i} = \frac{1}{1 + \bar{x}}
+++++
+
+and it is a maximum, because the second derivative, stem:[-n/q^2 - \sum x_i / (1-q)^2], is negative.
+
+The geometric distribution is left out of the results when there are fewer than 2 samples, when any sample is negative, or when every sample is zero, as the estimate would be stem:[q = 1].
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution with success probability 0.2, checks the memoryless property and the saturation of the inverse, draws 10000 samples and estimates the probability back from them.
+
+[source,java,indent=0]
+----
+include::example$GeometricDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$GeometricDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `GeometricDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GeometricDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GeometricDist.java[source]
+
+| `GeometricRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GeometricRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GeometricRandomizer.java[source]
+
+| `DiscreteDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/DiscreteDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/DiscreteDistributionDetector.java[source]
+|===

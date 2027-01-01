@@ -20,10 +20,10 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * Parent class of all Randomizers. Specific subclasses exist for different
- * distribution types (currently only uniform and gaussian distributions are
- * implemented).
- * This class provides static methods to ease the instantiation of a Randomizer.
+ * Parent class of all Randomizers. There is one subclass for each {@link RandomizerType}: uniform and Gaussian
+ * randomizers, plus subclasses of {@link DistributionRandomizer} for the remaining distributions.
+ * This class provides static methods to ease the instantiation of a Randomizer. Distribution randomizers created
+ * this way use their default parameters.
  * For instance, a UniformRandomizer can be created like this:
  * <pre>
  * {@code
@@ -396,7 +396,8 @@ public abstract class Randomizer {
      * Creates a new Randomizer instance using provided randomizer type and
      * internal randomizer.
      *
-     * @param type           Randomizer type to be used when creating an instance.
+     * @param type           Randomizer type to be used when creating an instance. If {@code null}, a uniform
+     *                       randomizer is created.
      * @param internalRandom Internal random instance to be used to generate
      *                       pseudo-random values.
      * @return A Randomizer instance using provided randomizer type and internal
@@ -409,11 +410,33 @@ public abstract class Randomizer {
             throw new NullPointerException();
         }
 
-        if (type == RandomizerType.GAUSSIAN_RANDOMIZER) {
-            return new GaussianRandomizer(internalRandom);
-        } else {
+        if (type == null) {
             return new UniformRandomizer(internalRandom);
         }
+
+        return switch (type) {
+            case UNIFORM_RANDOMIZER -> new UniformRandomizer(internalRandom);
+            case GAUSSIAN_RANDOMIZER -> new GaussianRandomizer(internalRandom);
+            case EXPONENTIAL_RANDOMIZER -> new ExponentialRandomizer(internalRandom);
+            case CAUCHY_RANDOMIZER -> new CauchyRandomizer(internalRandom);
+            case LOGISTIC_RANDOMIZER -> new LogisticRandomizer(internalRandom);
+            case LOGNORMAL_RANDOMIZER -> new LognormalRandomizer(internalRandom);
+            case RAYLEIGH_RANDOMIZER -> new RayleighRandomizer(internalRandom);
+            case WEIBULL_RANDOMIZER -> new WeibullRandomizer(internalRandom);
+            case LAPLACE_RANDOMIZER -> new LaplaceRandomizer(internalRandom);
+            case TRIANGULAR_RANDOMIZER -> new TriangularRandomizer(internalRandom);
+            case PARETO_RANDOMIZER -> new ParetoRandomizer(internalRandom);
+            case GUMBEL_RANDOMIZER -> new GumbelRandomizer(internalRandom);
+            case GAMMA_RANDOMIZER -> new GammaRandomizer(internalRandom);
+            case CHI_SQUARED_RANDOMIZER -> new ChiSqRandomizer(internalRandom);
+            case BETA_RANDOMIZER -> new BetaRandomizer(internalRandom);
+            case STUDENT_T_RANDOMIZER -> new StudentTRandomizer(internalRandom);
+            case F_RANDOMIZER -> new FRandomizer(internalRandom);
+            case KOLMOGOROV_SMIRNOV_RANDOMIZER -> new KSRandomizer(internalRandom);
+            case POISSON_RANDOMIZER -> new PoissonRandomizer(internalRandom);
+            case BINOMIAL_RANDOMIZER -> new BinomialRandomizer(internalRandom);
+            case GEOMETRIC_RANDOMIZER -> new GeometricRandomizer(internalRandom);
+        };
     }
 
 }

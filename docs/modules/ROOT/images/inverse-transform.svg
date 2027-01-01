@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" class="nr-chart" role="img">
+<title>Inverse transform sampling</title>
+<desc>Four uniform values u on the vertical axis are mapped through the c.d.f. of an exponential distribution with rate 1 to the samples x = invcdf(u) on the horizontal axis.</desc>
+
+<style>
+  .nr-chart { --grid: #e1e0d9; --baseline: #c3c2b7; --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  }
+  :root[data-theme="dark"] .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  .nr-chart .grid { stroke: var(--grid); stroke-width: 1; }
+  .nr-chart .baseline { stroke: var(--baseline); stroke-width: 1.25; }
+  .nr-chart .tick-label { fill: var(--muted); font-size: 12px; }
+  .nr-chart .axis-label { fill: var(--text-secondary); font-size: 13px; }
+  .nr-chart .title { fill: var(--text-primary); font-size: 15px; font-weight: 600; }
+  .nr-chart .curve-label { fill: var(--text-secondary); font-size: 12.5px; font-weight: 600; }
+  .nr-chart .asymptote { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+</style>
+
+<text x="90" y="18" class="title">Inverse transform sampling</text>
+<line x1="90.00" y1="34.00" x2="118.00" y2="34.00" stroke="#2a78d6" stroke-width="2.25"/>
+<text x="124.00" y="38.00" class="curve-label">cdf(x), exponential with β = 1</text>
+<line x1="90.00" y1="52.00" x2="90.00" y2="376.00" class="grid"/>
+<text x="90.00" y="394" class="tick-label" text-anchor="middle">0</text>
+<line x1="160.75" y1="52.00" x2="160.75" y2="376.00" class="grid"/>
+<text x="160.75" y="394" class="tick-label" text-anchor="middle">0.5</text>
+<line x1="231.50" y1="52.00" x2="231.50" y2="376.00" class="grid"/>
+<text x="231.50" y="394" class="tick-label" text-anchor="middle">1</text>
+<line x1="302.25" y1="52.00" x2="302.25" y2="376.00" class="grid"/>
+<text x="302.25" y="394" class="tick-label" text-anchor="middle">1.5</text>
+<line x1="373.00" y1="52.00" x2="373.00" y2="376.00" class="grid"/>
+<text x="373.00" y="394" class="tick-label" text-anchor="middle">2</text>
+<line x1="443.75" y1="52.00" x2="443.75" y2="376.00" class="grid"/>
+<text x="443.75" y="394" class="tick-label" text-anchor="middle">2.5</text>
+<line x1="514.50" y1="52.00" x2="514.50" y2="376.00" class="grid"/>
+<text x="514.50" y="394" class="tick-label" text-anchor="middle">3</text>
+<line x1="585.25" y1="52.00" x2="585.25" y2="376.00" class="grid"/>
+<text x="585.25" y="394" class="tick-label" text-anchor="middle">3.5</text>
+<line x1="656.00" y1="52.00" x2="656.00" y2="376.00" class="grid"/>
+<text x="656.00" y="394" class="tick-label" text-anchor="middle">4</text>
+<line x1="90.00" y1="376.00" x2="656.00" y2="376.00" class="baseline"/>
+<line x1="90.00" y1="52.00" x2="90.00" y2="376.00" class="baseline"/>
+<text x="373.00" y="414" class="axis-label" text-anchor="middle">x = invcdf(u)</text>
+<text x="14" y="214.00" class="axis-label" text-anchor="middle" transform="rotate(-90 14 214.00)">u</text>
+<path d="M90.00,376.00 L92.57,370.16 L95.15,364.43 L97.72,358.80 L100.29,353.27 L102.86,347.84 L105.44,342.51 L108.01,337.28 L110.58,332.14 L113.15,327.09 L115.73,322.14 L118.30,317.27 L120.87,312.49 L123.45,307.80 L126.02,303.19 L128.59,298.66 L131.16,294.22 L133.74,289.85 L136.31,285.57 L138.88,281.36 L141.45,277.23 L144.03,273.17 L146.60,269.18 L149.17,265.27 L151.75,261.43 L154.32,257.65 L156.89,253.95 L159.46,250.31 L162.04,246.74 L164.61,243.23 L167.18,239.78 L169.75,236.40 L172.33,233.08 L174.90,229.81 L177.47,226.61 L180.05,223.47 L182.62,220.38 L185.19,217.34 L187.76,214.36 L190.34,211.44 L192.91,208.56 L195.48,205.74 L198.05,202.97 L200.63,200.25 L203.20,197.58 L205.77,194.96 L208.35,192.38 L210.92,189.85 L213.49,187.37 L216.06,184.93 L218.64,182.54 L221.21,180.18 L223.78,177.87 L226.35,175.61 L228.93,173.38 L231.50,171.19 L234.07,169.05 L236.65,166.94 L239.22,164.87 L241.79,162.83 L244.36,160.84 L246.94,158.87 L249.51,156.95 L252.08,155.06 L254.65,153.20 L257.23,151.38 L259.80,149.59 L262.37,147.83 L264.95,146.10 L267.52,144.41 L270.09,142.74 L272.66,141.11 L275.24,139.50 L277.81,137.92 L280.38,136.38 L282.95,134.86 L285.53,133.36 L288.10,131.90 L290.67,130.46 L293.25,129.04 L295.82,127.66 L298.39,126.29 L300.96,124.95 L303.54,123.64 L306.11,122.35 L308.68,121.08 L311.25,119.84 L313.83,118.61 L316.40,117.41 L318.97,116.24 L321.55,115.08 L324.12,113.94 L326.69,112.83 L329.26,111.73 L331.84,110.65 L334.41,109.60 L336.98,108.56 L339.55,107.54 L342.13,106.54 L344.70,105.56 L347.27,104.59 L349.85,103.64 L352.42,102.71 L354.99,101.80 L357.56,100.90 L360.14,100.02 L362.71,99.16 L365.28,98.31 L367.85,97.47 L370.43,96.65 L373.00,95.85 L375.57,95.06 L378.15,94.28 L380.72,93.52 L383.29,92.77 L385.86,92.04 L388.44,91.32 L391.01,90.61 L393.58,89.91 L396.15,89.23 L398.73,88.56 L401.30,87.90 L403.87,87.25 L406.45,86.62 L409.02,85.99 L411.59,85.38 L414.16,84.78 L416.74,84.19 L419.31,83.61 L421.88,83.04 L424.45,82.48 L427.03,81.93 L429.60,81.39 L432.17,80.86 L434.75,80.34 L437.32,79.83 L439.89,79.33 L442.46,78.84 L445.04,78.35 L447.61,77.88 L450.18,77.41 L452.75,76.96 L455.33,76.51 L457.90,76.06 L460.47,75.63 L463.05,75.21 L465.62,74.79 L468.19,74.38 L470.76,73.97 L473.34,73.58 L475.91,73.19 L478.48,72.81 L481.05,72.43 L483.63,72.06 L486.20,71.70 L488.77,71.35 L491.35,71.00 L493.92,70.66 L496.49,70.32 L499.06,69.99 L501.64,69.67 L504.21,69.35 L506.78,69.04 L509.35,68.73 L511.93,68.43 L514.50,68.13 L517.07,67.84 L519.65,67.55 L522.22,67.27 L524.79,67.00 L527.36,66.73 L529.94,66.46 L532.51,66.20 L535.08,65.95 L537.65,65.70 L540.23,65.45 L542.80,65.21 L545.37,64.97 L547.95,64.74 L550.52,64.51 L553.09,64.28 L555.66,64.06 L558.24,63.84 L560.81,63.63 L563.38,63.42 L565.95,63.21 L568.53,63.01 L571.10,62.81 L573.67,62.62 L576.25,62.43 L578.82,62.24 L581.39,62.05 L583.96,61.87 L586.54,61.70 L589.11,61.52 L591.68,61.35 L594.25,61.18 L596.83,61.02 L599.40,60.85 L601.97,60.69 L604.55,60.54 L607.12,60.38 L609.69,60.23 L612.26,60.08 L614.84,59.94 L617.41,59.79 L619.98,59.65 L622.55,59.52 L625.13,59.38 L627.70,59.25 L630.27,59.12 L632.85,58.99 L635.42,58.86 L637.99,58.74 L640.56,58.62 L643.14,58.50 L645.71,58.38 L648.28,58.27 L650.85,58.15 L653.43,58.04 L656.00,57.93" fill="none" stroke="#2a78d6" stroke-width="2.25" stroke-linejoin="round"/>
+<line x1="90.00" y1="311.20" x2="121.57" y2="311.20" class="asymptote"/>
+<line x1="121.57" y1="311.20" x2="121.57" y2="376.00" class="asymptote"/>
+<circle cx="121.57" cy="376.00" r="4.00" fill="#e34948"/>
+<circle cx="90.00" cy="311.20" r="4.00" fill="#eda100"/>
+<text x="82.00" y="315.20" class="curve-label" text-anchor="end">u₁ = 0.2</text>
+<text x="127.57" y="368.00" class="curve-label" text-anchor="start">x₁</text>
+<line x1="90.00" y1="214.00" x2="188.08" y2="214.00" class="asymptote"/>
+<line x1="188.08" y1="214.00" x2="188.08" y2="376.00" class="asymptote"/>
+<circle cx="188.08" cy="376.00" r="4.00" fill="#e34948"/>
+<circle cx="90.00" cy="214.00" r="4.00" fill="#eda100"/>
+<text x="82.00" y="218.00" class="curve-label" text-anchor="end">u₂ = 0.5</text>
+<text x="194.08" y="368.00" class="curve-label" text-anchor="start">x₂</text>
+<line x1="90.00" y1="133.00" x2="286.16" y2="133.00" class="asymptote"/>
+<line x1="286.16" y1="133.00" x2="286.16" y2="376.00" class="asymptote"/>
+<circle cx="286.16" cy="376.00" r="4.00" fill="#e34948"/>
+<circle cx="90.00" cy="133.00" r="4.00" fill="#eda100"/>
+<text x="82.00" y="137.00" class="curve-label" text-anchor="end">u₃ = 0.75</text>
+<text x="292.16" y="368.00" class="curve-label" text-anchor="start">x₃</text>
+<line x1="90.00" y1="77.92" x2="447.39" y2="77.92" class="asymptote"/>
+<line x1="447.39" y1="77.92" x2="447.39" y2="376.00" class="asymptote"/>
+<circle cx="447.39" cy="376.00" r="4.00" fill="#e34948"/>
+<circle cx="90.00" cy="77.92" r="4.00" fill="#eda100"/>
+<text x="82.00" y="81.92" class="curve-label" text-anchor="end">u₄ = 0.92</text>
+<text x="453.39" y="368.00" class="curve-label" text-anchor="start">x₄</text>
+</svg>

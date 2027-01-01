@@ -136,6 +136,7 @@ flowchart TD
 ----
 
 Both `gser` and `gcf` iterate until the relative change drops below machine precision, and throw `MaxIterationsExceededException` if that has not happened after 100 iterations -- a situation the book notes as rare and limited to numerically unstable inputs.
+The 100 iterations count passes through the loop, whatever the value of stem:[a], and are enough for the whole range where the series is used (stem:[a < 100] and stem:[x < a + 1]).
 
 [source,java]
 ----
@@ -173,7 +174,9 @@ P_a + (1 - P_a)\left(1 - e^{1-x}\right), & x \ge 1
 \end{cases}
 ++++
 
-Twelve Halley iterations at most are then applied to refine this guess to full accuracy.
+Halley iterations are then applied to refine this guess to full accuracy.
+The solution is kept inside a bracket that shrinks with the sign of stem:[P(a,x) - p]: a step that leaves the bracket is replaced by a bisection (geometric, because in the far lower tail the solution can be many orders of magnitude below the guess).
+For very small probabilities the initial guess is the leading term of the series, stem:[x = (p\,\Gamma(a+1))^{1/a}].
 
 [source,java]
 ----
@@ -190,6 +193,14 @@ try {
 
 `ChiSqDist` uses `gammp` and `invgammp` directly to implement the chi-squared distribution -- see xref:chi-squared-distribution-algorithm.adoc[].
 `Erf` computes the error function as a special case of the incomplete gamma function, although for performance it uses a dedicated Chebyshev approximation instead of calling `Gamma` at run time -- see xref:error-function.adoc[].
+
+== Distributions that use it
+
+* The xref:gamma-distribution.adoc[gamma] and xref:chi-squared-distribution-algorithm.adoc[chi-squared] distributions use `gammln` in their densities, `gammp` in their cumulative distribution functions and `invgammp` in their inverses.
+* The xref:poisson-distribution.adoc[Poisson distribution] uses `gammln` in its mass and `gammq` in its cumulative distribution function.
+* The xref:binomial-distribution.adoc[binomial distribution] uses `factln` in its mass.
+* The xref:beta-distribution.adoc[beta], xref:student-t-distribution.adoc[Student's t] and xref:f-distribution.adoc[F] distributions use `gammln` in their densities.
+* The xref:weibull-distribution.adoc[Weibull distribution] uses `gammln` in its mean and variance.
 
 == API reference
 

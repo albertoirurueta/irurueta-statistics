@@ -1,0 +1,243 @@
+= Rayleigh Distribution
+:description: Density, cumulative distribution, inverse, moments, sampling and estimation of the Rayleigh distribution, with derivations and a Java example.
+:keywords: Rayleigh distribution, scale parameter, norm of a normal vector, polar coordinates, inverse transform sampling, maximum likelihood, RayleighDist, RayleighRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The Rayleigh distribution models the length of a two-dimensional vector whose two components are independent normal values of mean 0 and the same standard deviation stem:[\sigma].
+Typical examples are the distance between a target and the point of impact, or the amplitude of a signal received through many scattered paths.
+`RayleighDist` implements it.
+General references are xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995] and the xref:reference.adoc#nist-handbook-distributions[NIST/SEMATECH gallery of distributions].
+
+It is related to other distributions of this library:
+
+* If stem:[X] and stem:[Y] are independent xref:normal-distribution-algorithm.adoc[normal] values of mean 0 and deviation stem:[\sigma], then stem:[\sqrt{X^2+Y^2}] is Rayleigh with scale stem:[\sigma].
+* It is the xref:weibull-distribution.adoc[Weibull distribution] with scale stem:[\sigma\sqrt{2}] and shape 2.
+* If stem:[R] is Rayleigh, then stem:[R^2] is xref:exponential-distribution.adoc[exponential] with rate stem:[1/(2\sigma^2)], and stem:[R^2/\sigma^2] is xref:chi-squared-distribution-algorithm.adoc[chi-squared] with 2 degrees of freedom.
+
+== Parameters and support
+
+The distribution has one parameter, the scale stem:[\sigma > 0], and its support is stem:[x \ge 0].
+stem:[\sigma] is the standard deviation of each normal component, not of the Rayleigh value.
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `sig`
+| finite and greater than 0
+| Scale, the mode of the distribution.
+|===
+
+`new RayleighDist(sig)` creates a distribution, and `getSig()` and `setSig(sig)` read and change its scale.
+The constructor, `setSig` and the static methods throw `IllegalArgumentException` if `sig` is zero, negative, infinite or `NaN`.
+A rejected `setSig` leaves the instance unmodified.
+
+`RayleighRandomizer` generates values of this distribution, with `DEFAULT_SIG` equal to 1 when no scale is provided.
+
+Every evaluation is available as an instance method, such as `p(x)`, and as a static method receiving the point first and then the scale, such as `RayleighDist.p(x, sig)`.
+
+== Probability density function
+
+[stem]
+++++
+p(x) = \begin{cases} \dfrac{x}{\sigma^2}\, e^{-x^2/(2\sigma^2)} & x > 0 \\ 0 & x \le 0 \end{cases}
+++++
+
+=== Derivation
+
+Let stem:[X] and stem:[Y] be the two normal components.
+Because they are independent, their joint density is the product
+
+[stem]
+++++
+p_{XY}(u, v) = \frac{1}{2\pi\sigma^2}\, e^{-(u^2+v^2)/(2\sigma^2)}
+++++
+
+which only depends on the distance to the origin.
+In polar coordinates stem:[u = \rho\cos\theta], stem:[v = \rho\sin\theta], with stem:[du\,dv = \rho\,d\rho\,d\theta], the probability that stem:[R = \sqrt{X^2+Y^2}] does not exceed stem:[x] is
+
+[stem]
+++++
+P(R \le x) = \int_0^{2\pi}\!\!\int_0^x \frac{\rho}{2\pi\sigma^2}\, e^{-\rho^2/(2\sigma^2)}\, d\rho\, d\theta = \int_0^x \frac{\rho}{\sigma^2}\, e^{-\rho^2/(2\sigma^2)}\, d\rho = 1 - e^{-x^2/(2\sigma^2)}
+++++
+
+The density is the derivative with respect to stem:[x].
+It integrates to 1 because stem:[P(R \le x) \to 1] as stem:[x \to \infty].
+
+.Rayleigh density for scales 0.5, 1, 2 and 3.
+image::rayleigh-distribution-pdf.svg[Rayleigh densities starting at 0 with a single peak at the scale; the larger the scale the lower and wider the curve,width=680]
+
+== Cumulative distribution function
+
+[stem]
+++++
+\operatorname{cdf}(x) = \begin{cases} 1 - e^{-x^2/(2\sigma^2)} & x > 0 \\ 0 & x \le 0 \end{cases}
+++++
+
+It was obtained above, in the derivation of the density.
+
+.Rayleigh cumulative distribution function for scales 0.5, 1, 2 and 3.
+image::rayleigh-distribution-cdf.svg[Rayleigh cumulative distribution functions rising in an S shape from 0 towards 1; the smaller the scale the sooner they rise,width=680]
+
+== Inverse cumulative distribution function
+
+[stem]
+++++
+\operatorname{invcdf}(p) = \sigma \sqrt{-2 \ln(1 - p)}, \qquad 0 < p < 1
+++++
+
+`invcdf` throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+
+=== Derivation
+
+The c.d.f. is strictly increasing on stem:[x \ge 0], so
+
+[stem]
+++++
+p = 1 - e^{-x^2/(2\sigma^2)} \iff \frac{x^2}{2\sigma^2} = -\ln(1-p) \iff x = \sigma\sqrt{-2\ln(1-p)}
+++++
+
+.Rayleigh inverse cumulative distribution function for scales 0.5, 1, 2 and 3.
+image::rayleigh-distribution-invcdf.svg[Rayleigh quantile functions starting at 0 and growing without bound as p approaches 1; proportional to the scale,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[\sigma\sqrt{\pi/2}]
+| `getMean()`
+
+| Variance
+| stem:[(4-\pi)\,\sigma^2/2]
+| `getVariance()`
+
+| Median
+| stem:[\sigma\sqrt{2\ln 2}]
+| `invcdf(0.5)`
+
+| Mode
+| stem:[\sigma]
+|
+|===
+
+=== Mean
+
+Integrating by parts with stem:[u = x] and stem:[dv = (x/\sigma^2)\,e^{-x^2/(2\sigma^2)}\,dx]:
+
+[stem]
+++++
+\mathbb{E}(X) = \Bigl[-x e^{-x^2/(2\sigma^2)}\Bigr]_0^\infty + \int_0^\infty e^{-x^2/(2\sigma^2)}\, dx = 0 + \frac{\sigma\sqrt{2\pi}}{2} = \sigma\sqrt{\frac{\pi}{2}}
+++++
+
+because the last integral is half of the integral of a normal density without its normalizing constant.
+
+=== Variance
+
+The second moment is that of the two components:
+
+[stem]
+++++
+\mathbb{E}(R^2) = \mathbb{E}(X^2) + \mathbb{E}(Y^2) = 2\sigma^2, \qquad \operatorname{Var}(R) = 2\sigma^2 - \frac{\pi}{2}\sigma^2 = \frac{4-\pi}{2}\,\sigma^2
+++++
+
+=== Median
+
+Setting stem:[p = 1/2] in the inverse c.d.f. gives stem:[\sigma\sqrt{-2\ln(1/2)} = \sigma\sqrt{2\ln 2} \approx 1.1774\,\sigma].
+
+=== Mode
+
+The derivative of the density is
+
+[stem]
+++++
+p'(x) = \frac{1}{\sigma^2} \left(1 - \frac{x^2}{\sigma^2}\right) e^{-x^2/(2\sigma^2)}
+++++
+
+which is positive before stem:[x = \sigma] and negative after it.
+The maximum of the density is stem:[p(\sigma) = 1/(\sigma\sqrt{e})].
+
+== Numerical evaluation
+
+`cdf` computes `-Math.expm1(-0.5 * z * z)` with stem:[z = x/\sigma], and `invcdf` uses `Math.log1p(-p)`, so that both keep their relative precision near 0.
+`p` returns 0 once the exponential underflows, also at `+Infinity`.
+
+`p(x)` and `cdf(x)` are 0 for `x` not greater than 0, and return `NaN` if `x` is `NaN`.
+Mathematically both moments are finite, but `getVariance()` overflows to `+Infinity` or underflows to 0 for extreme scales.
+
+== Generating samples
+
+`RayleighRandomizer` uses the _inverse transform_ method: with stem:[U] uniform in stem:[(0, 1)],
+
+[stem]
+++++
+X = \sigma\sqrt{-2\ln(1 - U)}
+++++
+
+follows the distribution (see xref:reference.adoc#devroye-1986[Devroye 1986], chapter II.2, and xref:random-sampling-algorithms.adoc[Random sampling]).
+Zeros returned by the internal `Random` are discarded.
+With `java.util.Random` or `SecureRandom`, no value exceeds stem:[\sigma\sqrt{106 \ln 2} \approx 8.57\,\sigma].
+
+Like every parametric randomizer, `RayleighRandomizer` also accepts a `RayleighDist` in its constructors, in `setDistribution` and in sample requests such as `nextDouble(distribution)`.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates the scale by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+The log likelihood of samples stem:[x_1, \dots, x_n] is
+
+[stem]
+++++
+\ln L(\sigma) = \sum_{i=1}^n \ln x_i - 2n\ln\sigma - \frac{1}{2\sigma^2}\sum_{i=1}^n x_i^2
+++++
+
+Its derivative, stem:[-2n/\sigma + \sum x_i^2/\sigma^3], is positive below and negative above
+
+[stem]
+++++
+\hat\sigma = \sqrt{\frac{1}{2n}\sum_{i=1}^n x_i^2}
+++++
+
+so this is the maximum.
+
+The Rayleigh distribution is left out of the results when there are fewer than 2 samples or when any sample is not positive.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution of scale 2, compares it with the norm of simulated normal pairs, draws 10000 samples and estimates the scale back from them.
+
+[source,java,indent=0]
+----
+include::example$RayleighDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$RayleighDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `RayleighDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/RayleighDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/RayleighDist.java[source]
+
+| `RayleighRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/RayleighRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/RayleighRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+|===

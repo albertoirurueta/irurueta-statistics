@@ -1,0 +1,14 @@
+uniform in [0, 1) = 0.730878
+uniform in [2, 5) = 3.23024 2.62314 2.99815
+uniform request = 0.935512
+Weibull = 2.39763
+Weibull fill = 1.30615 0.756939 1.09397
+Weibull request = 1.50875
+Gaussian = 13.1232
+Gaussian array = 8.78363 7.81754 8.75092
+Gaussian request = -1.11828
+gamma = 2.68696
+gamma array = 0.694541 0.451131 0.263806
+gamma request = 0.0191347
+Poisson = 5.00000 7.00000 3.00000 4.00000 4.00000
+Poisson request = 102.000 104.000 89.0000 97.0000 98.0000

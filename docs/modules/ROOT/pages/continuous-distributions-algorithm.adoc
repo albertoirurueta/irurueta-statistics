@@ -1,0 +1,243 @@
+= Continuous Distributions
+:description: Overview of the continuous distributions, with their classes, supports, parameters, typical uses and relationships.
+:keywords: continuous distributions, relationships between distributions, uniform, normal, chi-squared, exponential, Cauchy, logistic, log-normal, Rayleigh, Weibull, Laplace, triangular, Pareto, Gumbel, gamma, beta, Student t, F, Kolmogorov-Smirnov, probability density function
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+This page is an overview of the continuous distributions and of how they are related.
+For usage and the shared conventions, see xref:distributions.adoc[].
+
+== Distributions
+
+Each distribution has its own page with the derivation of its density, cumulative distribution, inverse and moments, figures, sampling, estimation and an example.
+The parameters of each class are listed in constructor order.
+
+[cols="2,3,2,3,3", options="header"]
+|===
+| Distribution
+| Class
+| Support
+| Parameters
+| Typical use
+
+| xref:uniform-distribution.adoc[Uniform]
+| `UniformDist(a, b)`
+| stem:[a \le x \le b]
+| Limits `a < b`
+| A value known only to lie between two limits
+
+| xref:normal-distribution-algorithm.adoc[Normal]
+| `NormalDist(mu, sig)`
+| All real values
+| Mean `mu`, standard deviation `sig > 0`
+| Measurement errors and sums of many small effects
+
+| xref:exponential-distribution.adoc[Exponential]
+| `ExponentialDist(beta)`
+| stem:[x \ge 0]
+| Rate `beta > 0`
+| Waiting times between events that happen at a constant rate
+
+| xref:cauchy-distribution.adoc[Cauchy]
+| `CauchyDist(mu, sig)`
+| All real values
+| Location `mu`, scale `sig > 0`
+| Very heavy tails: resonance line shapes, ratios of normal errors
+
+| xref:logistic-distribution.adoc[Logistic]
+| `LogisticDist(mu, sig)`
+| All real values
+| Mean `mu`, standard deviation `sig > 0`
+| Logistic regression, growth and rating systems
+
+| xref:lognormal-distribution.adoc[Log-normal]
+| `LognormalDist(mu, sig)`
+| stem:[x > 0]
+| `mu` and `sig > 0` of `ln x`
+| Products of many independent positive factors
+
+| xref:rayleigh-distribution.adoc[Rayleigh]
+| `RayleighDist(sig)`
+| stem:[x \ge 0]
+| Scale `sig > 0`
+| Length of a two-dimensional vector with normal components
+
+| xref:weibull-distribution.adoc[Weibull]
+| `WeibullDist(lambda, k)`
+| stem:[x \ge 0]
+| Scale `lambda > 0`, shape `k > 0`
+| Lifetimes, reliability and wind speeds
+
+| xref:laplace-distribution.adoc[Laplace]
+| `LaplaceDist(mu, b)`
+| All real values
+| Location `mu`, scale `b > 0`
+| Sharply peaked deviations with heavier tails than the normal ones
+
+| xref:triangular-distribution.adoc[Triangular]
+| `TriangularDist(a, b, c)`
+| stem:[a \le x \le b]
+| Minimum `a`, maximum `b`, mode `c`, with `a < b` and `a \<= c \<= b`
+| Expert estimates in project planning and risk analysis
+
+| xref:pareto-distribution.adoc[Pareto]
+| `ParetoDist(xm, alpha)`
+| stem:[x \ge x_m]
+| Scale `xm > 0`, shape `alpha > 0`
+| Incomes, sizes and claims above a threshold
+
+| xref:gumbel-distribution.adoc[Gumbel]
+| `GumbelDist(mu, beta)`
+| All real values
+| Location `mu`, scale `beta > 0`
+| Maximum of many values, such as the highest flood of a year
+
+| xref:gamma-distribution.adoc[Gamma]
+| `GammaDist(alpha, beta)`
+| stem:[x \ge 0]
+| Shape `alpha > 0`, rate `beta > 0`
+| Positive quantities with a long right tail, such as durations
+
+| xref:chi-squared-distribution-algorithm.adoc[Chi-squared]
+| `ChiSqDist(nu)`
+| stem:[x \ge 0]
+| Degrees of freedom `nu > 0`
+| Goodness of fit tests and confidence intervals of a variance
+
+| xref:beta-distribution.adoc[Beta]
+| `BetaDist(alpha, beta)`
+| stem:[0 \le x \le 1]
+| Shapes `alpha > 0`, `beta > 0`
+| Proportions and unknown probabilities
+
+| xref:student-t-distribution.adoc[Student's t]
+| `StudentTDist(nu, mu, sig)`
+| All real values
+| Degrees of freedom `nu`, location `mu`, scale `sig > 0`
+| Means of small normal samples and data with outliers
+
+| xref:f-distribution.adoc[F (Fisher-Snedecor)]
+| `FDist(nu1, nu2)`
+| stem:[x \ge 0]
+| Degrees of freedom `nu1 > 0`, `nu2 > 0`
+| Comparison of variances, as in the analysis of variance
+
+| xref:kolmogorov-smirnov-distribution.adoc[Kolmogorov-Smirnov]
+| `KSDist()`
+| stem:[z > 0]
+| None
+| Significance of the Kolmogorov-Smirnov goodness of fit test
+|===
+
+== Relationships
+
+An arrow leads from one distribution to another that is obtained from it, by fixing a parameter, by transforming or combining independent values, or, for the dashed arrow, as a limit.
+The pages above give the exact conditions on the parameters.
+The Kolmogorov-Smirnov distribution is not related to the others in this way.
+
+[mermaid]
+----
+flowchart LR
+    Normal["Normal"]
+    Lognormal["Log-normal"]
+    Cauchy["Cauchy"]
+    StudentT["Student's t"]
+    F["F"]
+    ChiSq["Chi-squared"]
+    Gamma["Gamma"]
+    Beta["Beta"]
+    Uniform["Uniform"]
+    Triangular["Triangular"]
+    Exponential["Exponential"]
+    Laplace["Laplace"]
+    Pareto["Pareto"]
+    Weibull["Weibull"]
+    Rayleigh["Rayleigh"]
+    Gumbel["Gumbel"]
+    Logistic["Logistic"]
+
+    Normal -->|"exp(X)"| Lognormal
+    Normal -->|"Z / sqrt(V / nu)"| StudentT
+    Normal -->|"ratio of two standard"| Cauchy
+    Normal -->|"sum of nu squares of standard"| ChiSq
+    Normal -->|"norm of two, mean 0"| Rayleigh
+    StudentT -.->|"nu to infinity"| Normal
+    StudentT -->|"nu = 1"| Cauchy
+    StudentT -->|"T squared, central"| F
+    ChiSq -->|"V in Z / sqrt(V / nu)"| StudentT
+    ChiSq -->|"ratio of two, scaled"| F
+    Gamma -->|"alpha = nu / 2, beta = 1 / 2"| ChiSq
+    Gamma -->|"G1 / (G1 + G2)"| Beta
+    Gamma -->|"alpha = 1"| Exponential
+    Beta -->|"alpha = beta = 1"| Uniform
+    Uniform -->|"sum of two"| Triangular
+    Exponential -->|"difference of two"| Laplace
+    Exponential -->|"xm exp(X)"| Pareto
+    Weibull -->|"k = 1"| Exponential
+    Weibull -->|"k = 2"| Rayleigh
+    Weibull -->|"-ln X"| Gumbel
+    Gumbel -->|"difference of two"| Logistic
+----
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `NormalDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/NormalDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/NormalDist.java[source]
+
+| `ChiSqDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ChiSqDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ChiSqDist.java[source]
+
+| `UniformDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/UniformDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/UniformDist.java[source]
+
+| `ExponentialDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ExponentialDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ExponentialDist.java[source]
+
+| `CauchyDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/CauchyDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/CauchyDist.java[source]
+
+| `LogisticDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LogisticDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LogisticDist.java[source]
+
+| `LognormalDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LognormalDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LognormalDist.java[source]
+
+| `RayleighDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/RayleighDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/RayleighDist.java[source]
+
+| `WeibullDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/WeibullDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/WeibullDist.java[source]
+
+| `LaplaceDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/LaplaceDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/LaplaceDist.java[source]
+
+| `TriangularDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/TriangularDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/TriangularDist.java[source]
+
+| `ParetoDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ParetoDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ParetoDist.java[source]
+
+| `GumbelDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GumbelDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GumbelDist.java[source]
+
+| `GammaDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GammaDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GammaDist.java[source]
+
+| `BetaDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BetaDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BetaDist.java[source]
+
+| `StudentTDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/StudentTDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/StudentTDist.java[source]
+
+| `FDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/FDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/FDist.java[source]
+
+| `KSDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/KSDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/KSDist.java[source]
+|===

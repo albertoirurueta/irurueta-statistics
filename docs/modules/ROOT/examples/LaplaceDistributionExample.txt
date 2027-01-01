@@ -1,0 +1,9 @@
+p(1) = 0.250000
+cdf(3) = 0.816060
+invcdf(0.95) = 5.60517
+mean = 1.00000
+variance = 8.00000
+median = 1.00000
+sample mean = 1.01813
+estimated mu = 1.00933
+estimated b = 2.00712

@@ -1,0 +1,13 @@
+p(1) = 0.372392
+cdf(1) = 0.297811
+invcdf(0.95) = 4.15622
+mean = 1.80549
+variance = 1.50276
+median = 1.56644
+mode = 0.961500
+hazard(0.5) = 0.375000
+hazard(1.0) = 0.530330
+hazard(2.0) = 0.750000
+sample mean = 1.81740
+estimated lambda = 2.01294
+estimated k = 1.50306

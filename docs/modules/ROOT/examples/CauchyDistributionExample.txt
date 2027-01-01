@@ -1,0 +1,14 @@
+p(1) = 0.159155
+cdf(3) = 0.750000
+invcdf(0.75) = 3.00000
+mean = NaN
+variance = NaN
+median = 1.00000
+Student t p(3) = 0.0795775
+Cauchy p(3) = 0.0795775
+mean of 100 = 5.13397
+mean of 10000 = 20.2911
+mean of 1000000 = 2.00611
+sample median = 0.999279
+estimated mu = 1.02742
+estimated sig = 2.00048

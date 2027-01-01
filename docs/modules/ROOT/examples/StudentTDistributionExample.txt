@@ -1,0 +1,15 @@
+p(10) = 0.189803
+cdf(12) = 0.818391
+invcdf(0.975) = 15.1412
+mean = 10.0000
+variance = 6.66667
+median = 10.0000
+mean for nu = 1 = NaN
+variance for nu = 1 = NaN
+invcdf(0.975) for nu = 5 = 2.57058
+invcdf(0.975) for nu = 100 = 1.98397
+invcdf(0.975) for nu = 20000 = 1.96008
+normal invcdf(0.975) = 1.95996
+estimated nu = 4.84323
+estimated mu = 9.99197
+estimated sig = 1.97998

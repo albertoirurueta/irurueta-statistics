@@ -1,0 +1,11 @@
+p(2) = 0.187500
+cdf(2) = 0.875000
+invcdf(0.95) = 2.71442
+mean = 1.50000
+variance = 0.750000
+median = 1.25992
+mean for alpha = 1 = Infinity
+sample mean = 1.50807
+mean of ln(x / xm) = 0.336285
+estimated xm = 1.00000
+estimated alpha = 2.97370

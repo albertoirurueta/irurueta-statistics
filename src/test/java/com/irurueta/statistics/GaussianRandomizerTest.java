@@ -20,8 +20,10 @@ import org.junit.jupiter.api.Test;
 import java.security.SecureRandom;
 import java.util.Random;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -43,6 +45,41 @@ class GaussianRandomizerTest {
      * Probability of generating true when the threshold is one standard deviation above the mean.
      */
     private static final double PROB_TRUE = 0.8413;
+
+    /**
+     * Mean of the distribution provided to the randomizer, which differs from the default one.
+     */
+    private static final double DIST_MEAN = -3.0;
+
+    /**
+     * Standard deviation of the distribution provided to the randomizer, which differs from the default one.
+     */
+    private static final double DIST_STANDARD_DEVIATION = 2.5;
+
+    /**
+     * Mean of the instance of a subclass of {@link NormalDist}.
+     */
+    private static final double SUBCLASS_MEAN = 5.0;
+
+    /**
+     * Standard deviation of the instance of a subclass of {@link NormalDist}.
+     */
+    private static final double SUBCLASS_STANDARD_DEVIATION = 2.0;
+
+    /**
+     * Seed making two random instances generate the same values.
+     */
+    private static final long SEED = 42L;
+
+    /**
+     * Length of the arrays requested with a distribution.
+     */
+    private static final int ARRAY_LENGTH = 10;
+
+    /**
+     * Negative array length, which must be rejected.
+     */
+    private static final int NEGATIVE_LENGTH = -1;
 
     /**
      * Checks that the default constructor uses default mean and standard deviation.
@@ -93,7 +130,7 @@ class GaussianRandomizerTest {
      */
     @Test
     void constructor_whenNullRandom_throwsNullPointerException() {
-        assertThrows(NullPointerException.class, () -> new GaussianRandomizer(null));
+        assertThrows(NullPointerException.class, () -> new GaussianRandomizer((Random) null));
     }
 
     /**
@@ -429,5 +466,419 @@ class GaussianRandomizerTest {
 
         final var seed = 0L;
         randomizer.setSeed(seed);
+    }
+
+    /**
+     * Checks that the constructor with a distribution copies its parameters.
+     */
+    @Test
+    void constructor_whenDistribution_setsParameters() {
+        final var randomizer = new GaussianRandomizer(createDistribution());
+
+        assertEquals(DIST_MEAN, randomizer.getMean());
+        assertEquals(DIST_STANDARD_DEVIATION, randomizer.getStandardDeviation());
+    }
+
+    /**
+     * Checks that the constructor with a random and a distribution keeps the random and copies the parameters.
+     */
+    @Test
+    void constructor_whenRandomAndDistribution_setsRandomAndParameters() {
+        final var random = new Random();
+        final var randomizer = new GaussianRandomizer(random, createDistribution());
+
+        assertSame(random, randomizer.getInternalRandom());
+        assertEquals(DIST_MEAN, randomizer.getMean());
+        assertEquals(DIST_STANDARD_DEVIATION, randomizer.getStandardDeviation());
+    }
+
+    /**
+     * Checks that a null distribution is rejected by the constructor.
+     */
+    @Test
+    void constructor_whenNullDistribution_throwsNullPointerException() {
+        assertThrows(NullPointerException.class, () -> new GaussianRandomizer((NormalDist) null));
+    }
+
+    /**
+     * Checks that a null distribution is rejected by the constructor receiving a random.
+     */
+    @Test
+    void constructor_whenRandomAndNullDistribution_throwsNullPointerException() {
+        final var random = new Random();
+
+        assertThrows(NullPointerException.class, () -> new GaussianRandomizer(random, (NormalDist) null));
+    }
+
+    /**
+     * Checks that a null random is rejected when the distribution is valid.
+     */
+    @Test
+    void constructor_whenNullRandomAndDistribution_throwsNullPointerException() {
+        final var distribution = createDistribution();
+
+        assertThrows(NullPointerException.class, () -> new GaussianRandomizer(null, distribution));
+    }
+
+    /**
+     * Checks that changing the distribution provided to the constructor does not change the randomizer.
+     */
+    @Test
+    void constructor_whenDistributionModifiedAfterwards_keepsParameters() {
+        final var distribution = createDistribution();
+        final var randomizer = new GaussianRandomizer(distribution);
+
+        distribution.setMean(MEAN);
+        distribution.setStandardDeviation(STANDARD_DEVIATION);
+
+        assertEquals(DIST_MEAN, randomizer.getMean());
+        assertEquals(DIST_STANDARD_DEVIATION, randomizer.getStandardDeviation());
+    }
+
+    /**
+     * Checks that changing the randomizer does not change the distribution provided to the constructor.
+     */
+    @Test
+    void constructor_whenRandomizerModifiedAfterwards_keepsDistribution() {
+        final var distribution = createDistribution();
+        final var randomizer = new GaussianRandomizer(distribution);
+
+        randomizer.setMean(MEAN);
+        randomizer.setStandardDeviation(STANDARD_DEVIATION);
+
+        assertEquals(DIST_MEAN, distribution.getMean());
+        assertEquals(DIST_STANDARD_DEVIATION, distribution.getStandardDeviation());
+    }
+
+    /**
+     * Checks that the returned distribution holds the parameters of the randomizer.
+     */
+    @Test
+    void getDistribution_whenParametersSet_returnsDistributionWithParameters() {
+        final var randomizer = new GaussianRandomizer(DIST_MEAN, DIST_STANDARD_DEVIATION);
+
+        final var distribution = randomizer.getDistribution();
+
+        assertEquals(DIST_MEAN, distribution.getMean());
+        assertEquals(DIST_STANDARD_DEVIATION, distribution.getStandardDeviation());
+    }
+
+    /**
+     * Checks that each call returns a new distribution instance.
+     */
+    @Test
+    void getDistribution_whenCalledTwice_returnsNewInstances() {
+        final var randomizer = new GaussianRandomizer();
+
+        assertNotSame(randomizer.getDistribution(), randomizer.getDistribution());
+    }
+
+    /**
+     * Checks that changing the returned distribution does not change the randomizer.
+     */
+    @Test
+    void getDistribution_whenResultModified_keepsParameters() {
+        final var randomizer = new GaussianRandomizer(createDistribution());
+
+        final var distribution = randomizer.getDistribution();
+        distribution.setMean(MEAN);
+        distribution.setStandardDeviation(STANDARD_DEVIATION);
+
+        assertEquals(DIST_MEAN, randomizer.getMean());
+        assertEquals(DIST_STANDARD_DEVIATION, randomizer.getStandardDeviation());
+    }
+
+    /**
+     * Checks that changing the randomizer does not change a previously returned distribution.
+     */
+    @Test
+    void getDistribution_whenRandomizerModifiedAfterwards_keepsResult() {
+        final var randomizer = new GaussianRandomizer(createDistribution());
+
+        final var distribution = randomizer.getDistribution();
+        randomizer.setMean(MEAN);
+        randomizer.setStandardDeviation(STANDARD_DEVIATION);
+
+        assertEquals(DIST_MEAN, distribution.getMean());
+        assertEquals(DIST_STANDARD_DEVIATION, distribution.getStandardDeviation());
+    }
+
+    /**
+     * Checks that setting a distribution replaces both parameters, which are returned by the getter.
+     */
+    @Test
+    void setDistribution_whenValid_replacesParameters() {
+        final var randomizer = new GaussianRandomizer();
+
+        randomizer.setDistribution(createDistribution());
+
+        assertEquals(DIST_MEAN, randomizer.getMean());
+        assertEquals(DIST_STANDARD_DEVIATION, randomizer.getStandardDeviation());
+        assertEquals(DIST_MEAN, randomizer.getDistribution().getMean());
+        assertEquals(DIST_STANDARD_DEVIATION, randomizer.getDistribution().getStandardDeviation());
+    }
+
+    /**
+     * Checks that changing the distribution after setting it does not change the randomizer.
+     */
+    @Test
+    void setDistribution_whenDistributionModifiedAfterwards_keepsParameters() {
+        final var distribution = createDistribution();
+        final var randomizer = new GaussianRandomizer();
+        randomizer.setDistribution(distribution);
+
+        distribution.setMean(MEAN);
+        distribution.setStandardDeviation(STANDARD_DEVIATION);
+
+        assertEquals(DIST_MEAN, randomizer.getMean());
+        assertEquals(DIST_STANDARD_DEVIATION, randomizer.getStandardDeviation());
+    }
+
+    /**
+     * Checks that changing the randomizer does not change the distribution that was set.
+     */
+    @Test
+    void setDistribution_whenRandomizerModifiedAfterwards_keepsDistribution() {
+        final var distribution = createDistribution();
+        final var randomizer = new GaussianRandomizer();
+        randomizer.setDistribution(distribution);
+
+        randomizer.setMean(MEAN);
+        randomizer.setStandardDeviation(STANDARD_DEVIATION);
+
+        assertEquals(DIST_MEAN, distribution.getMean());
+        assertEquals(DIST_STANDARD_DEVIATION, distribution.getStandardDeviation());
+    }
+
+    /**
+     * Checks that a null distribution is rejected by the setter, which keeps the previous parameters.
+     */
+    @Test
+    void setDistribution_whenNull_throwsNullPointerExceptionAndKeepsParameters() {
+        final var randomizer = new GaussianRandomizer(MEAN, STANDARD_DEVIATION);
+
+        assertThrows(NullPointerException.class, () -> randomizer.setDistribution(null));
+        assertEquals(MEAN, randomizer.getMean());
+        assertEquals(STANDARD_DEVIATION, randomizer.getStandardDeviation());
+    }
+
+    /**
+     * Checks that the requests receiving a distribution generate the same values as a randomizer configured with it.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_allRequestsMatchConfiguredRandomizer() {
+        final var distribution = createDistribution();
+        final var randomizer = new GaussianRandomizer(new Random(SEED));
+        final var configured = new GaussianRandomizer(new Random(SEED), DIST_MEAN, DIST_STANDARD_DEVIATION);
+
+        assertEquals(configured.nextBoolean(DIST_MEAN), randomizer.nextBoolean(DIST_MEAN, distribution));
+        assertEquals(configured.nextInt(), randomizer.nextInt(distribution));
+        assertEquals(configured.nextLong(), randomizer.nextLong(distribution));
+        assertEquals(configured.nextFloat(), randomizer.nextFloat(distribution));
+        assertEquals(configured.nextDouble(), randomizer.nextDouble(distribution));
+
+        assertArrayEquals(configured.nextBooleans(ARRAY_LENGTH, DIST_MEAN),
+                randomizer.nextBooleans(ARRAY_LENGTH, DIST_MEAN, distribution));
+        assertArrayEquals(configured.nextInts(ARRAY_LENGTH), randomizer.nextInts(ARRAY_LENGTH, distribution));
+        assertArrayEquals(configured.nextLongs(ARRAY_LENGTH), randomizer.nextLongs(ARRAY_LENGTH, distribution));
+        assertArrayEquals(configured.nextFloats(ARRAY_LENGTH), randomizer.nextFloats(ARRAY_LENGTH, distribution));
+        assertArrayEquals(configured.nextDoubles(ARRAY_LENGTH),
+                randomizer.nextDoubles(ARRAY_LENGTH, distribution));
+
+        final var expectedBooleans = new boolean[ARRAY_LENGTH];
+        final var booleans = new boolean[ARRAY_LENGTH];
+        configured.fill(expectedBooleans, DIST_MEAN);
+        randomizer.fill(booleans, DIST_MEAN, distribution);
+        assertArrayEquals(expectedBooleans, booleans);
+
+        final var expectedInts = new int[ARRAY_LENGTH];
+        final var ints = new int[ARRAY_LENGTH];
+        configured.fill(expectedInts);
+        randomizer.fill(ints, distribution);
+        assertArrayEquals(expectedInts, ints);
+
+        final var expectedLongs = new long[ARRAY_LENGTH];
+        final var longs = new long[ARRAY_LENGTH];
+        configured.fill(expectedLongs);
+        randomizer.fill(longs, distribution);
+        assertArrayEquals(expectedLongs, longs);
+
+        final var expectedFloats = new float[ARRAY_LENGTH];
+        final var floats = new float[ARRAY_LENGTH];
+        configured.fill(expectedFloats);
+        randomizer.fill(floats, distribution);
+        assertArrayEquals(expectedFloats, floats);
+
+        final var expectedDoubles = new double[ARRAY_LENGTH];
+        final var doubles = new double[ARRAY_LENGTH];
+        configured.fill(expectedDoubles);
+        randomizer.fill(doubles, distribution);
+        assertArrayEquals(expectedDoubles, doubles);
+    }
+
+    /**
+     * Checks that requesting a value with a distribution leaves the stored parameters unchanged.
+     */
+    @Test
+    void nextDouble_whenDistributionProvided_keepsStoredParameters() {
+        final var randomizer = new GaussianRandomizer(MEAN, STANDARD_DEVIATION);
+
+        randomizer.nextDouble(createDistribution());
+
+        assertEquals(MEAN, randomizer.getMean());
+        assertEquals(STANDARD_DEVIATION, randomizer.getStandardDeviation());
+    }
+
+    /**
+     * Checks that filling an array with a distribution leaves the stored parameters unchanged.
+     */
+    @Test
+    void fill_whenDistributionProvided_keepsStoredParameters() {
+        final var randomizer = new GaussianRandomizer(MEAN, STANDARD_DEVIATION);
+
+        randomizer.fill(new double[ARRAY_LENGTH], createDistribution());
+
+        assertEquals(MEAN, randomizer.getMean());
+        assertEquals(STANDARD_DEVIATION, randomizer.getStandardDeviation());
+    }
+
+    /**
+     * Checks that every request rejects a null distribution, also with empty arrays.
+     */
+    @Test
+    void nextDouble_whenNullDistribution_allRequestsThrowNullPointerException() {
+        final var randomizer = new GaussianRandomizer();
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextBoolean(0.0, null));
+        assertThrows(NullPointerException.class, () -> randomizer.nextInt(null));
+        assertThrows(NullPointerException.class, () -> randomizer.nextLong(null));
+        assertThrows(NullPointerException.class, () -> randomizer.nextFloat(null));
+        assertThrows(NullPointerException.class, () -> randomizer.nextDouble(null));
+
+        assertThrows(NullPointerException.class, () -> randomizer.nextBooleans(0, 0.0, null));
+        assertThrows(NullPointerException.class, () -> randomizer.nextInts(0, null));
+        assertThrows(NullPointerException.class, () -> randomizer.nextLongs(0, null));
+        assertThrows(NullPointerException.class, () -> randomizer.nextFloats(0, null));
+        assertThrows(NullPointerException.class, () -> randomizer.nextDoubles(0, null));
+
+        assertThrows(NullPointerException.class, () -> randomizer.fill(new boolean[0], 0.0, null));
+        assertThrows(NullPointerException.class, () -> randomizer.fill(new int[0], null));
+        assertThrows(NullPointerException.class, () -> randomizer.fill(new long[0], null));
+        assertThrows(NullPointerException.class, () -> randomizer.fill(new float[0], null));
+        assertThrows(NullPointerException.class, () -> randomizer.fill(new double[0], null));
+    }
+
+    /**
+     * Checks that array requests reject zero and negative lengths.
+     */
+    @Test
+    void nextDoubles_whenInvalidLength_allArrayRequestsThrowIllegalArgumentException() {
+        final var randomizer = new GaussianRandomizer();
+        final var distribution = createDistribution();
+
+        for (final var length : new int[]{0, NEGATIVE_LENGTH}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> randomizer.nextBooleans(length, 0.0, distribution));
+            assertThrows(IllegalArgumentException.class, () -> randomizer.nextInts(length, distribution));
+            assertThrows(IllegalArgumentException.class, () -> randomizer.nextLongs(length, distribution));
+            assertThrows(IllegalArgumentException.class, () -> randomizer.nextFloats(length, distribution));
+            assertThrows(IllegalArgumentException.class, () -> randomizer.nextDoubles(length, distribution));
+        }
+    }
+
+    /**
+     * Checks that the constructor accepts an instance of a subclass of {@link NormalDist}.
+     */
+    @Test
+    void constructor_whenDistributionSubclass_setsParameters() {
+        final var randomizer = new GaussianRandomizer(createSubclassDistribution());
+
+        assertEquals(SUBCLASS_MEAN, randomizer.getMean());
+        assertEquals(SUBCLASS_STANDARD_DEVIATION, randomizer.getStandardDeviation());
+    }
+
+    /**
+     * Checks that the setter accepts an instance of a subclass of {@link NormalDist}.
+     */
+    @Test
+    void setDistribution_whenDistributionSubclass_replacesParameters() {
+        final var randomizer = new GaussianRandomizer();
+
+        randomizer.setDistribution(createSubclassDistribution());
+
+        assertEquals(SUBCLASS_MEAN, randomizer.getMean());
+        assertEquals(SUBCLASS_STANDARD_DEVIATION, randomizer.getStandardDeviation());
+    }
+
+    /**
+     * Checks that the returned distribution is a {@link NormalDist} even if a subclass instance was provided.
+     */
+    @Test
+    void getDistribution_whenConstructedWithSubclass_returnsNormalDist() {
+        final var randomizer = new GaussianRandomizer(createSubclassDistribution());
+
+        assertEquals(NormalDist.class, randomizer.getDistribution().getClass());
+    }
+
+    /**
+     * Checks that a request accepts an instance of a subclass of {@link NormalDist}.
+     */
+    @Test
+    void nextDouble_whenDistributionSubclass_matchesConfiguredRandomizer() {
+        final var randomizer = new GaussianRandomizer(new Random(SEED));
+        final var configured = new GaussianRandomizer(new Random(SEED), SUBCLASS_MEAN, SUBCLASS_STANDARD_DEVIATION);
+
+        assertEquals(configured.nextDouble(), randomizer.nextDouble(createSubclassDistribution()));
+    }
+
+    /**
+     * A distribution whose standard deviation is not positive is rejected by every request, before the length.
+     */
+    @Test
+    void nextDouble_whenDistributionHasInvalidStandardDeviation_allRequestsThrowIllegalArgumentException() {
+        final var randomizer = new GaussianRandomizer(MEAN, STANDARD_DEVIATION);
+        final var distribution = new NormalDist() {
+            @Override
+            public double getStandardDeviation() {
+                return -SUBCLASS_STANDARD_DEVIATION;
+            }
+        };
+
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextBoolean(0.0, distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextInt(distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextLong(distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextFloat(distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextDouble(distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextBooleans(ARRAY_LENGTH, 0.0, distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextInts(ARRAY_LENGTH, distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextLongs(ARRAY_LENGTH, distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextFloats(ARRAY_LENGTH, distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.nextDoubles(ARRAY_LENGTH, distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.fill(new boolean[0], 0.0, distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.fill(new int[0], distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.fill(new long[0], distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.fill(new float[0], distribution));
+        assertThrows(IllegalArgumentException.class, () -> randomizer.fill(new double[0], distribution));
+        assertEquals(MEAN, randomizer.getMean());
+        assertEquals(STANDARD_DEVIATION, randomizer.getStandardDeviation());
+    }
+
+    /**
+     * Creates a distribution whose parameters differ from the default ones.
+     *
+     * @return a new distribution.
+     */
+    private static NormalDist createDistribution() {
+        return new NormalDist(DIST_MEAN, DIST_STANDARD_DEVIATION);
+    }
+
+    /**
+     * Creates an instance of an anonymous subclass of {@link NormalDist}.
+     *
+     * @return a new distribution.
+     */
+    private static NormalDist createSubclassDistribution() {
+        return new NormalDist(SUBCLASS_MEAN, SUBCLASS_STANDARD_DEVIATION) {
+        };
     }
 }

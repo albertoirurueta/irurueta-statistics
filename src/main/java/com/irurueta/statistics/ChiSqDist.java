@@ -15,12 +15,20 @@
  */
 package com.irurueta.statistics;
 
+import java.io.Serial;
+
 /**
  * Contains methods to work with Chi squared distributions.
  * Methods of this class use methods of the Gamma class.
  * This class is based in code of Numerical Recipes 3rd ed. section 6.14.8.
  */
-public class ChiSqDist {
+public class ChiSqDist implements ContinuousDistribution, Copyable<ChiSqDist> {
+
+    /**
+     * Serialization version identifier.
+     */
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     /**
      * Natural logarithm of 2.
@@ -62,6 +70,16 @@ public class ChiSqDist {
     }
 
     /**
+     * Copy constructor. The new instance has its own gamma function instance.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException if {@code other} is {@code null}.
+     */
+    public ChiSqDist(final ChiSqDist other) {
+        this(other.nu, other.fac, new Gamma());
+    }
+
+    /**
      * Internal constructor that only assigns fields.
      *
      * @param nu    parameter of chi square distribution. Must be already validated.
@@ -71,6 +89,19 @@ public class ChiSqDist {
         this.gamma = gamma;
         this.nu = nu;
         this.fac = fac(nu);
+    }
+
+    /**
+     * Internal constructor that copies already computed values.
+     *
+     * @param nu    parameter of chi square distribution.
+     * @param fac   constant factor of the p.d.f. corresponding to nu.
+     * @param gamma gamma function instance to be reused.
+     */
+    private ChiSqDist(final double nu, final double fac, final Gamma gamma) {
+        this.gamma = gamma;
+        this.nu = nu;
+        this.fac = fac;
     }
 
     /**
@@ -101,6 +132,26 @@ public class ChiSqDist {
     }
 
     /**
+     * Gets the mean of this distribution, which is nu.
+     *
+     * @return the mean of this distribution.
+     */
+    @Override
+    public double getMean() {
+        return nu;
+    }
+
+    /**
+     * Gets the variance of this distribution, which is 2 * nu.
+     *
+     * @return the variance of this distribution.
+     */
+    @Override
+    public double getVariance() {
+        return 2.0 * nu;
+    }
+
+    /**
      * Evaluates the probability density function (p.d.f.) of a Chi square
      * distribution.
      *
@@ -127,6 +178,7 @@ public class ChiSqDist {
      * @return evaluation of p.d.f.
      * @throws IllegalArgumentException if x2 is negative or zero.
      */
+    @Override
     public double p(final double x2) {
         return internalP(x2, nu, fac);
     }
@@ -169,6 +221,7 @@ public class ChiSqDist {
      *                                        function cannot be reached. This is rarely thrown and happens usually for
      *                                        numerically unstable input values.
      */
+    @Override
     public double cdf(final double x2) throws MaxIterationsExceededException {
         return internalCdf(x2, nu, gamma);
     }
@@ -216,8 +269,51 @@ public class ChiSqDist {
      *                                        incomplete gamma function cannot be reached. This is rarely thrown and
      *                                        happens usually for numerically unstable values.
      */
+    @Override
     public double invcdf(final double p) throws MaxIterationsExceededException {
         return internalInvcdf(p, nu, gamma);
+    }
+
+    /**
+     * Creates a deep copy of this instance. Subclasses must override this method to return an instance of their own
+     * class.
+     *
+     * @return a new instance with the same state.
+     */
+    @Override
+    public ChiSqDist copy() {
+        return new ChiSqDist(this);
+    }
+
+    /**
+     * Replaces the state of this instance with the state of provided instance.
+     *
+     * @param other instance to copy from.
+     * @throws NullPointerException     if {@code other} is {@code null}.
+     * @throws IllegalArgumentException if {@code other} is not of the same concrete class as this instance (this
+     *                                  instance is left unmodified).
+     */
+    @Override
+    public void copyFrom(final ChiSqDist other) {
+        if (getClass() != other.getClass()) {
+            throw new IllegalArgumentException("other must be of the same class as this instance");
+        }
+
+        nu = other.nu;
+        fac = other.fac;
+    }
+
+    /**
+     * Copies the state of this instance into provided instance.
+     *
+     * @param result instance where the copy is stored.
+     * @throws NullPointerException     if {@code result} is {@code null}.
+     * @throws IllegalArgumentException if {@code result} is not of the same concrete class as this instance
+     *                                  ({@code result} is left unmodified).
+     */
+    @Override
+    public void copyTo(final ChiSqDist result) {
+        result.copyFrom(this);
     }
 
     /**

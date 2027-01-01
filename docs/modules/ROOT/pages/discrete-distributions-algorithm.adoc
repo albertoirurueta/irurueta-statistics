@@ -1,0 +1,88 @@
+= Discrete Distributions
+:description: Overview of the Poisson, binomial and geometric distributions, with their classes, supports, parameters, typical uses, relationships and quantile search.
+:keywords: discrete distributions, Poisson distribution, binomial distribution, geometric distribution, probability mass function, quantile search
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+This page is an overview of the discrete distributions and of how they are related.
+For usage and the shared conventions, see xref:distributions.adoc[].
+The c.d.f. is stem:[\operatorname{cdf}(k) = P(X \le k)], whereas _Numerical Recipes_ uses stem:[P(X < k)].
+
+== Distributions
+
+Each distribution has its own page with the derivation of its mass, cumulative distribution, inverse and moments, figures, sampling, estimation and an example.
+The parameters of each class are listed in constructor order.
+
+[cols="2,3,2,3,3", options="header"]
+|===
+| Distribution
+| Class
+| Support
+| Parameters
+| Typical use
+
+| xref:poisson-distribution.adoc[Poisson]
+| `PoissonDist(lambda)`
+| stem:[k = 0, 1, 2, \ldots]
+| Mean `lambda > 0`
+| Number of events in an interval, such as calls in an hour
+
+| xref:binomial-distribution.adoc[Binomial]
+| `BinomialDist(n, successProbability)`
+| stem:[0 \le k \le n]
+| `n > 0` trials, probability in `(0, 1)`
+| Number of successes in a fixed number of independent trials
+
+| xref:geometric-distribution.adoc[Geometric]
+| `GeometricDist(successProbability)`
+| stem:[k = 0, 1, 2, \ldots]
+| Probability in `(0, 1)`
+| Number of failures before the first success
+|===
+
+== Relationships
+
+The diagram also shows how the discrete distributions are related to some xref:continuous-distributions-algorithm.adoc[continuous] ones.
+The dashed arrow is a limit.
+The pages above give the exact conditions on the parameters.
+
+[mermaid]
+----
+flowchart TD
+    Binomial["Binomial"]
+    Poisson["Poisson"]
+    Geometric["Geometric"]
+    Exponential["Exponential (continuous)"]
+    Gamma["Gamma (continuous)"]
+    Beta["Beta (continuous)"]
+
+    Binomial -.->|"large n, small q, nq = lambda"| Poisson
+    Binomial ---|"same independent trials"| Geometric
+    Exponential -->|"integer part"| Geometric
+    Exponential -->|"events up to time lambda, rate 1"| Poisson
+    Gamma ---|"tail P(G > lambda) is the Poisson c.d.f."| Poisson
+    Beta ---|"binomial c.d.f. is a beta c.d.f."| Binomial
+----
+
+== Quantile search
+
+The Poisson and binomial distributions have no closed form for `invcdf`.
+They search for the smallest `k` with stem:[\operatorname{cdf}(k) \ge p], expanding a bracket with doubling steps from a guess near the mean and then bisecting it.
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `PoissonDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/PoissonDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/PoissonDist.java[source]
+
+| `BinomialDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/BinomialDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/BinomialDist.java[source]
+
+| `GeometricDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/GeometricDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/GeometricDist.java[source]
+|===

@@ -7,6 +7,53 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.5.0] - 2027-01-01
+
+### Added
+
+- 19 randomizers, one for each distribution other than the uniform and normal ones: `ExponentialRandomizer`,
+  `CauchyRandomizer`, `LogisticRandomizer`, `LognormalRandomizer`, `RayleighRandomizer`, `WeibullRandomizer`,
+  `LaplaceRandomizer`, `TriangularRandomizer`, `ParetoRandomizer`, `GumbelRandomizer`, `GammaRandomizer`,
+  `ChiSqRandomizer`, `BetaRandomizer`, `StudentTRandomizer`, `FRandomizer`, `KSRandomizer`, `PoissonRandomizer`,
+  `BinomialRandomizer` and `GeometricRandomizer`.
+- `DistributionRandomizer`, the abstract base class of those randomizers.
+- A `RandomizerType` value for each of them, supported by `Randomizer.create`.
+- 19 probability distributions: `UniformDist`, `ExponentialDist`, `CauchyDist`, `LogisticDist`, `LognormalDist`,
+  `RayleighDist`, `WeibullDist`, `LaplaceDist`, `TriangularDist`, `ParetoDist`, `GumbelDist`, `GammaDist`,
+  `BetaDist`, `StudentTDist`, `FDist`, `KSDist`, `PoissonDist`, `BinomialDist` and `GeometricDist`.
+- `ContinuousDistribution` and `DiscreteDistribution` interfaces, implemented by all distributions, including
+  `NormalDist` and `ChiSqDist`.
+- `Copyable` interface and copy constructors on all distributions, which are now serializable; `Gamma` is
+  serializable too.
+- `Beta`, with the regularized incomplete beta function `betai` and its inverse `invbetai`.
+- `ChiSqDist.getMean` and `ChiSqDist.getVariance`.
+- Randomizers with parameters accept the matching distribution object in constructors, in `setDistribution` (with
+  `getDistribution`) and in every sample request. `UniformRandomizer` accepts a `UniformDist` in sample requests.
+- `ParametricRandomizer`, the abstract base class of the randomizers whose parameters are kept in a distribution.
+- Distribution detection: `ContinuousDistributionDetector` and `DiscreteDistributionDetector`, with their base class
+  `DistributionDetector`, estimate by maximum likelihood the parameters of every distribution and rank the fits
+  (`DistributionFit`) according to a `SelectionCriterion` (BIC by default, AIC, AICc or Kolmogorov-Smirnov distance).
+  `DistributionType` names the distributions. Samples can be given as an array, one by one or in blocks, and memory
+  does not depend on their number: results are exact up to 16384 distinct values and approximate above that.
+
+### Changed
+
+- The build of a release version now fails if it depends on SNAPSHOT versions (`maven-enforcer-plugin`).
+- `new GaussianRandomizer(null)` no longer compiles, because the constructor that receives a `NormalDist` makes a
+  literal `null` ambiguous. Write `new GaussianRandomizer((Random) null)`, which still throws `NullPointerException`.
+
+### Fixed
+
+- `Gamma.invgammp`, and therefore `ChiSqDist.invcdf`, returned wrong values for probabilities below about 1e-19 and
+  could return `NaN`. The iteration now keeps the solution inside a bracket and runs until it converges.
+- `Gamma.factln` and `Gamma.factrl` could return wrong values when first called from several threads at once.
+- `ChiSqDist.cdf` threw `MaxIterationsExceededException` for ordinary inputs below 200 degrees of freedom, because
+  the series used by `Gamma` compared the shape parameter, instead of the number of iterations, with the limit of
+  100 iterations. `ChiSqDist.invcdf`, `Gamma.gammp`, `Gamma.gammq` and `Gamma.invgammp` were affected too.
+- From 200 degrees of freedom, `ChiSqDist.cdf` returned `-0.0` instead of `1.0` for large `x`, and `Gamma.gammq`
+  returned `-0.0` instead of `1.0` for very small `x`, because the wrong tail was chosen when the quadrature
+  underflowed to zero.
+
 ## [1.4.2] - 2026-12-12
 
 ### Changed
@@ -112,7 +159,8 @@ Initial release.
 - `MaxIterationsExceededException` / `StatisticsException` for convergence failures in the numerical routines.
 - `BuildInfo` singleton exposing build metadata (version, commit, branch) embedded at build time.
 
-[Unreleased]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.4.2...HEAD
+[Unreleased]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.5.0...HEAD
+[1.5.0]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.4.2...1.5.0
 [1.4.2]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.4.1...1.4.2
 [1.4.1]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.4.0...1.4.1
 [1.4.0]: https://github.com/albertoirurueta/irurueta-statistics/compare/1.3.4...1.4.0

@@ -1,0 +1,10 @@
+p(1) = 0.220624
+cdf(1) = 0.117503
+invcdf(0.95) = 4.89549
+mean = 2.50663
+variance = 1.71681
+median = 2.35482
+mode = 2.00000
+fraction of norms below 1 = 0.119600
+sample mean = 2.51942
+estimated sig = 2.00884

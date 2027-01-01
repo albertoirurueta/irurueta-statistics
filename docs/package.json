@@ -2,7 +2,10 @@
   "scripts": {
     "build": "antora antora-playbook.yml",
     "search:index": "pagefind --site build/site",
-    "validate:mermaid": "node scripts/mermaid/validate-mermaid.mjs modules --render"
+    "validate:mermaid": "node scripts/mermaid/validate-mermaid.mjs modules --render",
+    "figures": "java -cp ../target/classes scripts/figures/FigureGenerator.java modules/ROOT/images",
+    "examples": "node scripts/examples/run-examples.mjs",
+    "examples:check": "node scripts/examples/run-examples.mjs --check"
   },
   "engines": {
     "node": ">=20"

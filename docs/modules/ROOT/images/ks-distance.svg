@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" class="nr-chart" role="img">
+<title>Kolmogorov-Smirnov distance</title>
+<desc>Empirical c.d.f. of 30 samples of a gamma distribution and c.d.f. of the normal distribution fitted to them. The Kolmogorov-Smirnov distance D = 0.239 is the largest vertical difference between both.</desc>
+
+<style>
+  .nr-chart { --grid: #e1e0d9; --baseline: #c3c2b7; --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  }
+  :root[data-theme="dark"] .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  .nr-chart .grid { stroke: var(--grid); stroke-width: 1; }
+  .nr-chart .baseline { stroke: var(--baseline); stroke-width: 1.25; }
+  .nr-chart .tick-label { fill: var(--muted); font-size: 12px; }
+  .nr-chart .axis-label { fill: var(--text-secondary); font-size: 13px; }
+  .nr-chart .title { fill: var(--text-primary); font-size: 15px; font-weight: 600; }
+  .nr-chart .curve-label { fill: var(--text-secondary); font-size: 12.5px; font-weight: 600; }
+  .nr-chart .asymptote { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+</style>
+
+<text x="56" y="18" class="title">Kolmogorov-Smirnov distance</text>
+<line x1="56.00" y1="34.00" x2="84.00" y2="34.00" stroke="#2a78d6" stroke-width="2.25"/>
+<text x="90.00" y="38.00" class="curve-label">empirical c.d.f.</text>
+<line x1="220.00" y1="34.00" x2="248.00" y2="34.00" stroke="#1baf7a" stroke-width="2.25" stroke-dasharray="9 4"/>
+<text x="254.00" y="38.00" class="curve-label">fitted normal c.d.f.</text>
+<line x1="56.00" y1="52.00" x2="56.00" y2="376.00" class="grid"/>
+<text x="56.00" y="394" class="tick-label" text-anchor="middle">-2</text>
+<line x1="165.09" y1="52.00" x2="165.09" y2="376.00" class="grid"/>
+<text x="165.09" y="394" class="tick-label" text-anchor="middle">0</text>
+<line x1="274.18" y1="52.00" x2="274.18" y2="376.00" class="grid"/>
+<text x="274.18" y="394" class="tick-label" text-anchor="middle">2</text>
+<line x1="383.27" y1="52.00" x2="383.27" y2="376.00" class="grid"/>
+<text x="383.27" y="394" class="tick-label" text-anchor="middle">4</text>
+<line x1="492.36" y1="52.00" x2="492.36" y2="376.00" class="grid"/>
+<text x="492.36" y="394" class="tick-label" text-anchor="middle">6</text>
+<line x1="601.45" y1="52.00" x2="601.45" y2="376.00" class="grid"/>
+<text x="601.45" y="394" class="tick-label" text-anchor="middle">8</text>
+<line x1="56.00" y1="376.00" x2="656.00" y2="376.00" class="grid"/>
+<text x="48.00" y="380.00" class="tick-label" text-anchor="end">0</text>
+<line x1="56.00" y1="311.20" x2="656.00" y2="311.20" class="grid"/>
+<text x="48.00" y="315.20" class="tick-label" text-anchor="end">0.2</text>
+<line x1="56.00" y1="246.40" x2="656.00" y2="246.40" class="grid"/>
+<text x="48.00" y="250.40" class="tick-label" text-anchor="end">0.4</text>
+<line x1="56.00" y1="181.60" x2="656.00" y2="181.60" class="grid"/>
+<text x="48.00" y="185.60" class="tick-label" text-anchor="end">0.6</text>
+<line x1="56.00" y1="116.80" x2="656.00" y2="116.80" class="grid"/>
+<text x="48.00" y="120.80" class="tick-label" text-anchor="end">0.8</text>
+<line x1="56.00" y1="52.00" x2="656.00" y2="52.00" class="grid"/>
+<text x="48.00" y="56.00" class="tick-label" text-anchor="end">1</text>
+<line x1="56.00" y1="376.00" x2="656.00" y2="376.00" class="baseline"/>
+<line x1="165.09" y1="52.00" x2="165.09" y2="376.00" class="baseline"/>
+<text x="356.00" y="414" class="axis-label" text-anchor="middle">x</text>
+<text x="14" y="214.00" class="axis-label" text-anchor="middle" transform="rotate(-90 14 214.00)">cumulative probability</text>
+<path d="M56.00,376.00 L166.56,376.00 L166.56,365.20 L172.10,365.20 L172.10,354.40 L182.09,354.40 L182.09,343.60 L190.74,343.60 L190.74,332.80 L191.59,332.80 L191.59,322.00 L196.24,322.00 L196.24,311.20 L196.31,311.20 L196.31,300.40 L197.80,300.40 L197.80,289.60 L202.54,289.60 L202.54,278.80 L217.47,278.80 L217.47,268.00 L219.55,268.00 L219.55,257.20 L222.73,257.20 L222.73,246.40 L225.26,246.40 L225.26,235.60 L225.98,235.60 L225.98,224.80 L230.17,224.80 L230.17,214.00 L234.38,214.00 L234.38,203.20 L243.29,203.20 L243.29,192.40 L256.05,192.40 L256.05,181.60 L256.63,181.60 L256.63,170.80 L262.45,170.80 L262.45,160.00 L268.02,160.00 L268.02,149.20 L277.80,149.20 L277.80,138.40 L288.24,138.40 L288.24,127.60 L291.95,127.60 L291.95,116.80 L349.81,116.80 L349.81,106.00 L389.05,106.00 L389.05,95.20 L416.26,95.20 L416.26,84.40 L440.97,84.40 L440.97,73.60 L588.09,73.60 L588.09,62.80 L636.52,62.80 L636.52,52.00 L656.00,52.00" fill="none" stroke="#2a78d6" stroke-width="1.75" stroke-linejoin="round"/>
+<path d="M56.00,367.38 L58.73,366.88 L61.45,366.37 L64.18,365.83 L66.91,365.26 L69.64,364.67 L72.36,364.06 L75.09,363.41 L77.82,362.74 L80.55,362.04 L83.27,361.31 L86.00,360.55 L88.73,359.76 L91.45,358.93 L94.18,358.08 L96.91,357.19 L99.64,356.26 L102.36,355.30 L105.09,354.31 L107.82,353.27 L110.55,352.20 L113.27,351.10 L116.00,349.95 L118.73,348.76 L121.45,347.54 L124.18,346.27 L126.91,344.96 L129.64,343.61 L132.36,342.22 L135.09,340.78 L137.82,339.30 L140.55,337.78 L143.27,336.22 L146.00,334.60 L148.73,332.95 L151.45,331.25 L154.18,329.50 L156.91,327.71 L159.64,325.87 L162.36,323.99 L165.09,322.06 L167.82,320.09 L170.55,318.07 L173.27,316.00 L176.00,313.89 L178.73,311.74 L181.45,309.54 L184.18,307.29 L186.91,305.01 L189.64,302.68 L192.36,300.30 L195.09,297.89 L197.82,295.43 L200.55,292.94 L203.27,290.40 L206.00,287.83 L208.73,285.21 L211.45,282.56 L214.18,279.88 L216.91,277.15 L219.64,274.40 L222.36,271.61 L225.09,268.80 L227.82,265.95 L230.55,263.07 L233.27,260.17 L236.00,257.24 L238.73,254.28 L241.45,251.31 L244.18,248.31 L246.91,245.29 L249.64,242.26 L252.36,239.21 L255.09,236.14 L257.82,233.06 L260.55,229.97 L263.27,226.88 L266.00,223.77 L268.73,220.66 L271.45,217.54 L274.18,214.43 L276.91,211.31 L279.64,208.19 L282.36,205.08 L285.09,201.97 L287.82,198.87 L290.55,195.78 L293.27,192.70 L296.00,189.63 L298.73,186.57 L301.45,183.53 L304.18,180.51 L306.91,177.51 L309.64,174.53 L312.36,171.57 L315.09,168.63 L317.82,165.72 L320.55,162.84 L323.27,159.98 L326.00,157.15 L328.73,154.36 L331.45,151.59 L334.18,148.86 L336.91,146.17 L339.64,143.51 L342.36,140.89 L345.09,138.30 L347.82,135.75 L350.55,133.25 L353.27,130.78 L356.00,128.35 L358.73,125.97 L361.45,123.63 L364.18,121.33 L366.91,119.07 L369.64,116.86 L372.36,114.69 L375.09,112.57 L377.82,110.49 L380.55,108.46 L383.27,106.47 L386.00,104.53 L388.73,102.64 L391.45,100.79 L394.18,98.98 L396.91,97.23 L399.64,95.51 L402.36,93.84 L405.09,92.22 L407.82,90.64 L410.55,89.11 L413.27,87.62 L416.00,86.17 L418.73,84.77 L421.45,83.40 L424.18,82.08 L426.91,80.81 L429.64,79.57 L432.36,78.37 L435.09,77.21 L437.82,76.10 L440.55,75.02 L443.27,73.97 L446.00,72.97 L448.73,72.00 L451.45,71.06 L454.18,70.16 L456.91,69.30 L459.64,68.46 L462.36,67.66 L465.09,66.90 L467.82,66.16 L470.55,65.45 L473.27,64.77 L476.00,64.12 L478.73,63.49 L481.45,62.90 L484.18,62.32 L486.91,61.78 L489.64,61.25 L492.36,60.76 L495.09,60.28 L497.82,59.83 L500.55,59.39 L503.27,58.98 L506.00,58.59 L508.73,58.21 L511.45,57.86 L514.18,57.52 L516.91,57.20 L519.64,56.89 L522.36,56.60 L525.09,56.33 L527.82,56.06 L530.55,55.82 L533.27,55.58 L536.00,55.36 L538.73,55.15 L541.45,54.96 L544.18,54.77 L546.91,54.59 L549.64,54.43 L552.36,54.27 L555.09,54.12 L557.82,53.98 L560.55,53.85 L563.27,53.73 L566.00,53.61 L568.73,53.50 L571.45,53.40 L574.18,53.30 L576.91,53.21 L579.64,53.13 L582.36,53.05 L585.09,52.98 L587.82,52.91 L590.55,52.84 L593.27,52.78 L596.00,52.72 L598.73,52.67 L601.45,52.62 L604.18,52.58 L606.91,52.53 L609.64,52.49 L612.36,52.46 L615.09,52.42 L617.82,52.39 L620.55,52.36 L623.27,52.33 L626.00,52.30 L628.73,52.28 L631.45,52.26 L634.18,52.24 L636.91,52.22 L639.64,52.20 L642.36,52.18 L645.09,52.17 L647.82,52.16 L650.55,52.14 L653.27,52.13 L656.00,52.12" fill="none" stroke="#1baf7a" stroke-width="2.25" stroke-linejoin="round" stroke-dasharray="9 4"/>
+<line x1="291.95" y1="116.80" x2="291.95" y2="194.19" stroke="#e34948" stroke-width="3"/>
+<circle cx="291.95" cy="116.80" r="4.00" fill="#e34948"/>
+<circle cx="291.95" cy="194.19" r="4.00" fill="#e34948"/>
+<text x="301.95" y="159.49" class="curve-label" text-anchor="start">D = 0.239</text>
+</svg>

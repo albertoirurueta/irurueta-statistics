@@ -1,0 +1,14 @@
+GAMMA     BIC - best = 0.00, KS distance = 0.0211
+GUMBEL    BIC - best = 15.4, KS distance = 0.0341
+RAYLEIGH  BIC - best = 24.6, KS distance = 0.0469
+WEIBULL   BIC - best = 31.2, KS distance = 0.0421
+LOGNORMAL BIC - best = 50.3, KS distance = 0.0371
+fitted candidates = 17
+best type = GAMMA
+alpha = 3.43183
+beta = 1.70227
+log likelihood = -1399.11
+BIC = 2812.04
+AIC = 2802.22
+AICc = 2802.23
+KS distance = 0.0211487

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" class="nr-chart" role="img">
+<title>Kolmogorov-Smirnov distribution: p.d.f.</title>
+<desc>Probability density function p(z) of the Kolmogorov-Smirnov distribution, which has no parameters.</desc>
+
+<style>
+  .nr-chart { --grid: #e1e0d9; --baseline: #c3c2b7; --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  }
+  :root[data-theme="dark"] .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  .nr-chart .grid { stroke: var(--grid); stroke-width: 1; }
+  .nr-chart .baseline { stroke: var(--baseline); stroke-width: 1.25; }
+  .nr-chart .tick-label { fill: var(--muted); font-size: 12px; }
+  .nr-chart .axis-label { fill: var(--text-secondary); font-size: 13px; }
+  .nr-chart .title { fill: var(--text-primary); font-size: 15px; font-weight: 600; }
+  .nr-chart .curve-label { fill: var(--text-secondary); font-size: 12.5px; font-weight: 600; }
+  .nr-chart .asymptote { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+</style>
+
+<text x="56" y="18" class="title">Kolmogorov-Smirnov distribution: p.d.f.</text>
+<line x1="56.00" y1="34.00" x2="84.00" y2="34.00" stroke="#2a78d6" stroke-width="2.25"/>
+<text x="90.00" y="38.00" class="curve-label">p(z) = pdfks(z)</text>
+<line x1="56.00" y1="52.00" x2="56.00" y2="376.00" class="grid"/>
+<text x="56.00" y="394" class="tick-label" text-anchor="middle">0</text>
+<line x1="176.00" y1="52.00" x2="176.00" y2="376.00" class="grid"/>
+<text x="176.00" y="394" class="tick-label" text-anchor="middle">0.5</text>
+<line x1="296.00" y1="52.00" x2="296.00" y2="376.00" class="grid"/>
+<text x="296.00" y="394" class="tick-label" text-anchor="middle">1</text>
+<line x1="416.00" y1="52.00" x2="416.00" y2="376.00" class="grid"/>
+<text x="416.00" y="394" class="tick-label" text-anchor="middle">1.5</text>
+<line x1="536.00" y1="52.00" x2="536.00" y2="376.00" class="grid"/>
+<text x="536.00" y="394" class="tick-label" text-anchor="middle">2</text>
+<line x1="656.00" y1="52.00" x2="656.00" y2="376.00" class="grid"/>
+<text x="656.00" y="394" class="tick-label" text-anchor="middle">2.5</text>
+<line x1="56.00" y1="376.00" x2="656.00" y2="376.00" class="grid"/>
+<text x="48.00" y="380.00" class="tick-label" text-anchor="end">0</text>
+<line x1="56.00" y1="295.00" x2="656.00" y2="295.00" class="grid"/>
+<text x="48.00" y="299.00" class="tick-label" text-anchor="end">0.5</text>
+<line x1="56.00" y1="214.00" x2="656.00" y2="214.00" class="grid"/>
+<text x="48.00" y="218.00" class="tick-label" text-anchor="end">1</text>
+<line x1="56.00" y1="133.00" x2="656.00" y2="133.00" class="grid"/>
+<text x="48.00" y="137.00" class="tick-label" text-anchor="end">1.5</text>
+<line x1="56.00" y1="52.00" x2="656.00" y2="52.00" class="grid"/>
+<text x="48.00" y="56.00" class="tick-label" text-anchor="end">2</text>
+<line x1="56.00" y1="376.00" x2="656.00" y2="376.00" class="baseline"/>
+<line x1="56.00" y1="52.00" x2="56.00" y2="376.00" class="baseline"/>
+<text x="356.00" y="414" class="axis-label" text-anchor="middle">z</text>
+<text x="14" y="214.00" class="axis-label" text-anchor="middle" transform="rotate(-90 14 214.00)">p(z)</text>
+<path d="M56.00,376.00 L58.73,376.00 L61.45,376.00 L64.18,376.00 L66.91,376.00 L69.64,376.00 L72.36,376.00 L75.09,376.00 L77.82,376.00 L80.55,376.00 L83.27,376.00 L86.00,376.00 L88.73,376.00 L91.45,376.00 L94.18,376.00 L96.91,376.00 L99.64,376.00 L102.36,376.00 L105.09,376.00 L107.82,376.00 L110.55,376.00 L113.27,376.00 L116.00,376.00 L118.73,376.00 L121.45,375.99 L124.18,375.97 L126.91,375.91 L129.64,375.78 L132.36,375.52 L135.09,375.05 L137.82,374.27 L140.55,373.03 L143.27,371.19 L146.00,368.60 L148.73,365.12 L151.45,360.63 L154.18,355.03 L156.91,348.27 L159.64,340.34 L162.36,331.27 L165.09,321.13 L167.82,310.02 L170.55,298.09 L173.27,285.49 L176.00,272.39 L178.73,258.97 L181.45,245.41 L184.18,231.88 L186.91,218.54 L189.64,205.56 L192.36,193.05 L195.09,181.14 L197.82,169.92 L200.55,159.47 L203.27,149.85 L206.00,141.12 L208.73,133.29 L211.45,126.38 L214.18,120.40 L216.91,115.33 L219.64,111.17 L222.36,107.88 L225.09,105.43 L227.82,103.79 L230.55,102.91 L233.27,102.76 L236.00,103.28 L238.73,104.43 L241.45,106.16 L244.18,108.43 L246.91,111.19 L249.64,114.40 L252.36,118.00 L255.09,121.97 L257.82,126.26 L260.55,130.82 L263.27,135.64 L266.00,140.67 L268.73,145.88 L271.45,151.23 L274.18,156.72 L276.91,162.30 L279.64,167.95 L282.36,173.66 L285.09,179.40 L287.82,185.16 L290.55,190.91 L293.27,196.64 L296.00,202.34 L298.73,208.00 L301.45,213.61 L304.18,219.15 L306.91,224.61 L309.64,229.99 L312.36,235.29 L315.09,240.49 L317.82,245.59 L320.55,250.58 L323.27,255.46 L326.00,260.24 L328.73,264.89 L331.45,269.43 L334.18,273.85 L336.91,278.15 L339.64,282.33 L342.36,286.39 L345.09,290.32 L347.82,294.13 L350.55,297.82 L353.27,301.40 L356.00,304.85 L358.73,308.18 L361.45,311.40 L364.18,314.50 L366.91,317.48 L369.64,320.36 L372.36,323.12 L375.09,325.78 L377.82,328.33 L380.55,330.78 L383.27,333.13 L386.00,335.38 L388.73,337.54 L391.45,339.60 L394.18,341.57 L396.91,343.46 L399.64,345.25 L402.36,346.97 L405.09,348.61 L407.82,350.17 L410.55,351.65 L413.27,353.06 L416.00,354.40 L418.73,355.68 L421.45,356.89 L424.18,358.04 L426.91,359.13 L429.64,360.16 L432.36,361.14 L435.09,362.07 L437.82,362.94 L440.55,363.77 L443.27,364.55 L446.00,365.29 L448.73,365.98 L451.45,366.64 L454.18,367.26 L456.91,367.84 L459.64,368.39 L462.36,368.90 L465.09,369.38 L467.82,369.84 L470.55,370.26 L473.27,370.66 L476.00,371.04 L478.73,371.39 L481.45,371.72 L484.18,372.03 L486.91,372.31 L489.64,372.58 L492.36,372.83 L495.09,373.07 L497.82,373.28 L500.55,373.49 L503.27,373.68 L506.00,373.85 L508.73,374.02 L511.45,374.17 L514.18,374.31 L516.91,374.44 L519.64,374.56 L522.36,374.68 L525.09,374.78 L527.82,374.88 L530.55,374.97 L533.27,375.05 L536.00,375.13 L538.73,375.20 L541.45,375.27 L544.18,375.33 L546.91,375.38 L549.64,375.44 L552.36,375.48 L555.09,375.53 L557.82,375.57 L560.55,375.61 L563.27,375.64 L566.00,375.67 L568.73,375.70 L571.45,375.73 L574.18,375.75 L576.91,375.77 L579.64,375.79 L582.36,375.81 L585.09,375.83 L587.82,375.84 L590.55,375.86 L593.27,375.87 L596.00,375.88 L598.73,375.89 L601.45,375.90 L604.18,375.91 L606.91,375.92 L609.64,375.93 L612.36,375.94 L615.09,375.94 L617.82,375.95 L620.55,375.95 L623.27,375.96 L626.00,375.96 L628.73,375.97 L631.45,375.97 L634.18,375.97 L636.91,375.97 L639.64,375.98 L642.36,375.98 L645.09,375.98 L647.82,375.98 L650.55,375.98 L653.27,375.99 L656.00,375.99" fill="none" stroke="#2a78d6" stroke-width="2.25" stroke-linejoin="round"/>
+</svg>

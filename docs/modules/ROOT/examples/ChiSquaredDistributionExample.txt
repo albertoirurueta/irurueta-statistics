@@ -1,0 +1,11 @@
+p(3) = 0.154180
+cdf(3) = 0.300014
+invcdf(0.95) = 11.0705
+mean = 5.00000
+variance = 10.0000
+median = 4.35146
+mode = 3.00000
+gamma p(3) = 0.154180
+gamma cdf(3) = 0.300014
+sample mean = 5.00725
+estimated nu = 5.00388

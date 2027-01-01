@@ -1,16 +1,49 @@
 = Chi-Squared Distribution Algorithm
-:description: Mathematical background of ChiSqDist: p.d.f., c.d.f., and inverse c.d.f. expressed through the incomplete gamma function.
-:keywords: chi-squared distribution algorithm, degrees of freedom, incomplete gamma function, probability density function, cumulative distribution function, inverse cdf, ChiSqDist, Numerical Recipes
+:description: Density, cumulative distribution, inverse, moments, sampling and estimation of the chi-squared distribution, with derivations and a Java example.
+:keywords: chi-squared distribution algorithm, degrees of freedom, incomplete gamma function, probability density function, cumulative distribution function, inverse cdf, sum of squared normals, maximum likelihood, ChiSqDist, ChiSqRandomizer, Numerical Recipes
 :stem: latexmath
 
 NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
 
-`ChiSqDist` implements the chi-squared (stem:[\chi^2]) distribution as described in section 6.14.8 of _Numerical Recipes, 3rd Edition_ (see xref:reference.adoc[]).
+The chi-squared (stem:[\chi^2]) distribution is the distribution of a sum of stem:[\nu] squared independent standard normal values.
+It is used in goodness-of-fit and independence tests, in confidence intervals of a variance and as a building block of other distributions.
+`ChiSqDist` implements it as described in section 6.14.8 of xref:reference.adoc#nr3[Press et al. 2007].
+General references are xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995] and the xref:reference.adoc#nist-handbook-distributions[NIST/SEMATECH gallery of distributions].
 For usage-oriented examples, see xref:distributions.adoc[]; this page focuses on the underlying formulas and how they map onto the gamma function described in xref:gamma-function.adoc[].
+
+It is related to other distributions of this library:
+
+* It is the xref:gamma-distribution.adoc[gamma distribution] with shape stem:[\nu/2] and rate stem:[1/2].
+* With stem:[\nu = 2] it is the xref:exponential-distribution.adoc[exponential distribution] of rate stem:[1/2].
+* If stem:[R] is xref:rayleigh-distribution.adoc[Rayleigh] with scale stem:[\sigma], then stem:[R^2/\sigma^2] is chi-squared with 2 degrees of freedom.
+* Ratios of chi-squared values give the xref:f-distribution.adoc[F] and xref:student-t-distribution.adoc[Student's t] distributions.
+
+== Parameters and support
+
+The distribution has one parameter, the number of degrees of freedom stem:[\nu > 0], and its support is stem:[x \ge 0].
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `nu`
+| finite and greater than 0
+| Degrees of freedom, not necessarily an integer.
+|===
+
+`new ChiSqDist(nu)` creates a distribution, and `getNu()` and `setNu(nu)` read and change its degrees of freedom.
+The constructor, `setNu` and the static methods throw `IllegalArgumentException` if `nu` is not greater than 0.
+`ChiSqDist` does not reject `NaN` or infinite values, see <<older-behaviour>>.
+
+`ChiSqRandomizer` generates values of this distribution, with `DEFAULT_NU` equal to 1 when none is provided.
+It only accepts finite positive values of `nu`, and also rejects `Double.MIN_VALUE`, whose half is 0.
+
+Every evaluation is available as an instance method, such as `p(x2)`, and as a static method receiving the point first and then the degrees of freedom, such as `ChiSqDist.p(x2, nu)`.
 
 == Probability density function
 
-The chi-squared distribution has a single parameter stem:[\nu > 0], usually an integer known as the number of degrees of freedom.
 Writing stem:[\chi^2 \sim \text{Chisquare}(\nu)], its density is
 
 [stem]
@@ -18,26 +51,38 @@ Writing stem:[\chi^2 \sim \text{Chisquare}(\nu)], its density is
 p(\chi^2) = \frac{1}{2^{\nu/2}\,\Gamma(\nu/2)}\, \left(\chi^{2}\right)^{\nu/2 - 1} e^{-\chi^{2}/2}, \qquad \chi^2 > 0
 ++++
 
-Its mean and variance are simply
+`p` is only defined here for positive arguments: unlike the other distributions of the library, it throws `IllegalArgumentException` for `x2` equal to or lower than 0.
+As stem:[x \to 0^+] the density grows without bound for stem:[\nu < 2], tends to 1/2 for stem:[\nu = 2] and tends to 0 for stem:[\nu > 2].
+
+=== Derivation
+
+Let stem:[Z] be a standard normal value with c.d.f. stem:[\Phi] and density stem:[\varphi].
+For stem:[y > 0], stem:[P(Z^2 \le y) = P(-\sqrt{y} \le Z \le \sqrt{y}) = 2\Phi(\sqrt{y}) - 1].
+Differentiating gives the density of stem:[Z^2]:
 
 [stem]
 ++++
-\operatorname{Mean} = \nu, \qquad \operatorname{Var} = 2\nu
+p_{Z^2}(y) = \frac{\varphi(\sqrt{y})}{\sqrt{y}} = \frac{1}{\sqrt{2\pi}}\, y^{-1/2} e^{-y/2}
 ++++
 
-and, for stem:[\nu \ge 2], the density has a single mode at stem:[\chi^2 = \nu - 2].
+Because stem:[\Gamma(1/2) = \sqrt{\pi}], this is the gamma density with shape 1/2 and rate 1/2.
+The sum of independent gamma values of the same rate is gamma, with the sum of their shapes (see the proof in xref:gamma-distribution.adoc[gamma distribution]).
+Therefore stem:[Z_1^2 + \dots + Z_\nu^2] is gamma with shape stem:[\nu/2] and rate 1/2, which is the density above.
+The formula also defines a distribution when stem:[\nu] is not an integer.
 
-.Chi-squared probability density for several degrees of freedom ν. The peak shifts right and flattens as ν grows, consistent with mean ν and mode ν - 2.
-image::chi-squared-distribution-plot.svg[Plot of the chi-squared probability density function for nu = 1, 3, 6 and 9,width=600]
+=== Normalization
 
-`ChiSqDist` avoids repeated calls to the gamma function by precomputing, once per instance, the logarithm of the normalizing constant:
+With the change of variable stem:[t = x/2], the definition of the gamma function gives
 
 [stem]
 ++++
-\text{fac} = \frac{\nu}{2}\ln 2 + \ln\Gamma\!\left(\frac{\nu}{2}\right) = \ln\!\left(2^{\nu/2}\,\Gamma(\nu/2)\right)
+\int_0^\infty x^{\nu/2-1} e^{-x/2}\, dx = 2^{\nu/2} \int_0^\infty t^{\nu/2-1} e^{-t}\, dt = 2^{\nu/2}\, \Gamma(\nu/2)
 ++++
 
-so that `p(x2)` reduces to a single `exp` call, `exp(-0.5 * (x2 - (nu - 2) * log(x2)) - fac)`.
+so the density integrates to 1.
+
+.Chi-squared probability density for 1, 2, 4 and 8 degrees of freedom.
+image::chi-squared-distribution-pdf.svg[Chi-squared densities: unbounded at 0 for 1 degree of freedom; decreasing from 0.5 for 2; with a single peak at 2 and 6 for 4 and 8,width=680]
 
 == Cumulative distribution function
 
@@ -55,6 +100,20 @@ Its complement can be obtained either as stem:[1-P] or, more accurately when ste
 Q(\chi^2 \mid \nu) = 1 - P(<\chi^2) = Q\!\left(\frac{\nu}{2},\, \frac{\chi^2}{2}\right)
 ++++
 
+=== Derivation
+
+The change of variable stem:[t = u/2] turns the integral of the density into an incomplete gamma integral:
+
+[stem]
+++++
+\operatorname{cdf}(x) = \int_0^x \frac{u^{\nu/2-1} e^{-u/2}}{2^{\nu/2}\,\Gamma(\nu/2)}\, du = \frac{1}{\Gamma(\nu/2)} \int_0^{x/2} t^{\nu/2-1} e^{-t}\, dt = P\!\left(\frac{\nu}{2}, \frac{x}{2}\right)
+++++
+
+`cdf(0)` is 0, and `cdf` throws `IllegalArgumentException` for negative arguments.
+
+.Chi-squared cumulative distribution function for 1, 2, 4 and 8 degrees of freedom.
+image::chi-squared-distribution-cdf.svg[Chi-squared cumulative distribution functions rising from 0 towards 1; the more degrees of freedom the later they rise,width=680]
+
 `ChiSqDist.cdf(x2)` calls `Gamma.gammp(0.5 * nu, 0.5 * x2)` and therefore inherits the same series/continued-fraction/quadrature selection, and the same `MaxIterationsExceededException`, documented in xref:gamma-function.adoc[].
 
 == Inverse cumulative distribution function
@@ -66,7 +125,75 @@ The inverse cdf is expressed through the inverse of stem:[P(a,x)] on its second 
 x(P) = 2\, P^{-1}\!\left(\frac{\nu}{2},\, P\right)
 ++++
 
-`ChiSqDist.invcdf(p)` calls `Gamma.invgammp(p, 0.5 * nu)` and doubles the result, so it can likewise throw `MaxIterationsExceededException` in the rare cases where Halley's method does not converge within its iteration budget.
+It follows from solving stem:[P(\nu/2, x/2) = p] for stem:[x].
+`invcdf` accepts stem:[0 \le p < 1], returning 0 for stem:[p = 0], and throws `IllegalArgumentException` for negative values and for values of 1 or more.
+
+.Chi-squared inverse cumulative distribution function for 1, 2, 4 and 8 degrees of freedom.
+image::chi-squared-distribution-invcdf.svg[Chi-squared quantile functions starting at 0 and growing without bound as p approaches 1; the more degrees of freedom the larger the quantiles,width=680]
+
+`ChiSqDist.invcdf(p)` calls `Gamma.invgammp(p, 0.5 * nu)` and doubles the result, so it can likewise throw `MaxIterationsExceededException`, when the series or continued fraction of `gammp`, evaluated in each step, does not converge.
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[\nu]
+| `getMean()`
+
+| Variance
+| stem:[2\nu]
+| `getVariance()`
+
+| Median
+| no closed form
+| `invcdf(0.5)`
+
+| Mode
+| stem:[\max(\nu - 2, 0)]
+|
+|===
+
+=== Mean and variance
+
+A standard normal value has stem:[\mathbb{E}(Z^2) = 1] and stem:[\mathbb{E}(Z^4) = 3], so that stem:[\operatorname{Var}(Z^2) = 3 - 1 = 2].
+Adding stem:[\nu] independent terms gives mean stem:[\nu] and variance stem:[2\nu].
+For any stem:[\nu > 0], integer or not, the gamma moments stem:[\alpha/\beta] and stem:[\alpha/\beta^2] with stem:[\alpha = \nu/2] and stem:[\beta = 1/2] give the same values.
+
+=== Median
+
+The median has no closed form in general; `invcdf(0.5)` computes it numerically.
+For stem:[\nu = 2] it is stem:[2 \ln 2].
+The approximation of xref:reference.adoc#wilson-hilferty-1931[Wilson and Hilferty 1931], that stem:[(X/\nu)^{1/3}] is nearly normal, gives stem:[\nu\,(1 - 2/(9\nu))^3].
+
+=== Mode
+
+For stem:[x > 0],
+
+[stem]
+++++
+\frac{d}{dx}\ln p(x) = \frac{\nu - 2}{2x} - \frac{1}{2}
+++++
+
+so for stem:[\nu > 2] the density has a single mode at stem:[x = \nu - 2].
+For stem:[\nu = 2] the density decreases from 1/2, and for stem:[\nu < 2] it decreases from infinity: the mode is at 0.
+
+== Numerical evaluation
+
+`ChiSqDist` avoids repeated calls to the gamma function by precomputing, once per instance, the logarithm of the normalizing constant:
+
+[stem]
+++++
+\text{fac} = \frac{\nu}{2}\ln 2 + \ln\Gamma\!\left(\frac{\nu}{2}\right) = \ln\!\left(2^{\nu/2}\,\Gamma(\nu/2)\right)
+++++
+
+so that `p(x2)` reduces to a single `exp` call, `exp(-0.5 * (x2 - (nu - 2) * log(x2)) - fac)`.
+
+The evaluations map onto the `Gamma` class as follows.
 
 [mermaid]
 ----
@@ -83,6 +210,77 @@ flowchart LR
     CDF -->|"gammp(nu/2, x2/2)"| GAMMP
     INVCDF -->|"2 * invgammp(p, nu/2)"| INVGAMMP
 ----
+
+For huge numbers of degrees of freedom the accuracy of `cdf` and `invcdf` decreases, as described for the xref:gamma-distribution.adoc[gamma distribution].
+
+[#older-behaviour]
+=== Behaviour at the limits
+
+`ChiSqDist` keeps the behaviour of earlier versions of the library, which differs from that of the other distributions:
+
+* `p(x2)` throws `IllegalArgumentException` for `x2` equal to or lower than 0, and `cdf(x2)` for `x2` lower than 0, instead of returning 0.
+* `invcdf` accepts `p = 0`.
+* `NaN` and `+Infinity` are accepted as degrees of freedom, and the results are then meaningless.
+* At `x2 = +Infinity`, `p` returns 0 for stem:[\nu < 2] and `NaN` otherwise.
+* `cdf` at `+Infinity` or `NaN`, and `invcdf` of `NaN`, are not rejected: they end with `MaxIterationsExceededException` or, for large stem:[\nu], can return `NaN`.
+
+== Generating samples
+
+`ChiSqRandomizer` uses the gamma sampler of xref:reference.adoc#marsaglia-tsang-2000[Marsaglia and Tsang 2000], a _rejection_ method: if stem:[G] is gamma with shape stem:[\nu/2] and rate 1, then
+
+[stem]
+++++
+X = 2G
+++++
+
+is chi-squared with stem:[\nu] degrees of freedom.
+The number of random values consumed per sample is variable.
+For very small stem:[\nu] many values are below the smallest positive `double` and are returned as 0.
+xref:random-sampling-algorithms.adoc[Random sampling] derives the method.
+
+Like every parametric randomizer, `ChiSqRandomizer` also accepts a `ChiSqDist` in its constructors, in `setDistribution` and in sample requests such as `nextDouble(distribution)`.
+Only the degrees of freedom of the distribution are used, and they must be valid for the randomizer.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates stem:[\nu] by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+The log likelihood of samples stem:[x_1, \dots, x_n] is
+
+[stem]
+++++
+\ln L(\nu) = -n\left(\frac{\nu}{2}\ln 2 + \ln\Gamma\!\left(\frac{\nu}{2}\right)\right) + \left(\frac{\nu}{2} - 1\right)\sum_{i=1}^n \ln x_i - \frac{1}{2}\sum_{i=1}^n x_i
+++++
+
+Setting its derivative to zero gives, with the digamma function stem:[\psi],
+
+[stem]
+++++
+\psi\!\left(\frac{\hat\nu}{2}\right) = \frac{1}{n}\sum_{i=1}^n \ln x_i - \ln 2
+++++
+
+The digamma function is increasing, so the solution is unique; it is found numerically.
+
+The chi-squared distribution is left out of the results when there are fewer than 2 samples or when any sample is not positive.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution of 5 degrees of freedom, compares it with the equivalent gamma distribution, draws 10000 samples and estimates the degrees of freedom back from them.
+
+[source,java,indent=0]
+----
+include::example$ChiSquaredDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$ChiSquaredDistributionExample.txt[]
+....
+
+=== Handling the checked exception
+
+`cdf` and `invcdf` declare `MaxIterationsExceededException`, which callers must handle or propagate:
 
 [source,java]
 ----
@@ -110,6 +308,12 @@ try {
 
 | `ChiSqDist`
 | link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ChiSqDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ChiSqDist.java[source]
+
+| `ChiSqRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ChiSqRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ChiSqRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
 
 | `MaxIterationsExceededException`
 | link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/MaxIterationsExceededException.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/MaxIterationsExceededException.java[source]

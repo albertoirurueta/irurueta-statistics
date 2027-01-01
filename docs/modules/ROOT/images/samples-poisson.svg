@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" class="nr-chart" role="img">
+<title>Samples of a Poisson distribution (λ = 4)</title>
+<desc>Relative frequencies of 10000 samples of a Poisson distribution with λ = 4 (bars) and its probability mass (points).</desc>
+
+<style>
+  .nr-chart { --grid: #e1e0d9; --baseline: #c3c2b7; --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  }
+  :root[data-theme="dark"] .nr-chart { --grid: #2c2c2a; --baseline: #383835; --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781; }
+  .nr-chart .grid { stroke: var(--grid); stroke-width: 1; }
+  .nr-chart .baseline { stroke: var(--baseline); stroke-width: 1.25; }
+  .nr-chart .tick-label { fill: var(--muted); font-size: 12px; }
+  .nr-chart .axis-label { fill: var(--text-secondary); font-size: 13px; }
+  .nr-chart .title { fill: var(--text-primary); font-size: 15px; font-weight: 600; }
+  .nr-chart .curve-label { fill: var(--text-secondary); font-size: 12.5px; font-weight: 600; }
+  .nr-chart .asymptote { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+</style>
+
+<text x="56" y="18" class="title">Samples of a Poisson distribution (λ = 4)</text>
+<rect x="60.00" y="27.00" width="20.00" height="12.00" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<text x="90.00" y="38.00" class="curve-label">frequency of the samples</text>
+<path d="M290.00,29.10 L294.90,34.00 L290.00,38.90 L285.10,34.00 Z" fill="#e34948"/>
+<text x="310.00" y="38.00" class="curve-label">p(k)</text>
+<line x1="77.43" y1="52.00" x2="77.43" y2="376.00" class="grid"/>
+<text x="77.43" y="394" class="tick-label" text-anchor="middle">0</text>
+<line x1="163.14" y1="52.00" x2="163.14" y2="376.00" class="grid"/>
+<text x="163.14" y="394" class="tick-label" text-anchor="middle">2</text>
+<line x1="248.86" y1="52.00" x2="248.86" y2="376.00" class="grid"/>
+<text x="248.86" y="394" class="tick-label" text-anchor="middle">4</text>
+<line x1="334.57" y1="52.00" x2="334.57" y2="376.00" class="grid"/>
+<text x="334.57" y="394" class="tick-label" text-anchor="middle">6</text>
+<line x1="420.29" y1="52.00" x2="420.29" y2="376.00" class="grid"/>
+<text x="420.29" y="394" class="tick-label" text-anchor="middle">8</text>
+<line x1="506.00" y1="52.00" x2="506.00" y2="376.00" class="grid"/>
+<text x="506.00" y="394" class="tick-label" text-anchor="middle">10</text>
+<line x1="591.71" y1="52.00" x2="591.71" y2="376.00" class="grid"/>
+<text x="591.71" y="394" class="tick-label" text-anchor="middle">12</text>
+<line x1="56.00" y1="376.00" x2="656.00" y2="376.00" class="grid"/>
+<text x="48.00" y="380.00" class="tick-label" text-anchor="end">0</text>
+<line x1="56.00" y1="311.20" x2="656.00" y2="311.20" class="grid"/>
+<text x="48.00" y="315.20" class="tick-label" text-anchor="end">0.05</text>
+<line x1="56.00" y1="246.40" x2="656.00" y2="246.40" class="grid"/>
+<text x="48.00" y="250.40" class="tick-label" text-anchor="end">0.1</text>
+<line x1="56.00" y1="181.60" x2="656.00" y2="181.60" class="grid"/>
+<text x="48.00" y="185.60" class="tick-label" text-anchor="end">0.15</text>
+<line x1="56.00" y1="116.80" x2="656.00" y2="116.80" class="grid"/>
+<text x="48.00" y="120.80" class="tick-label" text-anchor="end">0.2</text>
+<line x1="56.00" y1="52.00" x2="656.00" y2="52.00" class="grid"/>
+<text x="48.00" y="56.00" class="tick-label" text-anchor="end">0.25</text>
+<line x1="56.00" y1="376.00" x2="656.00" y2="376.00" class="baseline"/>
+<line x1="77.43" y1="52.00" x2="77.43" y2="376.00" class="baseline"/>
+<text x="356.00" y="414" class="axis-label" text-anchor="middle">k</text>
+<text x="14" y="214.00" class="axis-label" text-anchor="middle" transform="rotate(-90 14 214.00)">probability</text>
+<rect x="60.29" y="353.19" width="34.29" height="22.81" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="103.14" y="276.99" width="34.29" height="99.01" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="146.00" y="186.52" width="34.29" height="189.48" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="188.86" y="118.48" width="34.29" height="257.52" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="231.71" y="123.15" width="34.29" height="252.85" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="274.57" y="172.01" width="34.29" height="203.99" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="317.43" y="248.86" width="34.29" height="127.14" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="360.29" y="299.15" width="34.29" height="76.85" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="403.14" y="336.21" width="34.29" height="39.79" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="446.00" y="359.54" width="34.29" height="16.46" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="488.86" y="369.00" width="34.29" height="7.00" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="531.71" y="373.93" width="34.29" height="2.07" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="574.57" y="375.22" width="34.29" height="0.78" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<rect x="617.43" y="375.74" width="34.29" height="0.26" fill="#2a78d6" fill-opacity="0.45" stroke="#2a78d6" stroke-width="1"/>
+<path d="M77.43,348.06 L81.63,352.26 L77.43,356.46 L73.23,352.26 Z" fill="#e34948"/>
+<path d="M120.29,276.85 L124.49,281.05 L120.29,285.25 L116.09,281.05 Z" fill="#e34948"/>
+<path d="M163.14,181.90 L167.34,186.10 L163.14,190.30 L158.94,186.10 Z" fill="#e34948"/>
+<path d="M206.00,118.60 L210.20,122.80 L206.00,127.00 L201.80,122.80 Z" fill="#e34948"/>
+<path d="M248.86,118.60 L253.06,122.80 L248.86,127.00 L244.66,122.80 Z" fill="#e34948"/>
+<path d="M291.71,169.24 L295.91,173.44 L291.71,177.64 L287.51,173.44 Z" fill="#e34948"/>
+<path d="M334.57,236.76 L338.77,240.96 L334.57,245.16 L330.37,240.96 Z" fill="#e34948"/>
+<path d="M377.43,294.64 L381.63,298.84 L377.43,303.04 L373.23,298.84 Z" fill="#e34948"/>
+<path d="M420.29,333.22 L424.49,337.42 L420.29,341.62 L416.09,337.42 Z" fill="#e34948"/>
+<path d="M463.14,354.65 L467.34,358.85 L463.14,363.05 L458.94,358.85 Z" fill="#e34948"/>
+<path d="M506.00,364.94 L510.20,369.14 L506.00,373.34 L501.80,369.14 Z" fill="#e34948"/>
+<path d="M548.86,369.31 L553.06,373.51 L548.86,377.71 L544.66,373.51 Z" fill="#e34948"/>
+<path d="M591.71,370.97 L595.91,375.17 L591.71,379.37 L587.51,375.17 Z" fill="#e34948"/>
+<path d="M634.57,371.54 L638.77,375.74 L634.57,379.94 L630.37,375.74 Z" fill="#e34948"/>
+</svg>

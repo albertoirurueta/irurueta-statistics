@@ -1,0 +1,288 @@
+= Kolmogorov-Smirnov Distribution
+:description: Density, cumulative distribution, complement, inverses, moments, sampling and detection of the Kolmogorov-Smirnov distribution, with derivations and a Java example.
+:keywords: Kolmogorov-Smirnov distribution, Kolmogorov distribution, Brownian bridge, goodness of fit, p-value, Jacobi theta, probability density function, cumulative distribution function, inverse cdf, KSDist, KSRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The Kolmogorov-Smirnov distribution is the limiting distribution of the statistic of the Kolmogorov-Smirnov goodness of fit test.
+The test (xref:reference.adoc#nist-ks-test[NIST/SEMATECH]) compares samples with a distribution.
+Given stem:[N] independent samples of a continuous distribution with c.d.f. stem:[F], let stem:[D = \sup_x |F_N(x) - F(x)|] be the maximum distance between their empirical c.d.f. stem:[F_N] and stem:[F].
+As stem:[N] grows, stem:[\sqrt{N} D] converges in distribution to a variable stem:[K] that does not depend on stem:[F].
+This is Kolmogorov's theorem (see xref:reference.adoc#marsaglia-tsang-wang-2003[Marsaglia, Tsang and Wang 2003] and xref:reference.adoc#devroye-1986[Devroye 1986]).
+
+The same variable is the largest absolute value of a _Brownian bridge_ stem:[B], a Brownian motion on stem:[0 \le t \le 1] conditioned to return to 0 at stem:[t = 1] (xref:reference.adoc#billingsley-1999[Billingsley 1999]):
+
+[stem]
+++++
+K = \sup_{0 \le t \le 1} |B(t)|
+++++
+
+The reason is that stem:[\sqrt{N}(F_N - F)], expressed as a function of stem:[t = F(x)], behaves in the limit as such a bridge.
+This result is stated here without proof.
+
+`KSDist` implements it as described in section 6.14.12 of xref:reference.adoc#nr3[Press et al. 2007], and section 14.3 of the same book describes the test.
+
+== Parameters and support
+
+The distribution has no parameters, and its support is stem:[z > 0].
+
+`new KSDist()` creates a distribution.
+`p(z)`, `cdf(z)` and `invcdf(p)` delegate to the static methods, which are named as in _Numerical Recipes_:
+
+[cols="1,3", options="header"]
+|===
+| Method
+| Value
+
+| `KSDist.pdfks(z)`
+| Density.
+
+| `KSDist.pks(z)`
+| Cumulative distribution function stem:[P(z)].
+
+| `KSDist.qks(z)`
+| Complementary function stem:[Q(z) = 1 - P(z)].
+
+| `KSDist.invpks(p)`
+| Inverse of stem:[P].
+
+| `KSDist.invqks(q)`
+| Inverse of stem:[Q].
+|===
+
+`KSRandomizer` generates values of this distribution.
+
+== Probability density function
+
+The density is the derivative of either of the two series of the next section:
+
+[stem]
+++++
+p(z) = 8 z \sum_{k=1}^{\infty} (-1)^{k-1} k^2 e^{-2 k^2 z^2} = \frac{\sqrt{2\pi}}{z^2} \sum_{k=1}^{\infty} \left(2 (2k-1)^2 w - 1\right) e^{-(2k-1)^2 w}, \qquad w = \frac{\pi^2}{8 z^2}
+++++
+
+for stem:[z > 0], and stem:[p(z) = 0] for stem:[z \le 0].
+
+=== Derivation
+
+The first form follows from differentiating stem:[P(z) = 1 - 2 \sum (-1)^{k-1} e^{-2k^2z^2}] term by term.
+For the second one, each term of the other series is stem:[z^{-1} e^{-a/z^2}] with stem:[a = (2k-1)^2 \pi^2/8], and
+
+[stem]
+++++
+\frac{d}{dz}\left(\frac{e^{-a/z^2}}{z}\right) = \frac{e^{-a/z^2}}{z^2} \left(\frac{2a}{z^2} - 1\right), \qquad \frac{a}{z^2} = (2k-1)^2 w
+++++
+
+=== Normalization
+
+The density integrates to stem:[P(\infty) - P(0^+)].
+The alternating series gives stem:[P(\infty) = 1], and the other one gives stem:[P(0^+) = 0], so the integral is 1.
+The density is positive: for stem:[z < \pi/2] every term of the second series is positive, and above it the terms of the alternating series decrease in magnitude and the first one is positive.
+
+.Kolmogorov-Smirnov density.
+image::kolmogorov-smirnov-distribution-pdf.svg[Kolmogorov-Smirnov density that is almost zero near 0 and rises steeply to a single peak of about 1.7 close to z = 0.74 before decaying,width=680]
+
+== Cumulative distribution function
+
+[stem]
+++++
+P(z) = 1 - 2 \sum_{k=1}^{\infty} (-1)^{k-1} e^{-2 k^2 z^2} = \frac{\sqrt{2\pi}}{z} \sum_{k=1}^{\infty} e^{-(2k-1)^2 \pi^2/(8 z^2)}, \qquad z > 0
+++++
+
+and stem:[P(z) = 0] for stem:[z \le 0].
+The alternating series is the limit given by Kolmogorov's theorem (xref:reference.adoc#marsaglia-tsang-wang-2003[Marsaglia, Tsang and Wang 2003]).
+The equivalence of both series is shown next.
+
+=== Derivation
+
+The second series is the Jacobi theta transformation of the first one.
+The Fourier transform of stem:[f(x) = e^{-\pi t x^2}], for stem:[t > 0], is stem:[\hat{f}(\xi) = t^{-1/2} e^{-\pi \xi^2/t}].
+The Poisson summation formula with a shift states that stem:[\sum_n f(n) e^{2\pi i n a} = \sum_m \hat{f}(m - a)].
+With stem:[a = 1/2], the factor stem:[e^{i \pi n}] is stem:[(-1)^n]:
+
+[stem]
+++++
+\sum_{n=-\infty}^{\infty} (-1)^n e^{-\pi t n^2} = \frac{1}{\sqrt{t}} \sum_{m=-\infty}^{\infty} e^{-\pi (m - 1/2)^2/t}
+++++
+
+Now take stem:[t = 2z^2/\pi].
+The left side is stem:[1 + 2 \sum_{k \ge 1} (-1)^k e^{-2k^2z^2}], which is the alternating form of stem:[P(z)].
+On the right side the terms for stem:[m = k] and stem:[m = 1 - k] are equal, so there are two of each, and stem:[(k - 1/2)^2 = (2k-1)^2/4]:
+
+[stem]
+++++
+P(z) = \sqrt{\frac{\pi}{2 z^2}} \cdot 2 \sum_{k=1}^{\infty} e^{-\pi^2 (2k-1)^2/(8 z^2)} = \frac{\sqrt{2\pi}}{z} \sum_{k=1}^{\infty} e^{-(2k-1)^2 \pi^2/(8 z^2)}
+++++
+
+=== Complementary function
+
+stem:[Q(z) = 1 - P(z) = 2 \sum_{k \ge 1} (-1)^{k-1} e^{-2k^2z^2}] is the probability of exceeding stem:[z].
+In the test, it is the _p-value_ of an observed distance when the distribution stem:[F] is fully specified beforehand.
+For a finite number of samples, `KSDist` recommends evaluating it at
+
+[stem]
+++++
+z = \left(\sqrt{N} + 0.12 + \frac{0.11}{\sqrt{N}}\right) D
+++++
+
+as in section 14.3 of xref:reference.adoc#nr3[Press et al. 2007].
+When two empirical distributions of stem:[N_1] and stem:[N_2] samples are compared, stem:[N] is the effective number stem:[N_1 N_2/(N_1 + N_2)].
+The p-value is not valid if the parameters of stem:[F] have been estimated from the same samples.
+
+.Kolmogorov-Smirnov cumulative distribution function P(z) and its complement Q(z).
+image::kolmogorov-smirnov-distribution-cdf.svg[Two S-shaped curves: P rising from 0 to 1 and Q falling from 1 to 0; they cross at one half close to z = 0.83,width=680]
+
+== Inverse cumulative distribution function
+
+`invpks(p)` returns the value stem:[z] with stem:[P(z) = p], and `invqks(q)` the value with stem:[Q(z) = q].
+`invcdf(p)` is `invpks(p)`.
+There is no closed form for either of them.
+All of them throw `IllegalArgumentException` if the probability is `NaN` or is not strictly between 0 and 1.
+
+=== Derivation
+
+stem:[P] is continuous and strictly increasing from 0 to 1 on stem:[z > 0], so each probability is reached at exactly one point, which is found numerically (see <<_numerical_evaluation>>).
+The function that is solved is the smaller of stem:[P] and stem:[Q]: stem:[P(z) = p] when stem:[p \le 1/2], and stem:[Q(z) = 1 - p] otherwise, so that small probabilities keep their relative precision.
+Use `invqks(q)` for a small upper tail stem:[q], such as a significance level: stem:[1 - q] would lose digits, and rounds to 1 for stem:[q] below about stem:[10^{-16}].
+
+.Kolmogorov-Smirnov inverses of P(z) and Q(z).
+image::kolmogorov-smirnov-distribution-invcdf.svg[Two mirrored curves: the inverse of P increasing with p and the inverse of Q decreasing with q; both are steep near 0 and 1,width=680]
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[\sqrt{\pi/2}\, \ln 2 \approx 0.868731]
+| `getMean()`
+
+| Variance
+| stem:[\pi^2/12 - (\pi/2) \ln^2 2 \approx 0.067773]
+| `getVariance()`
+
+| Median
+| stem:[\approx 0.827574]
+| `invcdf(0.5)`
+
+| Mode
+| stem:[\approx 0.7355]
+|
+|===
+
+Both moments are finite, because stem:[Q(z)] decays as stem:[2 e^{-2z^2}].
+
+=== Mean
+
+For a positive variable, integrating by parts gives stem:[\mathbb{E}(K) = \int_0^\infty Q(z)\, dz].
+The partial sums of the alternating series lie between 0 and its first term, stem:[2 e^{-2z^2}], which is integrable, so the series can be integrated term by term.
+Each term is half of a Gaussian integral, stem:[\int_0^\infty e^{-2k^2z^2} dz = \sqrt{\pi/2}/(2k)]:
+
+[stem]
+++++
+\mathbb{E}(K) = 2 \sum_{k=1}^{\infty} (-1)^{k-1} \frac{\sqrt{\pi/2}}{2k} = \sqrt{\frac{\pi}{2}} \sum_{k=1}^{\infty} \frac{(-1)^{k-1}}{k} = \sqrt{\frac{\pi}{2}}\, \ln 2
+++++
+
+=== Variance
+
+In the same way, stem:[\mathbb{E}(K^2) = \int_0^\infty 2z\, Q(z)\, dz], and stem:[\int_0^\infty z e^{-2k^2z^2} dz = 1/(4k^2)]:
+
+[stem]
+++++
+\mathbb{E}(K^2) = 4 \sum_{k=1}^{\infty} (-1)^{k-1} \frac{1}{4k^2} = \sum_{k=1}^{\infty} \frac{(-1)^{k-1}}{k^2} = \frac{\pi^2}{12}
+++++
+
+Therefore stem:[\operatorname{Var}(K) = \pi^2/12 - \mathbb{E}(K)^2].
+
+=== Median and mode
+
+Neither of them has a closed form.
+The median solves stem:[P(z) = 1/2] and is obtained with `invcdf(0.5)`.
+The mode is the single maximum of the density, stem:[p \approx 1.6868]; its value was obtained by maximizing `pdfks` numerically, and the library has no method that returns it.
+
+== Numerical evaluation
+
+Both series converge for every stem:[z > 0], but at very different speeds.
+The exponents of the series in stem:[1/z^2] grow quickly when stem:[z] is small, and those of the alternating series when stem:[z] is large.
+Moreover, for small stem:[z] the alternating series needs many terms that cancel each other to produce a result close to 0.
+`KSDist` uses the series in stem:[1/z^2] below stem:[z = 1.18] and the alternating one from there on (xref:reference.adoc#nr3[Press et al. 2007], section 6.14.12).
+At that point, in either series of stem:[P], the second term is below stem:[10^{-3}] times the first and the fourth one below stem:[10^{-17}] times the first.
+The terms of the density series carry factors which grow with stem:[k], but the 5 terms that are summed still reach the precision of a `double` in both cases.
+
+For small stem:[z], the factor stem:[\sqrt{2\pi}/z] and the first exponential are combined through logarithms, so that tiny values do not become `NaN`.
+`qks` keeps the relative precision of small tail probabilities, because above the threshold it sums the series directly instead of computing stem:[1 - P(z)].
+`P` underflows to 0 for stem:[z] below about 0.04, and `Q` for stem:[z] above about 19.3.
+
+Points outside the support give no error: `pdfks` and `pks` are 0 and `qks` is 1 for `z` not greater than 0.
+At positive infinity `pdfks` and `qks` are 0 and `pks` is 1.
+All three return `NaN` if `z` is `NaN`.
+
+The inverses use Newton steps on the logarithm of the function being solved, which converges quickly in the tails.
+With stem:[F] equal to stem:[P] or stem:[Q] and stem:[t] its target value, each step is
+
+[stem]
+++++
+z_{new} = z - \frac{F(z)}{F^{\prime}(z)} \ln\frac{F(z)}{t}
+++++
+
+where stem:[F^{\prime}] is stem:[p] for stem:[P] and stem:[-p] for stem:[Q].
+The initial value comes from the first term of the corresponding series: for the lower half it is stem:[\sqrt{-\pi^2/(8 \ln p)}], which solves the exponential factor of that term, and for the upper one stem:[\sqrt{\ln(2/q)/2}], which solves the whole term.
+The root is kept inside a bracket, initially stem:[(0, 20)], that shrinks at every iteration; when a step leaves it, the bracket is bisected instead.
+The iteration stops when the step is below stem:[10^{-15}] times stem:[z], or after 200 iterations, and it never throws an exception for failing to converge.
+
+== Generating samples
+
+`KSRandomizer` uses the _inverse transform_ method: if stem:[U] is uniform in stem:[(0, 1)], then stem:[K = \operatorname{invpks}(U)] follows the distribution (xref:reference.adoc#devroye-1986[Devroye 1986], chapter II.2).
+xref:random-sampling-algorithms.adoc[Random sampling] describes the method for every distribution.
+
+Zeros returned by the internal `Random` are discarded.
+Each value consumes one uniform value, apart from those discarded zeros.
+Each value requires an iterative inversion, so it is more expensive than sampling distributions with a closed inverse.
+With `java.util.Random` or `SecureRandom`, stem:[U] lies between stem:[2^{-53}] and stem:[1 - 2^{-53}], so values lie approximately between 0.177 and 4.33.
+
+Since there are no parameters, `KSRandomizer` has no constructors, setters or sample requests that receive a distribution.
+
+== Estimating the parameters
+
+There is nothing to estimate.
+`ContinuousDistributionDetector` still evaluates this distribution as a candidate, with 0 parameters, so its criteria depend only on the log likelihood.
+The estimator computes the logarithm of the density by taking the leading term of each series out of the sum, so that it stays finite where the density underflows.
+
+The distribution is left out of the results when there are no samples, when any sample is not positive, or when the log likelihood is not finite.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates the distribution, tests whether 1000 samples of a uniform randomizer follow a uniform distribution, and samples the distribution itself.
+
+[source,java,indent=0]
+----
+include::example$KolmogorovSmirnovDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$KolmogorovSmirnovDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `KSDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/KSDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/KSDist.java[source]
+
+| `KSRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/KSRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/KSRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+|===

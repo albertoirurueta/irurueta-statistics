@@ -1,0 +1,279 @@
+= Weibull Distribution
+:description: Density, cumulative distribution, inverse, moments, hazard rate, sampling and estimation of the Weibull distribution, with derivations and a Java example.
+:keywords: Weibull distribution, scale parameter, shape parameter, hazard rate, reliability, inverse transform sampling, maximum likelihood, WeibullDist, WeibullRandomizer
+:stem: latexmath
+
+NOTE: This page was generated with the assistance of AI. Please report any inaccuracies.
+
+The Weibull distribution models lifetimes and other positive quantities whose failure rate changes with time.
+It is widely used in reliability, survival analysis and for wind speeds.
+It has a scale stem:[\lambda] and a shape stem:[k].
+`WeibullDist` implements it as described in section 6.14.6 of xref:reference.adoc#nr3[Press et al. 2007].
+General references are xref:reference.adoc#johnson-kotz-balakrishnan[Johnson, Kotz and Balakrishnan 1994-1995] and the xref:reference.adoc#nist-handbook-distributions[NIST/SEMATECH gallery of distributions].
+
+It is related to other distributions of this library:
+
+* With stem:[k = 1] it is the xref:exponential-distribution.adoc[exponential distribution] of rate stem:[1/\lambda].
+* With stem:[k = 2] it is the xref:rayleigh-distribution.adoc[Rayleigh distribution] of scale stem:[\lambda/\sqrt{2}].
+* stem:[(X/\lambda)^k] is exponential with rate 1.
+* stem:[-\ln X] follows the xref:gumbel-distribution.adoc[Gumbel distribution] of maxima with location stem:[-\ln\lambda] and scale stem:[1/k].
+
+== Parameters and support
+
+The support is stem:[x \ge 0].
+
+[cols="1,1,2", options="header"]
+|===
+| Parameter
+| Valid values
+| Meaning
+
+| `lambda`
+| finite and greater than 0
+| Scale.
+
+| `k`
+| finite and greater than 0
+| Shape.
+|===
+
+`new WeibullDist(lambda, k)` creates a distribution, and `getLambda()`, `setLambda(lambda)`, `getK()` and `setK(k)` read and change its parameters.
+The constructor, the setters and the static methods throw `IllegalArgumentException` if a parameter is zero, negative, infinite or `NaN`.
+A rejected setter leaves the instance unmodified.
+
+`WeibullRandomizer` generates values of this distribution.
+Its defaults are `DEFAULT_LAMBDA` and `DEFAULT_K`, both equal to 1.
+
+Every evaluation is available as an instance method, such as `p(x)`, and as a static method receiving the point first and then the parameters, such as `WeibullDist.p(x, lambda, k)`.
+
+== Probability density function
+
+[stem]
+++++
+p(x) = \frac{k}{\lambda}\left(\frac{x}{\lambda}\right)^{k-1} e^{-(x/\lambda)^k}, \qquad x > 0
+++++
+
+and 0 for negative `x`.
+At stem:[x = 0] the value is the limit from the right: `+Infinity` for stem:[k < 1], stem:[1/\lambda] for stem:[k = 1] and 0 for stem:[k > 1].
+
+=== Normalization
+
+With the change of variable stem:[t = (x/\lambda)^k], for which stem:[dt = (k/\lambda)(x/\lambda)^{k-1}\,dx]:
+
+[stem]
+++++
+\int_0^\infty p(x)\, dx = \int_0^\infty e^{-t}\, dt = 1
+++++
+
+.Weibull density for scale 1 and shapes 0.5, 1, 1.5 and 5.
+image::weibull-distribution-pdf.svg[Weibull densities: unbounded at 0 for shape 0.5; exponential for shape 1; with a single peak for shape 1.5 and a narrow peak near 1 for shape 5,width=680]
+
+== Cumulative distribution function
+
+[stem]
+++++
+\operatorname{cdf}(x) = \begin{cases} 1 - e^{-(x/\lambda)^k} & x > 0 \\ 0 & x \le 0 \end{cases}
+++++
+
+=== Derivation
+
+The same change of variable, over a finite interval, gives
+
+[stem]
+++++
+\operatorname{cdf}(x) = \int_0^x p(u)\, du = \int_0^{(x/\lambda)^k} e^{-t}\, dt = 1 - e^{-(x/\lambda)^k}
+++++
+
+For every shape, stem:[\operatorname{cdf}(\lambda) = 1 - 1/e].
+
+.Weibull cumulative distribution function for scale 1 and shapes 0.5, 1, 1.5 and 5.
+image::weibull-distribution-cdf.svg[Weibull cumulative distribution functions crossing at x = 1; the larger the shape the steeper the rise around that point,width=680]
+
+== Inverse cumulative distribution function
+
+[stem]
+++++
+\operatorname{invcdf}(p) = \lambda\,\bigl(-\ln(1 - p)\bigr)^{1/k}, \qquad 0 < p < 1
+++++
+
+`invcdf` throws `IllegalArgumentException` if `p` is `NaN` or is not strictly between 0 and 1.
+
+=== Derivation
+
+The c.d.f. is strictly increasing on stem:[x \ge 0], so
+
+[stem]
+++++
+p = 1 - e^{-(x/\lambda)^k} \iff \left(\frac{x}{\lambda}\right)^k = -\ln(1-p) \iff x = \lambda\,\bigl(-\ln(1-p)\bigr)^{1/k}
+++++
+
+.Weibull inverse cumulative distribution function for scale 1 and shapes 0.5, 1, 1.5 and 5.
+image::weibull-distribution-invcdf.svg[Weibull quantile functions crossing at p = 1 - 1/e; the smaller the shape the faster they grow as p approaches 1,width=680]
+
+== Hazard rate
+
+The _hazard rate_ is the rate of failure at time stem:[x] of an item that has survived until then:
+
+[stem]
+++++
+h(x) = \frac{p(x)}{1 - \operatorname{cdf}(x)} = \frac{k}{\lambda}\left(\frac{x}{\lambda}\right)^{k-1}, \qquad x > 0
+++++
+
+* For stem:[k < 1] it decreases with time, as with early failures of defective items.
+* For stem:[k = 1] it is constant, which is the memoryless property of the exponential distribution.
+* For stem:[k > 1] it increases with time, as with wear: linearly for stem:[k = 2].
+
+== Mean, variance, median and mode
+
+[cols="1,1,2", options="header"]
+|===
+| Quantity
+| Value
+| Method
+
+| Mean
+| stem:[\lambda\,\Gamma(1+1/k)]
+| `getMean()`
+
+| Variance
+| stem:[\lambda^2\bigl(\Gamma(1+2/k) - \Gamma(1+1/k)^2\bigr)]
+| `getVariance()`
+
+| Median
+| stem:[\lambda(\ln 2)^{1/k}]
+| `invcdf(0.5)`
+
+| Mode
+| stem:[\lambda((k-1)/k)^{1/k}] for stem:[k > 1], otherwise 0
+|
+|===
+
+=== Moments
+
+With the substitution stem:[t = (x/\lambda)^k], that is, stem:[x = \lambda t^{1/k}], and the definition of the xref:gamma-function.adoc[gamma function]:
+
+[stem]
+++++
+\mathbb{E}(X^n) = \int_0^\infty x^n p(x)\, dx = \lambda^n \int_0^\infty t^{n/k} e^{-t}\, dt = \lambda^n\, \Gamma\!\left(1 + \frac{n}{k}\right)
+++++
+
+The mean is the case stem:[n = 1], and the variance is stem:[\mathbb{E}(X^2) - \mathbb{E}(X)^2].
+
+=== Median
+
+Setting stem:[p = 1/2] in the inverse c.d.f. gives stem:[\lambda(\ln 2)^{1/k}].
+
+=== Mode
+
+For stem:[x > 0],
+
+[stem]
+++++
+\frac{d}{dx}\ln p(x) = \frac{(k-1) - k\,(x/\lambda)^k}{x}
+++++
+
+For stem:[k > 1] it changes from positive to negative where stem:[(x/\lambda)^k = (k-1)/k], which is the mode.
+For stem:[k = 1] the density decreases from stem:[1/\lambda], so the mode is 0.
+For stem:[k < 1] the density also decreases, without bound near 0.
+
+== Numerical evaluation
+
+* `p` is computed as stem:[(k/\lambda)\exp((k-1)\ln z - z^k)] with stem:[z = x/\lambda], and is 0 when stem:[z^k] overflows.
+* `cdf` uses `Math.expm1` and `invcdf` uses `Math.log1p`, to keep their relative precision near 0.
+* `getMean()` and `getVariance()` work with stem:[\ln\Gamma].
+The variance is computed as stem:[\lambda^2\,\Gamma(1+2/k)\,(1 - e^{-d})], with
+
+[stem]
+++++
+d = \ln\Gamma(1+2x) - 2\ln\Gamma(1+x), \qquad x = \frac{1}{k}
+++++
+
+For large shapes (stem:[x \le 0.02]) both logarithms nearly cancel, so stem:[d] is evaluated instead with a series.
+From stem:[\ln\Gamma(1+x) = -\gamma x + \sum_{n \ge 2} (-1)^n \zeta(n)\, x^n/n], where stem:[\gamma] is Euler's constant and stem:[\zeta] the Riemann zeta function, the linear terms cancel:
+
+[stem]
+++++
+d = \sum_{n \ge 2} (-1)^n\, \zeta(n)\, \frac{(2^n - 2)\, x^n}{n}
+++++
+
+Both moments are finite for every valid shape, but they overflow to `+Infinity` in double precision for small shapes: with stem:[\lambda = 1], the mean below stem:[k \approx 0.0059] and the variance below stem:[k \approx 0.012].
+For even smaller shapes, `getVariance()` returns `NaN` when stem:[2/k] overflows (below about stem:[1.1 \cdot 10^{-308}]), and `getMean()` does so when stem:[1/k] overflows (below about stem:[5.6 \cdot 10^{-309}]).
+
+`p(x)` and `cdf(x)` return `NaN` if `x` is `NaN`.
+At `+Infinity` they return 0 and 1.
+
+== Generating samples
+
+`WeibullRandomizer` uses the _inverse transform_ method: with stem:[U] uniform in stem:[(0, 1)],
+
+[stem]
+++++
+X = \lambda\,\bigl(-\ln(1 - U)\bigr)^{1/k}
+++++
+
+follows the distribution (see xref:reference.adoc#devroye-1986[Devroye 1986], chapter II.2, and xref:random-sampling-algorithms.adoc[Random sampling]).
+Zeros returned by the internal `Random` are discarded.
+For extreme shapes a value can overflow to infinity or underflow to 0.
+
+Like every parametric randomizer, `WeibullRandomizer` also accepts a `WeibullDist` in its constructors, in `setDistribution` and in sample requests such as `nextDouble(distribution)`.
+
+== Estimating the parameters
+
+`ContinuousDistributionDetector` estimates both parameters by maximum likelihood (xref:reference.adoc#nist-mle[NIST/SEMATECH]).
+The log likelihood of samples stem:[x_1, \dots, x_n] is
+
+[stem]
+++++
+\ln L(\lambda, k) = n\ln k - nk\ln\lambda + (k-1)\sum_{i=1}^n \ln x_i - \sum_{i=1}^n \left(\frac{x_i}{\lambda}\right)^k
+++++
+
+Setting the derivative with respect to stem:[\lambda] to zero gives
+
+[stem]
+++++
+\hat\lambda = \left(\frac{1}{n}\sum_{i=1}^n x_i^{\hat k}\right)^{1/\hat k}
+++++
+
+and substituting it in the derivative with respect to stem:[k] leaves an equation in stem:[k] alone:
+
+[stem]
+++++
+\frac{\sum x_i^{k} \ln x_i}{\sum x_i^{k}} - \frac{1}{k} - \frac{1}{n}\sum_{i=1}^n \ln x_i = 0
+++++
+
+The derivative of its left side is a weighted variance of stem:[\ln x_i] plus stem:[1/k^2], which is positive, so the solution is unique; it is found numerically.
+
+The Weibull distribution is left out of the results when there are fewer than 3 samples, when any sample is not positive, when all samples are equal, or when the estimate cannot be represented.
+See xref:distribution-detection-algorithm.adoc[Distribution detection] for how the fitted distributions are compared.
+
+== Example
+
+This program evaluates a distribution of scale 2 and shape 1.5, shows its increasing hazard rate, draws 10000 samples and estimates the parameters back from them.
+
+[source,java,indent=0]
+----
+include::example$WeibullDistributionExample.java[tag=usage]
+----
+
+Output:
+
+....
+include::example$WeibullDistributionExample.txt[]
+....
+
+== API reference
+
+[cols="1,2", options="header"]
+|===
+| Class
+| Links
+
+| `WeibullDist`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/WeibullDist.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/WeibullDist.java[source]
+
+| `WeibullRandomizer`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/WeibullRandomizer.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/WeibullRandomizer.java[source]
+
+| `ContinuousDistributionDetector`
+| link:https://albertoirurueta.github.io/irurueta-statistics/mvn-site/apidocs/com/irurueta/statistics/ContinuousDistributionDetector.html[javadoc] · link:https://github.com/albertoirurueta/irurueta-statistics/blob/master/src/main/java/com/irurueta/statistics/ContinuousDistributionDetector.java[source]
+|===
